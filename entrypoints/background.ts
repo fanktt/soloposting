@@ -18,7 +18,9 @@ export default defineBackground(() => {
       }
 
       if (message.type === 'auth:logout') {
-        logout().then(() => sendResponse({ success: true }));
+        logout()
+          .then(() => sendResponse({ success: true }))
+          .catch(() => sendResponse({ success: true }));
         return true;
       }
 

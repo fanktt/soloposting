@@ -59,7 +59,7 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('scope', 'read write');
 
-  let callbackUrl: string;
+  let callbackUrl: string | undefined;
   try {
     callbackUrl = await browser.identity.launchWebAuthFlow({
       url: authUrl.toString(),
@@ -73,7 +73,7 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
   if (authCancelled) return { cancelled: true };
 
   // 3. Extract authorization code
-  const code = new URL(callbackUrl).searchParams.get('code');
+  const code = new URL(callbackUrl!).searchParams.get('code');
   if (!code) {
     return { success: false, error: 'Authorization failed. Please try again.' };
   }

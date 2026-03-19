@@ -5,6 +5,7 @@ import ConnectView from './views/ConnectView.vue';
 import AuthorizingView from './views/AuthorizingView.vue';
 import SettingsView from './views/SettingsView.vue';
 import PostView from './views/PostView.vue';
+import { getStoredAuth } from '@/services/authService';
 
 type ViewName = 'welcome' | 'connect' | 'authorizing' | 'settings' | 'post';
 
@@ -14,8 +15,8 @@ const connectError = ref('');
 const ready = ref(false);
 
 onMounted(async () => {
-  const result = await browser.storage.local.get('auth');
-  currentView.value = result.auth ? 'settings' : 'welcome';
+  const stored = await getStoredAuth();
+  currentView.value = stored ? 'settings' : 'welcome';
   ready.value = true;
 });
 

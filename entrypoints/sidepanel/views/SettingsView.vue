@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue';
 import type { Account } from '@/types/auth';
+import { getStoredAuth } from '@/services/authService';
 
 const emit = defineEmits<{ navigate: [view: string] }>();
 
@@ -9,9 +10,9 @@ const account = ref<Account | null>(null);
 const instanceUrl = ref('');
 
 onMounted(async () => {
-  const result = await browser.storage.local.get('auth');
-  account.value = result.auth?.account ?? null;
-  instanceUrl.value = result.auth?.instanceUrl ?? '';
+  const stored = await getStoredAuth();
+  account.value = stored?.account ?? null;
+  instanceUrl.value = stored?.instanceUrl ?? '';
 });
 
 async function logout() {
