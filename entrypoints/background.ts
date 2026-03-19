@@ -1,3 +1,24 @@
+import { startAuth, cancelAuth, logout } from '@/services/authService';
+import type { AuthMessage } from '@/types/auth';
+
 export default defineBackground(() => {
-  console.log('Hello background!', { id: browser.runtime.id });
+  browser.runtime.onMessage.addListener(
+    (message: AuthMessage, _sender, sendResponse) => {
+      if (message.type === 'auth:start') {
+        startAuth(message.instanceUrl).then(sendResponse);
+        return true; // keep message channel open for async response
+      }
+
+      if (message.type === 'auth:cancel') {
+        cancelAuth();
+        sendResponse({ cancelled: true });
+        return false;
+      }
+
+      if (message.type === 'auth:logout') {
+        logout().then(() => sendResponse({ success: true }));
+        return true;
+      }
+    }
+  );
 });
