@@ -21,7 +21,7 @@
   "devDependencies": {
     "@wxt-dev/module-vue": "^1.0.3",
     "typescript": "^5.9.3",
-    "vitest": "^2.0.0",
+    "vitest": "^2.1.9",
     "vue-tsc": "^3.2.5",
     "wxt": "^0.20.20"
   }

@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+A browser extension built with [WXT](https://wxt.dev/) + Vue 3 that lets users post statuses to Mastodon (fediverse) from a side panel inside the browser.
+
+## Commands
+
+```bash
+npm run dev            # Start dev server (Chrome, with HMR)
+npm run dev:firefox    # Start dev server (Firefox)
+npm run build          # Production build for Chrome
+npm run build:firefox  # Production build for Firefox
+npm run zip            # Build + zip for Chrome Web Store
+npm run zip:firefox    # Build + zip for Firefox Add-ons
+npm run compile        # TypeScript type check (vue-tsc, no emit)
+```
+
+> During development, the extension reloads with Alt+R (bound via WXT's dev command).
+
+## Architecture
+
+This is a **Manifest V3** extension. WXT auto-generates the manifest from file conventions — no `manifest.json` to edit directly; configure via `wxt.config.ts`.
+
+### Entrypoints (`entrypoints/`)
+
+WXT uses a file-based entrypoint system:
+
+| File | Role |
+|------|------|
+| `entrypoints/popup/` | Browser action popup (Vue 3 app) |
+| `entrypoints/background.ts` | MV3 service worker |
+| `entrypoints/content.ts` | Content script injected into pages |
+
+Each entrypoint exports a `defineBackground()`, `defineContentScript()`, etc. call, or for popup/sidepanel, contains an `index.html` + `main.ts` Vue app.
+
+### Key conventions
+- **Path alias `@/`** resolves to the project root (set in `.wxt/tsconfig.json`)
+- Shared Vue components live in `components/`
+- Static assets in `public/` are copied as-is; `assets/` are processed by the bundler
+- WXT generates `.wxt/` (gitignored) — run `npm run postinstall` (`wxt prepare`) after cloning
+
+### Adding a side panel
+WXT supports side panels as an entrypoint. Create `entrypoints/sidepanel/index.html` + `main.ts` and register it in `wxt.config.ts` under the manifest options.
+
+### Mastodon API
+The Mastodon REST API is used for posting. Authentication uses OAuth 2.0 — the extension will need to store the instance URL and access token (use `browser.storage.local` or WXT's `storage` module). Posting a status is a `POST` to `https://<instance>/api/v1/statuses`.
