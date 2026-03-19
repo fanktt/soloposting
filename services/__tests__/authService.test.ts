@@ -17,4 +17,7 @@ describe('normalizeInstanceUrl', () => {
   it('passes through a clean url unchanged', () => {
     expect(normalizeInstanceUrl('mastodon.social')).toBe('mastodon.social');
   });
+  it('strips multiple trailing slashes', () => {
+    expect(normalizeInstanceUrl('mastodon.social///')).toBe('mastodon.social');
+  });
 });
