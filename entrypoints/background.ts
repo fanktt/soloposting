@@ -5,7 +5,9 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener(
     (message: AuthMessage, _sender, sendResponse) => {
       if (message.type === 'auth:start') {
-        startAuth(message.instanceUrl).then(sendResponse);
+        startAuth(message.instanceUrl)
+          .then(sendResponse)
+          .catch(() => sendResponse({ success: false, error: 'Unexpected error. Please try again.' }));
         return true; // keep message channel open for async response
       }
 
@@ -19,6 +21,8 @@ export default defineBackground(() => {
         logout().then(() => sendResponse({ success: true }));
         return true;
       }
+
+      return false; // unknown message type
     }
   );
 });
