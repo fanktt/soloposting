@@ -19,7 +19,20 @@ async function storeAuth(data: StoredAuth): Promise<void> {
 }
 
 export async function logout(): Promise<void> {
+  const stored = await getStoredAuth();
   await browser.storage.local.clear();
+  if (stored) {
+    // Best-effort: revoke token on the server. Clear storage regardless.
+    fetch(`https://${stored.instanceUrl}/oauth/revoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: stored.clientId,
+        client_secret: stored.clientSecret,
+        token: stored.accessToken,
+      }),
+    }).catch(() => {});
+  }
 }
 
 export function cancelAuth(): void {
