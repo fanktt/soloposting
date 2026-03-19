@@ -22,13 +22,13 @@ Two exported functions:
 - `postStatus(params)` → `POST /api/v1/statuses`
 - `fetchRecentStatuses(accountId, accessToken, instanceUrl)` → `GET /api/v1/accounts/:id/statuses?limit=5`
 
-Both functions receive credentials from the caller (PostView reads them via `getStoredAuth()`).
+Both functions receive credentials from the caller (PostView reads them via `getStoredAuth()`). `accountId` is `storedAuth.account.id` — the numeric Mastodon account ID stored during OAuth, not the username.
 
-### Modified file
+### Modified files
 
 **`entrypoints/sidepanel/views/PostView.vue`** — replaces the placeholder. Owns all UI state: compose form, options, submission, and list.
 
-**`entrypoints/sidepanel/App.vue`** — already has gear → settings navigation wired (`@navigate="navigate"` on PostView). PostView just needs to emit `navigate` with `'settings'` when the gear is tapped.
+**`entrypoints/sidepanel/App.vue`** — the existing PostView binding has no `@navigate` listener. Add `@navigate="navigate"` to the PostView element so gear-icon navigation works. The `navigate()` function already handles all view names; no other changes needed.
 
 ---
 
@@ -65,7 +65,7 @@ Three tappable chips in a row. Each tap cycles to the next option. No modal or d
 | Visibility | `public` → `unlisted` → `private` → `direct` | `public` | `visibility` |
 | Quote policy | `Anyone` → `Followers` → `Nobody` | `Anyone` | See note |
 
-**Quote policy note:** Mastodon 4.3+ feature. Sent as a parameter on `POST /api/v1/statuses` — exact parameter name to be confirmed against Mastodon API docs during implementation. If the instance returns an error for this field, it is silently omitted and the post is retried without it. Always shown in the UI regardless of instance version.
+**Quote policy note:** Mastodon 4.3+ feature. Sent as a parameter on `POST /api/v1/statuses` — exact parameter name to be confirmed against Mastodon API docs during implementation. If the initial post request (with the quote-policy field included) returns any non-2xx response, the request is retried once without the quote-policy field. If the retry also fails, show the error inline. Always shown in the UI regardless of instance version.
 
 **Chip display:** Each chip shows an icon and the current value label. Example: `🌐 English`, `🌍 Public`, `💬 Anyone`.
 
@@ -115,9 +115,9 @@ Request body (JSON):
 
 Authorization: `Bearer <accessToken>`
 
-Success: `200 OK` with status object. Extract `url` field to optimistically prepend to the list.
+Success: `200 OK` with status object. Optimistically prepend to the list using the local compose text as the display text and the `url` field from the response for the ↗ link. Then refresh the list from the API.
 
-Failure: show error message inline.
+Failure: any non-2xx response → show error message inline. If the request included a quote-policy field, retry once without it before showing the error (see Quote policy note above).
 
 ### GET /api/v1/accounts/:id/statuses?limit=5
 
