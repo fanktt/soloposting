@@ -2,6 +2,8 @@ import { startAuth, cancelAuth, logout } from '@/services/authService';
 import type { AuthMessage } from '@/types/auth';
 
 export default defineBackground(() => {
+  browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+
   browser.runtime.onMessage.addListener(
     (message: AuthMessage, _sender, sendResponse) => {
       if (message.type === 'auth:start') {
