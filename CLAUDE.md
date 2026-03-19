@@ -16,6 +16,7 @@ npm run build:firefox  # Production build for Firefox
 npm run zip            # Build + zip for Chrome Web Store
 npm run zip:firefox    # Build + zip for Firefox Add-ons
 npm run compile        # TypeScript type check (vue-tsc, no emit)
+npm test               # Run Vitest unit tests (pure logic only; browser APIs tested manually)
 ```
 
 > During development, the extension reloads with Alt+R (bound via WXT's dev command).
