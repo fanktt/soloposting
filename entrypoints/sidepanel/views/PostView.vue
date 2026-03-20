@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { getStoredAuth } from '@/services/authService';
 import {
   postStatus,
@@ -12,6 +12,14 @@ import {
 const emit = defineEmits<{ navigate: [view: string] }>();
 
 const showOptions = ref(false);
+const textareaRef = ref<HTMLTextAreaElement>();
+
+function autoResize() {
+  const el = textareaRef.value;
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
 
 // Credentials (loaded on mount)
 const accessToken = ref('');
@@ -31,9 +39,10 @@ watch(visibility, (val) => {
   if (val === 'private') quotePolicy.value = 'nobody';
 });
 
-// Draft auto-save
+// Draft auto-save + auto-resize
 watch(text, (val) => {
   browser.storage.local.set({ draft: val });
+  nextTick(autoResize);
 });
 
 // Persist options on change
@@ -103,7 +112,8 @@ onMounted(async () => {
     postOptions?: StoredOptions;
     pendingInsert?: { title: string; url: string };
   };
-  if (draft) text.value = draft;
+  if (draft) { text.value = draft; nextTick(autoResize); }
+  nextTick(() => textareaRef.value?.focus());
   if (postOptions) {
     langCode.value = postOptions.langCode as typeof langCode.value;
     visibility.value = postOptions.visibility as typeof visibility.value;
@@ -150,18 +160,15 @@ async function submit() {
 
 <template>
   <div class="post-view">
-    <!-- Top bar -->
-    <div class="top-bar">
-      <span class="title">Post to {{ instanceUrl }}</span>
-    </div>
-
-    <!-- Compose form -->
+    <!-- Compose area -->
     <div class="compose">
       <textarea
+        ref="textareaRef"
         v-model="text"
         class="textarea"
         placeholder="What's on your mind?"
         :maxlength="charLimit"
+        rows="1"
       />
 
       <Transition name="fade">
@@ -204,7 +211,7 @@ async function submit() {
           <!-- Post row -->
           <div class="post-row">
             <span v-if="postSuccess" class="post-success">Posted ✓</span>
-            <button v-if="text" class="btn-clear" @click="text = ''">clear</button>
+            <button v-if="text" class="btn-clear" @click="text = ''">Clear</button>
             <button class="btn-post" :disabled="!canPost" @click="submit">
               {{ submitting ? 'Posting…' : 'Post' }}
             </button>
@@ -215,8 +222,11 @@ async function submit() {
       <p v-if="postError" class="post-error">{{ postError }}</p>
     </div>
 
-    <!-- Settings button, bottom right -->
-    <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">⚙</button>
+    <!-- Bottom bar -->
+    <div class="bottom-bar">
+      <span class="instance-label">Post to {{ instanceUrl }}</span>
+      <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">⚙</button>
+    </div>
   </div>
 </template>
 
@@ -225,33 +235,11 @@ async function submit() {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding-bottom: 24px;
-}
-.top-bar {
-  padding: 16px 20px 12px;
-}
-.title {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-.settings-btn {
-  position: fixed;
-  bottom: 16px;
-  right: 16px;
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.2);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 4px;
-  transition: color 0.15s;
-}
-.settings-btn:hover {
-  color: rgba(255, 255, 255, 0.5);
+  padding-bottom: 48px;
 }
 .compose {
-  padding: 0 20px;
+  flex: 1;
+  padding: 20px 20px 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -259,20 +247,45 @@ async function submit() {
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  min-height: 50vh;
   resize: none;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text);
-  font-size: 14px;
-  font-family: inherit;
-  padding: 10px;
-  line-height: 1.5;
-}
-.textarea:focus {
+  overflow: hidden;
+  background: transparent;
+  border: none;
   outline: none;
-  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-size: 15px;
+  font-family: inherit;
+  padding: 0;
+  line-height: 1.6;
+}
+.textarea::placeholder {
+  color: rgba(255, 255, 255, 0.2);
+}
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.instance-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.15);
+}
+.settings-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.15);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.15s;
+}
+.settings-btn:hover {
+  color: rgba(255, 255, 255, 0.5);
 }
 .fade-enter-active,
 .fade-leave-active {
@@ -286,6 +299,7 @@ async function submit() {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin-top: 12px;
 }
 .info-row {
   display: flex;
