@@ -45,9 +45,9 @@ Built with [WXT](https://wxt.dev/) + Vue 3. Supports Chrome and Firefox.
 
 ## Browser support
 
-| Browser | Notes |
-|---------|-------|
-| Chrome | Side panel opens on extension icon click |
+| Browser | Notes                                                                |
+| ------- | -------------------------------------------------------------------- |
+| Chrome  | Side panel opens on extension icon click                             |
 | Firefox | Sidebar via `sidebar_action`; stable extension ID required for OAuth |
 
 ---

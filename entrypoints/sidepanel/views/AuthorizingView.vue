@@ -1,64 +1,67 @@
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue';
-import type { AuthStartResponse } from '@/types/auth';
+import type { AuthStartResponse } from '@/types/auth'
+import { onMounted, ref } from 'vue'
 
-const INSTANCE_ERROR = "Couldn't reach this instance. Check the URL and try again.";
+const props = defineProps<{ instanceUrl: string }>()
 
-const props = defineProps<{ instanceUrl: string }>();
 const emit = defineEmits<{
-  navigate: [payload: string | { view: string; error: string }];
-}>();
+  navigate: [payload: string | { view: string, error: string }]
+}>()
 
-const errorMsg = ref('');
-const isError = ref(false);
+const INSTANCE_ERROR = 'Couldn\'t reach this instance. Check the URL and try again.'
+
+const errorMsg = ref('')
+const isError = ref(false)
 
 async function startAuth() {
-  isError.value = false;
-  errorMsg.value = '';
+  isError.value = false
+  errorMsg.value = ''
 
-  let response: AuthStartResponse;
+  let response: AuthStartResponse
   try {
     response = await browser.runtime.sendMessage({
       type: 'auth:start',
       instanceUrl: props.instanceUrl,
-    });
-  } catch {
+    })
+  }
+  catch {
     // Message port closed (e.g. background was terminated) — treat as error
-    isError.value = true;
-    errorMsg.value = 'Something went wrong. Please try again.';
-    return;
+    isError.value = true
+    errorMsg.value = 'Something went wrong. Please try again.'
+    return
   }
 
-  if ('cancelled' in response) return; // user already navigated away via Cancel
+  if ('cancelled' in response)
+    return // user already navigated away via Cancel
 
   if (response.success) {
-    emit('navigate', 'settings');
-    return;
+    emit('navigate', 'settings')
+    return
   }
 
   // Empty error string = user closed OAuth popup without authorizing
   if (!response.error) {
-    emit('navigate', 'connect');
-    return;
+    emit('navigate', 'connect')
+    return
   }
 
   // Instance-unreachable error → route back to ConnectView to show inline
   if (response.error === INSTANCE_ERROR) {
-    emit('navigate', { view: 'connect', error: response.error });
-    return;
+    emit('navigate', { view: 'connect', error: response.error })
+    return
   }
 
   // All other errors (token exchange, verify_credentials) → show on this screen
-  isError.value = true;
-  errorMsg.value = response.error;
+  isError.value = true
+  errorMsg.value = response.error
 }
 
 function cancel() {
-  browser.runtime.sendMessage({ type: 'auth:cancel' }).catch(() => {});
-  emit('navigate', 'connect');
+  browser.runtime.sendMessage({ type: 'auth:cancel' }).catch(() => {})
+  emit('navigate', 'connect')
 }
 
-onMounted(startAuth);
+onMounted(startAuth)
 </script>
 
 <template>
@@ -71,16 +74,26 @@ onMounted(startAuth);
         A window opened for you to authorize Soloposting on
         <strong>{{ instanceUrl }}</strong>.
       </p>
-      <button class="btn-ghost" @click="cancel">Cancel</button>
+      <button class="btn-ghost" @click="cancel">
+        Cancel
+      </button>
     </template>
 
     <!-- Error state -->
     <template v-else>
-      <div class="error-icon">✕</div>
+      <div class="error-icon">
+        ✕
+      </div>
       <h2>Connection failed</h2>
-      <p class="sub">{{ errorMsg }}</p>
-      <button class="btn-primary" @click="startAuth">Try again</button>
-      <button class="btn-ghost" @click="cancel">Cancel</button>
+      <p class="sub">
+        {{ errorMsg }}
+      </p>
+      <button class="btn-primary" @click="startAuth">
+        Try again
+      </button>
+      <button class="btn-ghost" @click="cancel">
+        Cancel
+      </button>
     </template>
   </div>
 </template>
@@ -106,7 +119,9 @@ onMounted(startAuth);
   margin-bottom: 8px;
 }
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 .error-icon {
   font-size: 32px;
@@ -133,7 +148,9 @@ h2 {
   font-size: 14px;
   font-weight: 400;
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 .btn-primary:hover {
   border-color: rgba(255, 255, 255, 0.3);

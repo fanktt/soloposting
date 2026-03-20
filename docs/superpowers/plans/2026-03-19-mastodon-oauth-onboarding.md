@@ -12,29 +12,30 @@
 
 ## File Map
 
-| File | Status | Responsibility |
-|---|---|---|
-| `types/auth.ts` | Create | Shared TS interfaces: `Account`, `StoredAuth`, message request/response types |
-| `services/authService.ts` | Create | All OAuth logic: normalize URL, register app, launch OAuth, exchange token, fetch account, store, logout |
-| `services/__tests__/authService.test.ts` | Create | Unit tests for `normalizeInstanceUrl` (only pure-function logic) |
-| `vitest.config.ts` | Create | Vitest configuration |
-| `entrypoints/background.ts` | Modify | `onMessage` router for `auth:start`, `auth:cancel`, `auth:logout` |
-| `wxt.config.ts` | Modify | Add `identity`, `storage`, `sidePanel` permissions |
-| `entrypoints/sidepanel/index.html` | Create | Side panel HTML entrypoint |
-| `entrypoints/sidepanel/main.ts` | Create | Mount Vue app |
-| `entrypoints/sidepanel/App.vue` | Create | View router + storage-based initial view detection |
-| `entrypoints/sidepanel/style.css` | Create | Global side panel styles (CSS custom properties) |
-| `entrypoints/sidepanel/views/PostView.vue` | Create | Placeholder for future posting UI |
-| `entrypoints/sidepanel/views/WelcomeView.vue` | Create | Screen ①: logo, description, "Get started" |
-| `entrypoints/sidepanel/views/ConnectView.vue` | Create | Screen ②: instance URL input, inline error, Authorize button |
-| `entrypoints/sidepanel/views/AuthorizingView.vue` | Create | Screen ③: spinner / error state, Cancel / Try again |
-| `entrypoints/sidepanel/views/SettingsView.vue` | Create | Screen ④: account card, Log out, Start Posting |
+| File                                              | Status | Responsibility                                                                                           |
+| ------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- |
+| `types/auth.ts`                                   | Create | Shared TS interfaces: `Account`, `StoredAuth`, message request/response types                            |
+| `services/authService.ts`                         | Create | All OAuth logic: normalize URL, register app, launch OAuth, exchange token, fetch account, store, logout |
+| `services/__tests__/authService.test.ts`          | Create | Unit tests for `normalizeInstanceUrl` (only pure-function logic)                                         |
+| `vitest.config.ts`                                | Create | Vitest configuration                                                                                     |
+| `entrypoints/background.ts`                       | Modify | `onMessage` router for `auth:start`, `auth:cancel`, `auth:logout`                                        |
+| `wxt.config.ts`                                   | Modify | Add `identity`, `storage`, `sidePanel` permissions                                                       |
+| `entrypoints/sidepanel/index.html`                | Create | Side panel HTML entrypoint                                                                               |
+| `entrypoints/sidepanel/main.ts`                   | Create | Mount Vue app                                                                                            |
+| `entrypoints/sidepanel/App.vue`                   | Create | View router + storage-based initial view detection                                                       |
+| `entrypoints/sidepanel/style.css`                 | Create | Global side panel styles (CSS custom properties)                                                         |
+| `entrypoints/sidepanel/views/PostView.vue`        | Create | Placeholder for future posting UI                                                                        |
+| `entrypoints/sidepanel/views/WelcomeView.vue`     | Create | Screen ①: logo, description, "Get started"                                                               |
+| `entrypoints/sidepanel/views/ConnectView.vue`     | Create | Screen ②: instance URL input, inline error, Authorize button                                             |
+| `entrypoints/sidepanel/views/AuthorizingView.vue` | Create | Screen ③: spinner / error state, Cancel / Try again                                                      |
+| `entrypoints/sidepanel/views/SettingsView.vue`    | Create | Screen ④: account card, Log out, Start Posting                                                           |
 
 ---
 
 ## Task 1: Install Vitest and write a failing test for `normalizeInstanceUrl`
 
 **Files:**
+
 - Create: `vitest.config.ts`
 - Create: `services/__tests__/authService.test.ts`
 - Modify: `package.json` (add `test` script + devDependency)
@@ -48,7 +49,7 @@ npm install -D vitest
 - [ ] **Step 2: Create `vitest.config.ts`**
 
 ```ts
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
@@ -56,12 +57,13 @@ export default defineConfig({
     include: ['**/__tests__/**/*.test.ts'],
     exclude: ['node_modules', '.output', '.wxt'],
   },
-});
+})
 ```
 
 - [ ] **Step 3: Add test script to `package.json`**
 
 In the `"scripts"` block, add:
+
 ```json
 "test": "vitest run"
 ```
@@ -69,26 +71,26 @@ In the `"scripts"` block, add:
 - [ ] **Step 4: Create `services/__tests__/authService.test.ts` with failing tests**
 
 ```ts
-import { describe, it, expect } from 'vitest';
-import { normalizeInstanceUrl } from '../authService';
+import { describe, expect, it } from 'vitest'
+import { normalizeInstanceUrl } from '../authService'
 
 describe('normalizeInstanceUrl', () => {
   it('strips https scheme', () => {
-    expect(normalizeInstanceUrl('https://mastodon.social')).toBe('mastodon.social');
-  });
+    expect(normalizeInstanceUrl('https://mastodon.social')).toBe('mastodon.social')
+  })
   it('strips http scheme', () => {
-    expect(normalizeInstanceUrl('http://mastodon.social')).toBe('mastodon.social');
-  });
+    expect(normalizeInstanceUrl('http://mastodon.social')).toBe('mastodon.social')
+  })
   it('strips trailing slash', () => {
-    expect(normalizeInstanceUrl('mastodon.social/')).toBe('mastodon.social');
-  });
+    expect(normalizeInstanceUrl('mastodon.social/')).toBe('mastodon.social')
+  })
   it('handles https with trailing slash', () => {
-    expect(normalizeInstanceUrl('https://mastodon.social/')).toBe('mastodon.social');
-  });
+    expect(normalizeInstanceUrl('https://mastodon.social/')).toBe('mastodon.social')
+  })
   it('passes through a clean url unchanged', () => {
-    expect(normalizeInstanceUrl('mastodon.social')).toBe('mastodon.social');
-  });
-});
+    expect(normalizeInstanceUrl('mastodon.social')).toBe('mastodon.social')
+  })
+})
 ```
 
 - [ ] **Step 5: Run tests — expect FAIL (module not found)**
@@ -104,50 +106,51 @@ Expected: `Cannot find module '../authService'`
 ## Task 2: Define shared types
 
 **Files:**
+
 - Create: `types/auth.ts`
 
 - [ ] **Step 1: Create `types/auth.ts`**
 
 ```ts
 export interface Account {
-  id: string;
-  username: string;
-  displayName: string;
-  avatarUrl: string;
+  id: string
+  username: string
+  displayName: string
+  avatarUrl: string
 }
 
 export interface StoredAuth {
-  instanceUrl: string; // normalized: no scheme, no trailing slash
-  clientId: string;
-  clientSecret: string;
-  accessToken: string;
-  account: Account;
+  instanceUrl: string // normalized: no scheme, no trailing slash
+  clientId: string
+  clientSecret: string
+  accessToken: string
+  account: Account
 }
 
 // Messages from side panel → background
 export interface AuthStartMessage {
-  type: 'auth:start';
-  instanceUrl: string;
+  type: 'auth:start'
+  instanceUrl: string
 }
 
 export interface AuthCancelMessage {
-  type: 'auth:cancel';
+  type: 'auth:cancel'
 }
 
 export interface AuthLogoutMessage {
-  type: 'auth:logout';
+  type: 'auth:logout'
 }
 
-export type AuthMessage = AuthStartMessage | AuthCancelMessage | AuthLogoutMessage;
+export type AuthMessage = AuthStartMessage | AuthCancelMessage | AuthLogoutMessage
 
 // Responses from background → side panel
-export type AuthStartResponse =
-  | { success: true; account: Account }
-  | { success: false; error: string }
-  | { cancelled: true };
+export type AuthStartResponse
+  = | { success: true, account: Account }
+    | { success: false, error: string }
+    | { cancelled: true }
 
 export interface AuthLogoutResponse {
-  success: true;
+  success: true
 }
 ```
 
@@ -163,20 +166,21 @@ git commit -m "feat: add shared auth types"
 ## Task 3: Implement `normalizeInstanceUrl` and make tests pass
 
 **Files:**
+
 - Create: `services/authService.ts`
 
 - [ ] **Step 1: Create `services/authService.ts` with the normalize function only**
 
 ```ts
-import type { Account, StoredAuth, AuthStartResponse } from '@/types/auth';
+import type { Account, AuthStartResponse, StoredAuth } from '@/types/auth'
 
-const STORAGE_KEY = 'auth';
-let authCancelled = false;
+const STORAGE_KEY = 'auth'
+const authCancelled = false
 
 export function normalizeInstanceUrl(url: string): string {
   return url
     .replace(/^https?:\/\//i, '')
-    .replace(/\/+$/, '');
+    .replace(/\/+$/, '')
 }
 ```
 
@@ -200,6 +204,7 @@ git commit -m "feat: add normalizeInstanceUrl with tests"
 ## Task 4: Implement `authService` — full OAuth flow
 
 **Files:**
+
 - Modify: `services/authService.ts`
 
 Add the following functions below `normalizeInstanceUrl`. All functions use `browser.*` APIs and call the Mastodon REST API.
@@ -210,20 +215,20 @@ Append to `services/authService.ts`:
 
 ```ts
 export async function getStoredAuth(): Promise<StoredAuth | null> {
-  const result = await browser.storage.local.get(STORAGE_KEY);
-  return (result[STORAGE_KEY] as StoredAuth) ?? null;
+  const result = await browser.storage.local.get(STORAGE_KEY)
+  return (result[STORAGE_KEY] as StoredAuth) ?? null
 }
 
 async function storeAuth(data: StoredAuth): Promise<void> {
-  await browser.storage.local.set({ [STORAGE_KEY]: data });
+  await browser.storage.local.set({ [STORAGE_KEY]: data })
 }
 
 export async function logout(): Promise<void> {
-  await browser.storage.local.clear();
+  await browser.storage.local.clear()
 }
 
 export function cancelAuth(): void {
-  authCancelled = true;
+  authCancelled = true
 }
 ```
 
@@ -233,13 +238,13 @@ Append to `services/authService.ts`:
 
 ```ts
 export async function startAuth(rawInstanceUrl: string): Promise<AuthStartResponse> {
-  authCancelled = false;
-  const instanceUrl = normalizeInstanceUrl(rawInstanceUrl);
-  const redirectUri = browser.identity.getRedirectURL();
+  authCancelled = false
+  const instanceUrl = normalizeInstanceUrl(rawInstanceUrl)
+  const redirectUri = browser.identity.getRedirectURL()
 
   // 1. Register app with the Mastodon instance
-  let clientId: string;
-  let clientSecret: string;
+  let clientId: string
+  let clientSecret: string
   try {
     const res = await fetch(`https://${instanceUrl}/api/v1/apps`, {
       method: 'POST',
@@ -249,43 +254,47 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
         redirect_uris: redirectUri,
         scopes: 'read write',
       }),
-    });
-    if (!res.ok) throw new Error(`${res.status}`);
-    const data = await res.json();
-    clientId = data.client_id;
-    clientSecret = data.client_secret;
-  } catch {
-    return { success: false, error: "Couldn't reach this instance. Check the URL and try again." };
+    })
+    if (!res.ok)
+      throw new Error(`${res.status}`)
+    const data = await res.json()
+    clientId = data.client_id
+    clientSecret = data.client_secret
+  }
+  catch {
+    return { success: false, error: 'Couldn\'t reach this instance. Check the URL and try again.' }
   }
 
   // 2. Launch OAuth popup
-  const authUrl = new URL(`https://${instanceUrl}/oauth/authorize`);
-  authUrl.searchParams.set('client_id', clientId);
-  authUrl.searchParams.set('redirect_uri', redirectUri);
-  authUrl.searchParams.set('response_type', 'code');
-  authUrl.searchParams.set('scope', 'read write');
+  const authUrl = new URL(`https://${instanceUrl}/oauth/authorize`)
+  authUrl.searchParams.set('client_id', clientId)
+  authUrl.searchParams.set('redirect_uri', redirectUri)
+  authUrl.searchParams.set('response_type', 'code')
+  authUrl.searchParams.set('scope', 'read write')
 
-  let callbackUrl: string;
+  let callbackUrl: string
   try {
     callbackUrl = await browser.identity.launchWebAuthFlow({
       url: authUrl.toString(),
       interactive: true,
-    });
-  } catch {
+    })
+  }
+  catch {
     // User closed the popup without authorizing
-    return authCancelled ? { cancelled: true } : { success: false, error: '' };
+    return authCancelled ? { cancelled: true } : { success: false, error: '' }
   }
 
-  if (authCancelled) return { cancelled: true };
+  if (authCancelled)
+    return { cancelled: true }
 
   // 3. Extract authorization code
-  const code = new URL(callbackUrl).searchParams.get('code');
+  const code = new URL(callbackUrl).searchParams.get('code')
   if (!code) {
-    return { success: false, error: 'Authorization failed. Please try again.' };
+    return { success: false, error: 'Authorization failed. Please try again.' }
   }
 
   // 4. Exchange code for access token
-  let accessToken: string;
+  let accessToken: string
   try {
     const res = await fetch(`https://${instanceUrl}/oauth/token`, {
       method: 'POST',
@@ -297,39 +306,45 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
         client_secret: clientSecret,
         redirect_uri: redirectUri,
       }),
-    });
-    if (!res.ok) throw new Error(`${res.status}`);
-    const data = await res.json();
-    accessToken = data.access_token;
-  } catch {
-    return { success: false, error: 'Something went wrong. Please try again.' };
+    })
+    if (!res.ok)
+      throw new Error(`${res.status}`)
+    const data = await res.json()
+    accessToken = data.access_token
+  }
+  catch {
+    return { success: false, error: 'Something went wrong. Please try again.' }
   }
 
-  if (authCancelled) return { cancelled: true };
+  if (authCancelled)
+    return { cancelled: true }
 
   // 5. Fetch account info
-  let account: Account;
+  let account: Account
   try {
     const res = await fetch(`https://${instanceUrl}/api/v1/accounts/verify_credentials`, {
       headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (!res.ok) throw new Error(`${res.status}`);
-    const data = await res.json();
+    })
+    if (!res.ok)
+      throw new Error(`${res.status}`)
+    const data = await res.json()
     account = {
       id: data.id,
       username: data.username,
       displayName: data.display_name || data.username,
       avatarUrl: data.avatar,
-    };
-  } catch {
-    return { success: false, error: 'Something went wrong. Please try again.' };
+    }
+  }
+  catch {
+    return { success: false, error: 'Something went wrong. Please try again.' }
   }
 
-  if (authCancelled) return { cancelled: true };
+  if (authCancelled)
+    return { cancelled: true }
 
   // 6. Persist credentials
-  await storeAuth({ instanceUrl, clientId, clientSecret, accessToken, account });
-  return { success: true, account };
+  await storeAuth({ instanceUrl, clientId, clientSecret, accessToken, account })
+  return { success: true, account }
 }
 ```
 
@@ -353,35 +368,36 @@ git commit -m "feat: implement authService OAuth flow"
 ## Task 5: Wire background service worker
 
 **Files:**
+
 - Modify: `entrypoints/background.ts`
 
 - [ ] **Step 1: Replace the stub with the message router**
 
 ```ts
-import { startAuth, cancelAuth, logout } from '@/services/authService';
-import type { AuthMessage } from '@/types/auth';
+import type { AuthMessage } from '@/types/auth'
+import { cancelAuth, logout, startAuth } from '@/services/authService'
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener(
     (message: AuthMessage, _sender, sendResponse) => {
       if (message.type === 'auth:start') {
-        startAuth(message.instanceUrl).then(sendResponse);
-        return true; // keep message channel open for async response
+        startAuth(message.instanceUrl).then(sendResponse)
+        return true // keep message channel open for async response
       }
 
       if (message.type === 'auth:cancel') {
-        cancelAuth();
-        sendResponse({ cancelled: true });
-        return false;
+        cancelAuth()
+        sendResponse({ cancelled: true })
+        return false
       }
 
       if (message.type === 'auth:logout') {
-        logout().then(() => sendResponse({ success: true }));
-        return true;
+        logout().then(() => sendResponse({ success: true }))
+        return true
       }
     }
-  );
-});
+  )
+})
 ```
 
 - [ ] **Step 2: Run tests (confirm no regression)**
@@ -402,6 +418,7 @@ git commit -m "feat: wire background message router for auth"
 ## Task 6: Scaffold side panel entrypoint
 
 **Files:**
+
 - Modify: `wxt.config.ts`
 - Create: `entrypoints/sidepanel/index.html`
 - Create: `entrypoints/sidepanel/main.ts`
@@ -412,20 +429,20 @@ git commit -m "feat: wire background message router for auth"
 - [ ] **Step 1: Update `wxt.config.ts` to add permissions**
 
 ```ts
-import { defineConfig } from 'wxt';
+import { defineConfig } from 'wxt'
 
 export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
   manifest: {
     permissions: ['identity', 'storage', 'sidePanel'],
   },
-});
+})
 ```
 
 - [ ] **Step 2: Create `entrypoints/sidepanel/index.html`**
 
 ```html
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -442,11 +459,11 @@ export default defineConfig({
 - [ ] **Step 3: Create `entrypoints/sidepanel/main.ts`**
 
 ```ts
-import { createApp } from 'vue';
-import App from './App.vue';
-import './style.css';
+import { createApp } from 'vue'
+import App from './App.vue'
+import './style.css'
 
-createApp(App).mount('#app');
+createApp(App).mount('#app')
 ```
 
 - [ ] **Step 4: Create `entrypoints/sidepanel/style.css`**
@@ -476,7 +493,10 @@ createApp(App).mount('#app');
 body {
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 14px;
   min-width: 320px;
 }
@@ -512,13 +532,15 @@ body {
 
 ```vue
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { ref } from 'vue'
 
-const ready = ref(true);
+const ready = ref(true)
 </script>
 
 <template>
-  <div v-if="ready">Sidepanel scaffold — views coming next.</div>
+  <div v-if="ready">
+    Sidepanel scaffold — views coming next.
+  </div>
 </template>
 ```
 
@@ -542,6 +564,7 @@ git commit -m "feat: scaffold side panel entrypoint"
 ## Task 7: Implement WelcomeView (screen ①)
 
 **Files:**
+
 - Create: `entrypoints/sidepanel/views/WelcomeView.vue`
 
 WelcomeView shows the extension logo, name, description, and a "Get started" button. It emits a `navigate` event with `'connect'` when the button is clicked.
@@ -550,14 +573,18 @@ WelcomeView shows the extension logo, name, description, and a "Get started" but
 
 ```vue
 <script lang="ts" setup>
-defineEmits<{ navigate: [view: string] }>();
+defineEmits<{ navigate: [view: string] }>()
 </script>
 
 <template>
   <div class="welcome">
-    <div class="icon">🐘</div>
+    <div class="icon">
+      🐘
+    </div>
     <h1>Soloposting</h1>
-    <p class="desc">Post to Mastodon directly from your browser sidebar.</p>
+    <p class="desc">
+      Post to Mastodon directly from your browser sidebar.
+    </p>
     <button class="btn-primary" @click="$emit('navigate', 'connect')">
       Get started
     </button>
@@ -615,6 +642,7 @@ git commit -m "feat: add WelcomeView"
 ## Task 8: Implement ConnectView (screen ②)
 
 **Files:**
+
 - Create: `entrypoints/sidepanel/views/ConnectView.vue`
 
 ConnectView lets the user enter their instance URL. On "Authorize", it emits `navigate` with `{ view: 'authorizing', instanceUrl }`. On "Back", it emits `navigate` with `'welcome'`.
@@ -625,35 +653,39 @@ Per the spec, the instance-unreachable error belongs on **this screen** (② Con
 
 ```vue
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { ref } from 'vue'
 
-const props = defineProps<{ instanceError?: string }>();
+const props = defineProps<{ instanceError?: string }>()
 
 const emit = defineEmits<{
-  navigate: [payload: string | { view: string; instanceUrl: string }];
-}>();
+  navigate: [payload: string | { view: string, instanceUrl: string }]
+}>()
 
-const instanceUrl = ref('');
-const localError = ref('');
+const instanceUrl = ref('')
+const localError = ref('')
 
 // Show prop error on mount (set when redirected back from AuthorizingView)
-const displayError = () => props.instanceError || localError.value;
+const displayError = () => props.instanceError || localError.value
 
 function authorize() {
-  localError.value = '';
+  localError.value = ''
   if (!instanceUrl.value.trim()) {
-    localError.value = 'Please enter an instance URL.';
-    return;
+    localError.value = 'Please enter an instance URL.'
+    return
   }
-  emit('navigate', { view: 'authorizing', instanceUrl: instanceUrl.value.trim() });
+  emit('navigate', { view: 'authorizing', instanceUrl: instanceUrl.value.trim() })
 }
 </script>
 
 <template>
   <div class="connect">
-    <button class="back" @click="$emit('navigate', 'welcome')">← Back</button>
+    <button class="back" @click="$emit('navigate', 'welcome')">
+      ← Back
+    </button>
     <h2>Connect account</h2>
-    <p class="sub">Enter your Mastodon server address to begin.</p>
+    <p class="sub">
+      Enter your Mastodon server address to begin.
+    </p>
     <label class="field">
       <span class="label">Instance URL</span>
       <input
@@ -661,10 +693,12 @@ function authorize() {
         type="text"
         placeholder="mastodon.social"
         @keydown.enter="authorize"
-      />
+      >
       <span v-if="displayError()" class="error">{{ displayError() }}</span>
     </label>
-    <button class="btn-primary" @click="authorize">Authorize →</button>
+    <button class="btn-primary" @click="authorize">
+      Authorize →
+    </button>
   </div>
 </template>
 
@@ -752,6 +786,7 @@ git commit -m "feat: add ConnectView"
 ## Task 9: Implement AuthorizingView (screen ③)
 
 **Files:**
+
 - Create: `entrypoints/sidepanel/views/AuthorizingView.vue`
 
 AuthorizingView sends `auth:start` to the background on mount. It shows a spinner while waiting. On success it emits `navigate` with `'settings'`. On cancel it emits `navigate` with `'connect'`. On error it shows the error state with a "Try again" button (re-sends `auth:start`) and a "Cancel" button.
@@ -764,66 +799,69 @@ The `instanceUrl` prop is the raw value from ConnectView — normalization happe
 
 ```vue
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue';
-import type { AuthStartResponse } from '@/types/auth';
+import type { AuthStartResponse } from '@/types/auth'
+import { onMounted, ref } from 'vue'
 
-const INSTANCE_ERROR = "Couldn't reach this instance. Check the URL and try again.";
+const props = defineProps<{ instanceUrl: string }>()
 
-const props = defineProps<{ instanceUrl: string }>();
 const emit = defineEmits<{
-  navigate: [payload: string | { view: string; error: string }];
-}>();
+  navigate: [payload: string | { view: string, error: string }]
+}>()
 
-const errorMsg = ref('');
-const isError = ref(false);
+const INSTANCE_ERROR = 'Couldn\'t reach this instance. Check the URL and try again.'
+
+const errorMsg = ref('')
+const isError = ref(false)
 
 async function startAuth() {
-  isError.value = false;
-  errorMsg.value = '';
+  isError.value = false
+  errorMsg.value = ''
 
-  let response: AuthStartResponse;
+  let response: AuthStartResponse
   try {
     response = await browser.runtime.sendMessage({
       type: 'auth:start',
       instanceUrl: props.instanceUrl,
-    });
-  } catch {
+    })
+  }
+  catch {
     // Message port closed (e.g. background was terminated) — treat as error
-    isError.value = true;
-    errorMsg.value = 'Something went wrong. Please try again.';
-    return;
+    isError.value = true
+    errorMsg.value = 'Something went wrong. Please try again.'
+    return
   }
 
-  if ('cancelled' in response) return; // user already navigated away via Cancel
+  if ('cancelled' in response)
+    return // user already navigated away via Cancel
 
   if (response.success) {
-    emit('navigate', 'settings');
-    return;
+    emit('navigate', 'settings')
+    return
   }
 
   // Empty error string = user closed OAuth popup without authorizing
   if (!response.error) {
-    emit('navigate', 'connect');
-    return;
+    emit('navigate', 'connect')
+    return
   }
 
   // Instance-unreachable error → route back to ConnectView to show inline
   if (response.error === INSTANCE_ERROR) {
-    emit('navigate', { view: 'connect', error: response.error });
-    return;
+    emit('navigate', { view: 'connect', error: response.error })
+    return
   }
 
   // All other errors (token exchange, verify_credentials) → show on this screen
-  isError.value = true;
-  errorMsg.value = response.error;
+  isError.value = true
+  errorMsg.value = response.error
 }
 
 function cancel() {
-  browser.runtime.sendMessage({ type: 'auth:cancel' }).catch(() => {});
-  emit('navigate', 'connect');
+  browser.runtime.sendMessage({ type: 'auth:cancel' }).catch(() => {})
+  emit('navigate', 'connect')
 }
 
-onMounted(startAuth);
+onMounted(startAuth)
 </script>
 
 <template>
@@ -836,16 +874,26 @@ onMounted(startAuth);
         A window opened for you to authorize Soloposting on
         <strong>{{ instanceUrl }}</strong>.
       </p>
-      <button class="btn-ghost" @click="cancel">Cancel</button>
+      <button class="btn-ghost" @click="cancel">
+        Cancel
+      </button>
     </template>
 
     <!-- Error state -->
     <template v-else>
-      <div class="error-icon">✕</div>
+      <div class="error-icon">
+        ✕
+      </div>
       <h2>Connection failed</h2>
-      <p class="sub">{{ errorMsg }}</p>
-      <button class="btn-primary" @click="startAuth">Try again</button>
-      <button class="btn-ghost" @click="cancel">Cancel</button>
+      <p class="sub">
+        {{ errorMsg }}
+      </p>
+      <button class="btn-primary" @click="startAuth">
+        Try again
+      </button>
+      <button class="btn-ghost" @click="cancel">
+        Cancel
+      </button>
     </template>
   </div>
 </template>
@@ -871,7 +919,9 @@ onMounted(startAuth);
   margin-bottom: 8px;
 }
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 .error-icon {
   font-size: 32px;
@@ -925,6 +975,7 @@ git commit -m "feat: add AuthorizingView"
 ## Task 10: Implement SettingsView (screen ④)
 
 **Files:**
+
 - Create: `entrypoints/sidepanel/views/SettingsView.vue`
 
 SettingsView reads the stored account from `browser.storage.local` on mount. Shows the account card with avatar, display name, handle, and a "Log out" row. A "Start Posting" button navigates to `PostView`.
@@ -933,24 +984,24 @@ SettingsView reads the stored account from `browser.storage.local` on mount. Sho
 
 ```vue
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue';
-import type { Account } from '@/types/auth';
+import type { Account } from '@/types/auth'
+import { onMounted, ref } from 'vue'
 
-const emit = defineEmits<{ navigate: [view: string] }>();
+const emit = defineEmits<{ navigate: [view: string] }>()
 
-const account = ref<Account | null>(null);
+const account = ref<Account | null>(null)
 
-const instanceUrl = ref('');
+const instanceUrl = ref('')
 
 onMounted(async () => {
-  const result = await browser.storage.local.get('auth');
-  account.value = result.auth?.account ?? null;
-  instanceUrl.value = result.auth?.instanceUrl ?? '';
-});
+  const result = await browser.storage.local.get('auth')
+  account.value = result.auth?.account ?? null
+  instanceUrl.value = result.auth?.instanceUrl ?? ''
+})
 
 async function logout() {
-  await browser.runtime.sendMessage({ type: 'auth:logout' });
-  emit('navigate', 'welcome');
+  await browser.runtime.sendMessage({ type: 'auth:logout' })
+  emit('navigate', 'welcome')
 }
 </script>
 
@@ -973,11 +1024,17 @@ async function logout() {
             :src="account.avatarUrl"
             class="avatar"
             alt="avatar"
-          />
-          <div v-else class="avatar-placeholder">🐘</div>
+          >
+          <div v-else class="avatar-placeholder">
+            🐘
+          </div>
           <div class="info">
-            <div class="name">{{ account.displayName }}</div>
-            <div class="handle">@{{ account.username }}@{{ instanceUrl }}</div>
+            <div class="name">
+              {{ account.displayName }}
+            </div>
+            <div class="handle">
+              @{{ account.username }}@{{ instanceUrl }}
+            </div>
           </div>
         </div>
         <div class="divider" />
@@ -988,7 +1045,9 @@ async function logout() {
       </div>
     </div>
 
-    <div v-else class="loading">Loading…</div>
+    <div v-else class="loading">
+      Loading…
+    </div>
 
     <button class="btn-primary" @click="$emit('navigate', 'post')">
       ✦ Start Posting
@@ -1122,6 +1181,7 @@ git commit -m "feat: add SettingsView"
 ## Task 11: Wire App.vue — view routing and initial state
 
 **Files:**
+
 - Modify: `entrypoints/sidepanel/App.vue`
 
 App.vue reads `browser.storage.local` on mount to pick the initial view (`welcome` or `settings`). It routes between views by listening to `navigate` events from children and maintaining `currentView`, `instanceUrl`, and `connectError` refs.
@@ -1132,34 +1192,37 @@ App.vue reads `browser.storage.local` on mount to pick the initial view (`welcom
 
 ```vue
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue';
-import WelcomeView from './views/WelcomeView.vue';
-import ConnectView from './views/ConnectView.vue';
-import AuthorizingView from './views/AuthorizingView.vue';
-import SettingsView from './views/SettingsView.vue';
-import PostView from './views/PostView.vue';
+import { onMounted, ref } from 'vue'
+import AuthorizingView from './views/AuthorizingView.vue'
+import ConnectView from './views/ConnectView.vue'
+import PostView from './views/PostView.vue'
+import SettingsView from './views/SettingsView.vue'
+import WelcomeView from './views/WelcomeView.vue'
 
-type ViewName = 'welcome' | 'connect' | 'authorizing' | 'settings' | 'post';
+type ViewName = 'welcome' | 'connect' | 'authorizing' | 'settings' | 'post'
 
-const currentView = ref<ViewName>('welcome');
-const instanceUrl = ref('');
-const connectError = ref('');
-const ready = ref(false);
+const currentView = ref<ViewName>('welcome')
+const instanceUrl = ref('')
+const connectError = ref('')
+const ready = ref(false)
 
 onMounted(async () => {
-  const result = await browser.storage.local.get('auth');
-  currentView.value = result.auth ? 'settings' : 'welcome';
-  ready.value = true;
-});
+  const result = await browser.storage.local.get('auth')
+  currentView.value = result.auth ? 'settings' : 'welcome'
+  ready.value = true
+})
 
-function navigate(payload: string | { view: string; instanceUrl?: string; error?: string }) {
+function navigate(payload: string | { view: string, instanceUrl?: string, error?: string }) {
   if (typeof payload === 'string') {
-    if (payload !== 'connect') connectError.value = '';
-    currentView.value = payload as ViewName;
-  } else {
-    if (payload.instanceUrl) instanceUrl.value = payload.instanceUrl;
-    connectError.value = payload.error ?? '';
-    currentView.value = payload.view as ViewName;
+    if (payload !== 'connect')
+      connectError.value = ''
+    currentView.value = payload as ViewName
+  }
+  else {
+    if (payload.instanceUrl)
+      instanceUrl.value = payload.instanceUrl
+    connectError.value = payload.error ?? ''
+    currentView.value = payload.view as ViewName
   }
 }
 </script>

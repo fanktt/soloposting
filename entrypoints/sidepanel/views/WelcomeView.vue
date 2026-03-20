@@ -1,13 +1,16 @@
 <script lang="ts" setup>
-import saxophoneUrl from '@/assets/saxophone.svg?url';
-defineEmits<{ navigate: [view: string] }>();
+import saxophoneUrl from '@/assets/saxophone.svg?url'
+
+defineEmits<{ navigate: [view: string] }>()
 </script>
 
 <template>
   <div class="welcome">
-    <img :src="saxophoneUrl" class="icon" alt="saxophone" />
+    <img :src="saxophoneUrl" class="icon" alt="saxophone">
     <h1>Solo Posting</h1>
-    <p class="desc">I post alone. You post alone. Alone together.</p>
+    <p class="desc">
+      I post alone. You post alone. Alone together.
+    </p>
     <button class="btn-primary" @click="$emit('navigate', 'connect')">
       Get started
     </button>
@@ -50,7 +53,9 @@ h1 {
   font-size: 14px;
   font-weight: 400;
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 .btn-primary:hover {
   border-color: rgba(255, 255, 255, 0.3);

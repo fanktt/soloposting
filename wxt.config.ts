@@ -1,10 +1,13 @@
-import { defineConfig } from 'wxt';
+import { defineConfig } from 'wxt'
 
 export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
   manifest: ({ browser }) => ({
     permissions: [
-      'identity', 'storage', 'contextMenus', 'tabs',
+      'identity',
+      'storage',
+      'contextMenus',
+      'tabs',
       ...(browser !== 'firefox' ? ['sidePanel'] : []),
     ],
     ...(browser === 'firefox' && {
@@ -16,4 +19,4 @@ export default defineConfig({
       },
     }),
   }),
-});
+})

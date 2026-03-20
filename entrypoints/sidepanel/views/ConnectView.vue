@@ -1,33 +1,37 @@
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { ref } from 'vue'
 
-const props = defineProps<{ instanceError?: string }>();
+const props = defineProps<{ instanceError?: string }>()
 
 const emit = defineEmits<{
-  navigate: [payload: string | { view: string; instanceUrl: string }];
-}>();
+  navigate: [payload: string | { view: string, instanceUrl: string }]
+}>()
 
-const instanceUrl = ref('');
-const localError = ref('');
+const instanceUrl = ref('')
+const localError = ref('')
 
 // Show prop error on mount (set when redirected back from AuthorizingView)
-const displayError = () => props.instanceError || localError.value;
+const displayError = () => props.instanceError || localError.value
 
 function authorize() {
-  localError.value = '';
+  localError.value = ''
   if (!instanceUrl.value.trim()) {
-    localError.value = 'Please enter an instance URL.';
-    return;
+    localError.value = 'Please enter an instance URL.'
+    return
   }
-  emit('navigate', { view: 'authorizing', instanceUrl: instanceUrl.value.trim() });
+  emit('navigate', { view: 'authorizing', instanceUrl: instanceUrl.value.trim() })
 }
 </script>
 
 <template>
   <div class="connect">
-    <button class="back" @click="$emit('navigate', 'welcome')">← Back</button>
+    <button class="back" @click="$emit('navigate', 'welcome')">
+      ← Back
+    </button>
     <h2>Connect account</h2>
-    <p class="sub">Enter your Mastodon server address to begin.</p>
+    <p class="sub">
+      Enter your Mastodon server address to begin.
+    </p>
     <label class="field">
       <span class="label">Instance URL</span>
       <input
@@ -35,10 +39,12 @@ function authorize() {
         type="text"
         placeholder="mastodon.social"
         @keydown.enter="authorize"
-      />
+      >
       <span v-if="displayError()" class="error">{{ displayError() }}</span>
     </label>
-    <button class="btn-primary" @click="authorize">Authorize →</button>
+    <button class="btn-primary" @click="authorize">
+      Authorize →
+    </button>
   </div>
 </template>
 
@@ -110,7 +116,9 @@ input:focus {
   font-weight: 400;
   cursor: pointer;
   margin-top: auto;
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 .btn-primary:hover {
   border-color: rgba(255, 255, 255, 0.3);

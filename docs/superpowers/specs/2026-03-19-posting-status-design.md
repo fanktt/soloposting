@@ -19,6 +19,7 @@ The PostView (currently a placeholder) becomes a functional posting UI. Users ca
 **`services/postingService.ts`** — all Mastodon posting API calls. Called directly from PostView (no background routing needed — plain `fetch()`, not a privileged browser API).
 
 Two exported functions:
+
 - `postStatus(params)` → `POST /api/v1/statuses`
 - `fetchRecentStatuses(accountId, accessToken, instanceUrl)` → `GET /api/v1/accounts/:id/statuses?limit=5`
 
@@ -46,10 +47,12 @@ Single scrollable page. Top to bottom:
 ## Compose Form
 
 ### Top bar
+
 - Title: "Post"
 - Gear icon (⚙) top-right → emits `navigate` with `'settings'`
 
 ### Textarea
+
 - Large: ~120px tall minimum
 - Placeholder: `"What's on your mind?"`
 - 500 character limit
@@ -59,17 +62,18 @@ Single scrollable page. Top to bottom:
 
 Three tappable chips in a row. Each tap cycles to the next option. No modal or dropdown.
 
-| Chip | Options | Default | API field |
-|------|---------|---------|-----------|
-| Language | Common BCP-47 codes (en, fr, de, es, ja, zh-CN, zh-TW, zh-HK, zh-SG, pt, ar, ko, it, ru) | `navigator.language` matched against the list (fallback `"en"`) | `language` |
-| Visibility | `public` → `unlisted` → `private` → `direct` | `public` | `visibility` |
-| Quote policy | `Anyone` → `Followers` → `Nobody` | `Anyone` | See note |
+| Chip         | Options                                                                                  | Default                                                         | API field    |
+| ------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------ |
+| Language     | Common BCP-47 codes (en, fr, de, es, ja, zh-CN, zh-TW, zh-HK, zh-SG, pt, ar, ko, it, ru) | `navigator.language` matched against the list (fallback `"en"`) | `language`   |
+| Visibility   | `public` → `unlisted` → `private` → `direct`                                             | `public`                                                        | `visibility` |
+| Quote policy | `Anyone` → `Followers` → `Nobody`                                                        | `Anyone`                                                        | See note     |
 
 **Quote policy note:** Mastodon 4.3+ feature. Sent as a parameter on `POST /api/v1/statuses` — exact parameter name to be confirmed against Mastodon API docs during implementation. If the initial post request (with the quote-policy field included) returns any non-2xx response, the request is retried once without the quote-policy field. If the retry also fails, show the error inline. Always shown in the UI regardless of instance version.
 
 **Chip display:** Each chip shows an icon and the current value label. Example: `🌐 English`, `🌍 Public`, `💬 Anyone`.
 
 ### Post button and error
+
 - Aligned to the right, below the options chips
 - Disabled when textarea is empty or while submitting
 - Inline error message shown below the chips row on failure; cleared on next submit attempt
@@ -79,20 +83,24 @@ Three tappable chips in a row. Each tap cycles to the next option. No modal or d
 ## Statuses List
 
 ### Section header
+
 Label: "Recent posts"
 
 ### Data fetching
+
 - Fetched on PostView mount via `GET /api/v1/accounts/:id/statuses?limit=5`
 - Uses stored `accessToken` and `account.id` from `getStoredAuth()`
 - Refreshes automatically after a successful post
 - No pagination — last 5 only
 
 ### Each status item
+
 - Truncated status text: 2 lines max, ellipsis overflow
 - HTML stripped from `content` field before display (Mastodon returns HTML)
 - **↗** link opens `url` field in a new tab (`target="_blank"`)
 
 ### Error handling
+
 - While loading: subtle loading indicator (e.g. reduced opacity placeholder rows)
 - On fetch error: list stays empty, no error shown to the user (silent fail)
 
@@ -106,9 +114,9 @@ Request body (JSON):
 
 ```ts
 {
-  status: string;        // post text
-  language: string;      // BCP-47 code, e.g. "en"
-  visibility: 'public' | 'unlisted' | 'private' | 'direct';
+  status: string // post text
+  language: string // BCP-47 code, e.g. "en"
+  visibility: 'public' | 'unlisted' | 'private' | 'direct'
   // quote policy field — name TBD, conditionally included
 }
 ```
@@ -124,6 +132,7 @@ Failure: any non-2xx response → show error message inline. If the request incl
 Authorization: `Bearer <accessToken>`
 
 Returns array of status objects. Relevant fields:
+
 - `content` — HTML string, must be stripped to plain text
 - `url` — canonical URL for the ↗ link
 

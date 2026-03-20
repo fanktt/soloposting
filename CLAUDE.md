@@ -21,6 +21,7 @@ pnpm run zip            # Build + zip for Chrome Web Store
 pnpm run zip:firefox    # Build + zip for Firefox Add-ons
 pnpm run compile        # TypeScript type check (vue-tsc, no emit)
 pnpm test               # Run Vitest unit tests (pure logic only; browser APIs tested manually)
+pnpm lint               # Run ESLint (must pass before merging)
 ```
 
 > During development, the extension reloads with Alt+R (bound via WXT's dev command).
@@ -33,21 +34,32 @@ This is a **Manifest V3** extension. WXT auto-generates the manifest from file c
 
 WXT uses a file-based entrypoint system:
 
-| File | Role |
-|------|------|
-| `entrypoints/sidepanel/` | Side panel (Vue 3 app) — opens on extension icon click |
-| `entrypoints/background.ts` | MV3 service worker |
-| `entrypoints/content.ts` | Content script injected into pages |
+| File                        | Role                                                   |
+| --------------------------- | ------------------------------------------------------ |
+| `entrypoints/sidepanel/`    | Side panel (Vue 3 app) — opens on extension icon click |
+| `entrypoints/background.ts` | MV3 service worker                                     |
+| `entrypoints/content.ts`    | Content script injected into pages                     |
 
 Each entrypoint exports a `defineBackground()`, `defineContentScript()`, etc. call, or for popup/sidepanel, contains an `index.html` + `main.ts` Vue app.
 
+## ESLint
+
+This project uses [`@antfu/eslint-config`](https://github.com/antfu/eslint-config) with Vue and formatter support. Run `pnpm lint` to check.
+
+Key rules to keep in mind:
+- Regexes must be declared at **module scope** (`e18e/prefer-static-regex`) — do not define them inline inside functions
+- Arrow function bodies with multiple statements must be **multi-line** (`style/max-statements-per-line`)
+- The `docs/` directory is excluded from linting (markdown plan files contain JSON code blocks that trip the parser)
+
 ### Key conventions
+
 - **Path alias `@/`** resolves to the project root (set in `.wxt/tsconfig.json`)
 - Shared Vue components live in `components/`
 - Static assets in `public/` are copied as-is; `assets/` are processed by the bundler
 - WXT generates `.wxt/` (gitignored) — run `pnpm run postinstall` (`wxt prepare`) after cloning
 
 ### Adding a side panel
+
 WXT supports side panels as an entrypoint. Create `entrypoints/sidepanel/index.html` + `main.ts` and register it in `wxt.config.ts` under the manifest options.
 
 ### Cross-browser compatibility
@@ -61,4 +73,5 @@ All features must work on **both Chrome and Firefox**. Key differences to keep i
 - Avoid Chrome-specific APIs without guards; prefer the cross-browser `browser.*` polyfill over `chrome.*`
 
 ### Mastodon API
+
 The Mastodon REST API is used for posting. Authentication uses OAuth 2.0 — the extension will need to store the instance URL and access token (use `browser.storage.local` or WXT's `storage` module). Posting a status is a `POST` to `https://<instance>/api/v1/statuses`.

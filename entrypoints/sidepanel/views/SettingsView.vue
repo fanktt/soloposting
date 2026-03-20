@@ -1,23 +1,23 @@
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue';
-import type { Account } from '@/types/auth';
-import { getStoredAuth } from '@/services/authService';
+import type { Account } from '@/types/auth'
+import { onMounted, ref } from 'vue'
+import { getStoredAuth } from '@/services/authService'
 
-const emit = defineEmits<{ navigate: [view: string] }>();
+const emit = defineEmits<{ navigate: [view: string] }>()
 
-const account = ref<Account | null>(null);
+const account = ref<Account | null>(null)
 
-const instanceUrl = ref('');
+const instanceUrl = ref('')
 
 onMounted(async () => {
-  const stored = await getStoredAuth();
-  account.value = stored?.account ?? null;
-  instanceUrl.value = stored?.instanceUrl ?? '';
-});
+  const stored = await getStoredAuth()
+  account.value = stored?.account ?? null
+  instanceUrl.value = stored?.instanceUrl ?? ''
+})
 
 async function logout() {
-  await browser.runtime.sendMessage({ type: 'auth:logout' });
-  emit('navigate', 'welcome');
+  await browser.runtime.sendMessage({ type: 'auth:logout' })
+  emit('navigate', 'welcome')
 }
 </script>
 
@@ -34,11 +34,17 @@ async function logout() {
             :src="account.avatarUrl"
             class="avatar"
             alt="avatar"
-          />
-          <div v-else class="avatar-placeholder">🐘</div>
+          >
+          <div v-else class="avatar-placeholder">
+            🐘
+          </div>
           <div class="info">
-            <div class="name">{{ account.displayName }}</div>
-            <div class="handle">@{{ account.username }}@{{ instanceUrl }}</div>
+            <div class="name">
+              {{ account.displayName }}
+            </div>
+            <div class="handle">
+              @{{ account.username }}@{{ instanceUrl }}
+            </div>
             <a
               :href="`https://${instanceUrl}/@${account.username}`"
               target="_blank"
@@ -55,7 +61,9 @@ async function logout() {
       </div>
     </div>
 
-    <div v-else class="loading">Loading…</div>
+    <div v-else class="loading">
+      Loading…
+    </div>
 
     <button class="btn-primary" @click="$emit('navigate', 'post')">
       ✦ Start Posting
@@ -164,7 +172,9 @@ h2 {
   font-size: 14px;
   font-weight: 400;
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 .btn-primary:hover {
   border-color: rgba(255, 255, 255, 0.3);
