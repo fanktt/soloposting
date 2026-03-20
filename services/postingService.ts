@@ -154,19 +154,3 @@ export async function postStatus(params: PostParams): Promise<MastodonStatus> {
   return res.json() as Promise<MastodonStatus>;
 }
 
-export async function fetchRecentStatuses(
-  accountId: string,
-  accessToken: string,
-  instanceUrl: string,
-): Promise<MastodonStatus[]> {
-  try {
-    const res = await fetch(
-      `https://${instanceUrl}/api/v1/accounts/${accountId}/statuses?limit=5&exclude_replies=true`,
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
-    if (!res.ok) return [];
-    return res.json() as Promise<MastodonStatus[]>;
-  } catch {
-    return [];
-  }
-}

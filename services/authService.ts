@@ -54,7 +54,7 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
       body: JSON.stringify({
         client_name: 'Soloposting',
         redirect_uris: redirectUri,
-        scopes: 'read:accounts read:statuses write:statuses',
+        scopes: 'read:accounts write:statuses',
       }),
     });
     if (!res.ok) throw new Error(`${res.status}`);
@@ -70,7 +70,7 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
   authUrl.searchParams.set('client_id', clientId);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('response_type', 'code');
-  authUrl.searchParams.set('scope', 'read:accounts read:statuses write:statuses');
+  authUrl.searchParams.set('scope', 'read:accounts write:statuses');
 
   let callbackUrl: string | undefined;
   try {
