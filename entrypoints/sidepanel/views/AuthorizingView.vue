@@ -126,23 +126,31 @@ h2 {
   width: 100%;
   max-width: 240px;
   padding: 12px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-end));
-  border: none;
+  background: transparent;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  color: #fff;
+  color: var(--color-text-muted);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-primary:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--color-text);
 }
 .btn-ghost {
   width: 100%;
   max-width: 240px;
   padding: 12px;
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
+  border: none;
+  color: rgba(255, 255, 255, 0.25);
   font-size: 13px;
   cursor: pointer;
+  transition: color 0.2s;
+}
+.btn-ghost:hover {
+  color: var(--color-text-muted);
 }
 </style>

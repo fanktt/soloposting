@@ -157,12 +157,17 @@ h2 {
   margin-top: auto;
   width: 100%;
   padding: 12px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-end));
-  border: none;
+  background: transparent;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  color: #fff;
+  color: var(--color-text-muted);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-primary:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--color-text);
 }
 </style>

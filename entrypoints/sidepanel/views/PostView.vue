@@ -389,22 +389,20 @@ async function submit() {
   color: var(--color-danger);
 }
 .btn-post {
-  padding: 6px 16px;
+  padding: 6px 10px;
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border: none;
   color: var(--color-text-muted);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: color 0.15s;
 }
 .btn-post:not(:disabled):hover {
-  border-color: var(--color-accent);
   color: var(--color-text);
 }
 .btn-post:disabled {
-  opacity: 0.3;
+  opacity: 0.25;
   cursor: not-allowed;
 }
 </style>
