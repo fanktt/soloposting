@@ -61,7 +61,7 @@ Three tappable chips in a row. Each tap cycles to the next option. No modal or d
 
 | Chip | Options | Default | API field |
 |------|---------|---------|-----------|
-| Language | Common BCP-47 codes (en, fr, de, es, ja, zh, pt, ar, ko, it, ru) | `navigator.language` (first 2 chars, fallback `"en"`) | `language` |
+| Language | Common BCP-47 codes (en, fr, de, es, ja, zh-CN, zh-TW, zh-HK, zh-SG, pt, ar, ko, it, ru) | `navigator.language` matched against the list (fallback `"en"`) | `language` |
 | Visibility | `public` → `unlisted` → `private` → `direct` | `public` | `visibility` |
 | Quote policy | `Anyone` → `Followers` → `Nobody` | `Anyone` | See note |
 
