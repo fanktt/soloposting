@@ -56,7 +56,7 @@ let charCountTimer: ReturnType<typeof setTimeout> | null = null;
 watch(text, () => {
   showCharCount.value = false;
   if (charCountTimer) clearTimeout(charCountTimer);
-  charCountTimer = setTimeout(() => { showCharCount.value = true; }, 800);
+  charCountTimer = setTimeout(() => { if (text.value) showCharCount.value = true; }, 800);
 });
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
@@ -164,50 +164,55 @@ async function submit() {
         :maxlength="charLimit"
       />
 
-      <!-- Info row: char count + hint -->
-      <div v-show="showCharCount" class="info-row">
-        <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">{{ charsLeft }}</span>
-        <span v-if="!showOptions" class="options-hint">· {{ optionsHint }}</span>
-      </div>
+      <Transition name="fade">
+        <div v-if="showCharCount" class="ui-reveal">
+          <!-- Info row: char count + hint -->
+          <div class="info-row">
+            <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">{{ charsLeft }}</span>
+            <span v-if="!showOptions" class="options-hint">· {{ optionsHint }}</span>
+          </div>
 
-      <!-- Options toggle -->
-      <button v-show="showCharCount" class="options-toggle" @click="showOptions = !showOptions">
-        {{ showOptions ? '▲' : '▼' }} Options
-      </button>
+          <!-- Options toggle -->
+          <button class="options-toggle" @click="showOptions = !showOptions">
+            {{ showOptions ? '▲' : '▼' }} Options
+          </button>
 
-      <!-- Options grid -->
-      <div v-show="showOptions" class="options-grid">
-        <label class="option-label">Language</label>
-        <select v-model="langCode" class="select">
-          <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
-            {{ lang.label }}
-          </option>
-        </select>
+          <!-- Options grid -->
+          <div v-show="showOptions" class="options-grid">
+            <label class="option-label">Language</label>
+            <select v-model="langCode" class="select">
+              <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
+                {{ lang.label }}
+              </option>
+            </select>
 
-        <label class="option-label">Visibility</label>
-        <select v-model="visibility" class="select">
-          <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
-            {{ vis.icon }} {{ vis.label }}
-          </option>
-        </select>
+            <label class="option-label">Visibility</label>
+            <select v-model="visibility" class="select">
+              <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
+                {{ vis.icon }} {{ vis.label }}
+              </option>
+            </select>
 
-        <label class="option-label">Who can quote</label>
-        <select v-model="quotePolicy" class="select" :disabled="visibility === 'private'">
-          <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
-            {{ q.icon }} {{ q.label }}
-          </option>
-        </select>
-      </div>
+            <label class="option-label">Who can quote</label>
+            <select v-model="quotePolicy" class="select" :disabled="visibility === 'private'">
+              <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
+                {{ q.icon }} {{ q.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Post row -->
+          <div class="post-row">
+            <span v-if="postSuccess" class="post-success">Posted ✓</span>
+            <button v-if="text" class="btn-clear" @click="text = ''">clear</button>
+            <button class="btn-post" :disabled="!canPost" @click="submit">
+              {{ submitting ? 'Posting…' : 'Post' }}
+            </button>
+          </div>
+        </div>
+      </Transition>
 
       <p v-if="postError" class="post-error">{{ postError }}</p>
-
-      <div v-show="showCharCount" class="post-row">
-        <span v-if="postSuccess" class="post-success">Posted ✓</span>
-        <button v-if="text" class="btn-clear" @click="text = ''">clear</button>
-        <button class="btn-post" :disabled="!canPost" @click="submit">
-          {{ submitting ? 'Posting…' : 'Post' }}
-        </button>
-      </div>
     </div>
 
     <!-- Settings button, bottom right -->
@@ -269,11 +274,23 @@ async function submit() {
   outline: none;
   border-color: var(--color-accent);
 }
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.6s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+.ui-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .info-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  animation: pop-in 0.25s ease forwards;
 }
 .options-toggle {
   align-self: flex-start;
@@ -325,13 +342,6 @@ async function submit() {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-}
-.char-count {
-  animation: pop-in 0.25s ease forwards;
-}
-@keyframes pop-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 .char-count {
   font-size: 11px;
