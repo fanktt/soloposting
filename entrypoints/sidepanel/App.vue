@@ -54,6 +54,7 @@ function navigate(payload: string | { view: string; instanceUrl?: string; error?
     />
     <PostView
       v-else-if="currentView === 'post'"
+      @navigate="navigate"
     />
   </template>
 </template>
