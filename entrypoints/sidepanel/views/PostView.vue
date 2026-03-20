@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { ref, computed, watch, onMounted } from 'vue';
-const showOptions = ref(false);
 import { getStoredAuth } from '@/services/authService';
 import {
   postStatus,
@@ -10,6 +9,8 @@ import {
 } from '@/services/postingService';
 
 const emit = defineEmits<{ navigate: [view: string] }>();
+
+const showOptions = ref(false);
 
 // Credentials (loaded on mount)
 const accessToken = ref('');
@@ -22,10 +23,16 @@ const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public');
 const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone');
 const submitting = ref(false);
 const postError = ref('');
+const postSuccess = ref(false);
 
 // Force nobody when visibility is followers-only
 watch(visibility, (val) => {
   if (val === 'private') quotePolicy.value = 'nobody';
+});
+
+// Draft auto-save
+watch(text, (val) => {
+  browser.storage.local.set({ draft: val });
 });
 
 const charsLeft = computed(() => 500 - text.value.length);
@@ -38,6 +45,8 @@ onMounted(async () => {
   if (!stored) return;
   accessToken.value = stored.accessToken;
   instanceUrl.value = stored.instanceUrl;
+  const { draft } = await browser.storage.local.get('draft') as { draft?: string };
+  if (draft) text.value = draft;
 });
 
 async function submit() {
@@ -54,6 +63,9 @@ async function submit() {
       instanceUrl: instanceUrl.value,
     });
     text.value = '';
+    browser.storage.local.remove('draft');
+    postSuccess.value = true;
+    setTimeout(() => { postSuccess.value = false; }, 2000);
   } catch (e) {
     postError.value =
       e instanceof Error ? e.message : 'Something went wrong. Please try again.';
@@ -112,10 +124,11 @@ async function submit() {
       <p v-if="postError" class="post-error">{{ postError }}</p>
 
       <div class="post-row">
-        <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">
+        <span v-if="postSuccess" class="post-success">Posted ✓</span>
+        <span v-else class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">
           {{ charsLeft }}
         </span>
-        <button class="btn-primary" :disabled="!canPost" @click="submit">
+        <button class="btn-post" :disabled="!canPost" @click="submit">
           {{ submitting ? 'Posting…' : 'Post' }}
         </button>
       </div>
@@ -137,8 +150,9 @@ async function submit() {
   padding: 16px 20px 12px;
 }
 .title {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
 }
 .icon-btn {
   width: 30px;
@@ -228,18 +242,27 @@ async function submit() {
 }
 .char-count.warn { color: #f59e0b; }
 .char-count.over { color: var(--color-danger); }
-.btn-primary {
-  padding: 8px 20px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-end));
-  border: none;
-  border-radius: var(--radius);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+.post-success {
+  font-size: 11px;
+  color: var(--color-success);
 }
-.btn-primary:disabled {
-  opacity: 0.4;
+.btn-post {
+  padding: 6px 16px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-post:not(:disabled):hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+.btn-post:disabled {
+  opacity: 0.3;
   cursor: not-allowed;
 }
 </style>
