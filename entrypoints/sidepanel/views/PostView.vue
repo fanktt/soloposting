@@ -39,10 +39,11 @@ watch(visibility, (val) => {
   if (val === 'private') quotePolicy.value = 'nobody';
 });
 
-// Draft auto-save + auto-resize
+// Draft auto-save; also sync autoResize + scheduleControls for programmatic changes
+// (clear button, post success, insertPageLink). @input handles the same during user typing.
 watch(text, (val) => {
   browser.storage.local.set({ draft: val });
-  nextTick(autoResize);
+  nextTick(() => { autoResize(); scheduleControls(); });
 });
 
 // Persist options on change
@@ -119,7 +120,7 @@ onMounted(async () => {
     postOptions?: StoredOptions;
     pendingInsert?: { title: string; url: string };
   };
-  if (draft) { text.value = draft; nextTick(() => { autoResize(); scheduleControls(); }); }
+  if (draft) text.value = draft;
   nextTick(() => textareaRef.value?.focus());
   if (postOptions) {
     langCode.value = postOptions.langCode as typeof langCode.value;
@@ -130,7 +131,6 @@ onMounted(async () => {
   if (pendingInsert) {
     insertPageLink(pendingInsert.title, pendingInsert.url);
     browser.storage.local.remove('pendingInsert');
-    nextTick(() => { autoResize(); scheduleControls(); });
   }
 
   browser.storage.onChanged.addListener(handleStorageChange);
@@ -381,7 +381,7 @@ async function submit() {
   border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
   transition: color 0.15s;
 }
