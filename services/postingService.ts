@@ -64,16 +64,16 @@ export const SUPPORTED_LANGUAGES = [
 ] as const;
 
 export const VISIBILITY_OPTIONS = [
-  { value: 'public' as const, label: 'Public', icon: '🌍' },
-  { value: 'unlisted' as const, label: 'Unlisted', icon: '🔓' },
-  { value: 'private' as const, label: 'Followers', icon: '🔒' },
-  { value: 'direct' as const, label: 'Direct', icon: '✉️' },
+  { value: 'public' as const, label: 'Public' },
+  { value: 'unlisted' as const, label: 'Unlisted' },
+  { value: 'private' as const, label: 'Followers' },
+  { value: 'direct' as const, label: 'Direct' },
 ] as const;
 
 export const QUOTE_OPTIONS = [
-  { value: 'anyone' as const, label: 'Anyone', icon: '💬' },
-  { value: 'followers' as const, label: 'Followers', icon: '👥' },
-  { value: 'nobody' as const, label: 'Nobody', icon: '🚫' },
+  { value: 'anyone' as const, label: 'Anyone' },
+  { value: 'followers' as const, label: 'Followers' },
+  { value: 'nobody' as const, label: 'Nobody' },
 ] as const;
 
 export function defaultLanguage(): string {

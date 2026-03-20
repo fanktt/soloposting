@@ -77,10 +77,9 @@ const canPost = computed(
 
 // Labels for hint display
 const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!);
-const currentLang = computed(() => SUPPORTED_LANGUAGES.find(l => l.code === langCode.value)!);
 const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!);
 const optionsHint = computed(() =>
-  `${currentVisibility.value.icon} · ${langCode.value} · ${currentQuote.value.icon}`
+  `${currentVisibility.value.label} · ${langCode.value} · ${currentQuote.value.label}`
 );
 
 function insertPageLink(title: string, url: string) {
@@ -199,14 +198,14 @@ async function submit() {
             <label class="option-label">Visibility</label>
             <select v-model="visibility" class="select">
               <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
-                {{ vis.icon }} {{ vis.label }}
+                {{ vis.label }}
               </option>
             </select>
 
             <label class="option-label">Who can quote</label>
             <select v-model="quotePolicy" class="select" :disabled="visibility === 'private'">
               <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
-                {{ q.icon }} {{ q.label }}
+                {{ q.label }}
               </option>
             </select>
           </div>

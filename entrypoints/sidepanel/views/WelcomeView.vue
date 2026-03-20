@@ -1,12 +1,13 @@
 <script lang="ts" setup>
+import saxophoneUrl from '@/assets/saxophone.svg?url';
 defineEmits<{ navigate: [view: string] }>();
 </script>
 
 <template>
   <div class="welcome">
-    <div class="icon">🐘</div>
+    <img :src="saxophoneUrl" class="icon" alt="saxophone" />
     <h1>Soloposting</h1>
-    <p class="desc">Post to Mastodon directly from your browser sidebar.</p>
+    <p class="desc">I toot alone. You toot alone. Alone together.</p>
     <button class="btn-primary" @click="$emit('navigate', 'connect')">
       Get started
     </button>
@@ -25,7 +26,8 @@ defineEmits<{ navigate: [view: string] }>();
   text-align: center;
 }
 .icon {
-  font-size: 48px;
+  width: 64px;
+  height: 64px;
   margin-bottom: 4px;
 }
 h1 {
