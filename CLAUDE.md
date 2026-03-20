@@ -50,5 +50,15 @@ Each entrypoint exports a `defineBackground()`, `defineContentScript()`, etc. ca
 ### Adding a side panel
 WXT supports side panels as an entrypoint. Create `entrypoints/sidepanel/index.html` + `main.ts` and register it in `wxt.config.ts` under the manifest options.
 
+### Cross-browser compatibility
+
+All features must work on **both Chrome and Firefox**. Key differences to keep in mind:
+
+- `browser.sidePanel` is Chrome-only — use optional chaining (`browser.sidePanel?.`) and handle Firefox via `browser.sidebarAction` where needed
+- `sidePanel` permission is Chrome-only — in `wxt.config.ts`, the `manifest` option is a function that conditionally includes it only for non-Firefox builds
+- Firefox requires a stable extension ID (`browser_specific_settings.gecko.id`) for `browser.identity.launchWebAuthFlow` to produce a consistent OAuth redirect URL
+- WXT automatically converts the `sidepanel` entrypoint to `sidebar_action` for Firefox builds — no extra entrypoint needed
+- Avoid Chrome-specific APIs without guards; prefer the cross-browser `browser.*` polyfill over `chrome.*`
+
 ### Mastodon API
 The Mastodon REST API is used for posting. Authentication uses OAuth 2.0 — the extension will need to store the instance URL and access token (use `browser.storage.local` or WXT's `storage` module). Posting a status is a `POST` to `https://<instance>/api/v1/statuses`.

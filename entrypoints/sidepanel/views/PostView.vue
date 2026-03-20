@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { getStoredAuth } from '@/services/authService';
 import {
   postStatus,
@@ -35,18 +35,73 @@ watch(text, (val) => {
   browser.storage.local.set({ draft: val });
 });
 
+// Persist options on change
+watch([langCode, visibility, quotePolicy, showOptions], () => {
+  browser.storage.local.set({
+    postOptions: {
+      langCode: langCode.value,
+      visibility: visibility.value,
+      quotePolicy: quotePolicy.value,
+      showOptions: showOptions.value,
+    },
+  });
+});
+
 const charsLeft = computed(() => 500 - text.value.length);
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
 );
+
+// Labels for hint display
+const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!);
+const currentLang = computed(() => SUPPORTED_LANGUAGES.find(l => l.code === langCode.value)!);
+const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!);
+const optionsHint = computed(() =>
+  `${currentVisibility.value.icon} · ${langCode.value} · ${currentQuote.value.icon}`
+);
+
+function insertPageLink(title: string, url: string) {
+  const snippet = title ? `${title}\n${url}` : url;
+  text.value = text.value ? `${text.value}\n\n${snippet}` : snippet;
+}
+
+function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
+  if (changes.pendingInsert?.newValue) {
+    const { title, url } = changes.pendingInsert.newValue as { title: string; url: string };
+    insertPageLink(title, url);
+    browser.storage.local.remove('pendingInsert');
+  }
+}
 
 onMounted(async () => {
   const stored = await getStoredAuth();
   if (!stored) return;
   accessToken.value = stored.accessToken;
   instanceUrl.value = stored.instanceUrl;
-  const { draft } = await browser.storage.local.get('draft') as { draft?: string };
+
+  type StoredOptions = { langCode: string; visibility: string; quotePolicy: string; showOptions: boolean };
+  const { draft, postOptions, pendingInsert } = await browser.storage.local.get(['draft', 'postOptions', 'pendingInsert']) as {
+    draft?: string;
+    postOptions?: StoredOptions;
+    pendingInsert?: { title: string; url: string };
+  };
   if (draft) text.value = draft;
+  if (postOptions) {
+    langCode.value = postOptions.langCode as typeof langCode.value;
+    visibility.value = postOptions.visibility as typeof visibility.value;
+    quotePolicy.value = postOptions.quotePolicy as typeof quotePolicy.value;
+    showOptions.value = postOptions.showOptions;
+  }
+  if (pendingInsert) {
+    insertPageLink(pendingInsert.title, pendingInsert.url);
+    browser.storage.local.remove('pendingInsert');
+  }
+
+  browser.storage.onChanged.addListener(handleStorageChange);
+});
+
+onUnmounted(() => {
+  browser.storage.onChanged.removeListener(handleStorageChange);
 });
 
 async function submit() {
@@ -94,7 +149,7 @@ async function submit() {
 
       <!-- Options toggle -->
       <button class="options-toggle" @click="showOptions = !showOptions">
-        {{ showOptions ? '▲' : '▼' }} Options
+        {{ showOptions ? '▲' : '▼' }} Options<span v-if="!showOptions" class="options-hint"> · {{ optionsHint }}</span>
       </button>
 
       <!-- Options grid -->
@@ -199,6 +254,10 @@ async function submit() {
   font-size: 11px;
   cursor: pointer;
   padding: 0;
+  text-align: left;
+}
+.options-hint {
+  opacity: 0.6;
 }
 .options-grid {
   display: grid;

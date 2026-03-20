@@ -2,7 +2,29 @@ import { startAuth, cancelAuth, logout } from '@/services/authService';
 import type { AuthMessage } from '@/types/auth';
 
 export default defineBackground(() => {
-  browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+  // Chrome: open side panel on extension icon click
+  browser.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true });
+
+  // Register context menu item
+  browser.runtime.onInstalled.addListener(() => {
+    browser.contextMenus.create({
+      id: 'insert-page-link',
+      title: 'Share with Soloposting',
+      contexts: ['page'],
+    });
+  });
+
+  browser.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId !== 'insert-page-link') return;
+    const title = tab?.title ?? '';
+    const url = info.pageUrl ?? tab?.url ?? '';
+    browser.storage.local.set({ pendingInsert: { title, url } });
+    if (tab?.id != null) {
+      // Chrome: open side panel; Firefox: open sidebar
+      browser.sidePanel?.open?.({ tabId: tab.id }).catch(() => {});
+      (browser as any).sidebarAction?.open?.().catch(() => {});
+    }
+  });
 
   browser.runtime.onMessage.addListener(
     (message: AuthMessage, _sender, sendResponse) => {
