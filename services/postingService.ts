@@ -32,6 +32,7 @@ export function matchLanguage(
 export interface MastodonStatus {
   url: string;
   content: string; // HTML — strip before display
+  in_reply_to_id: string | null;
 }
 
 export interface PostParams {
@@ -139,7 +140,7 @@ export async function fetchRecentStatuses(
 ): Promise<MastodonStatus[]> {
   try {
     const res = await fetch(
-      `https://${instanceUrl}/api/v1/accounts/${accountId}/statuses?limit=5`,
+      `https://${instanceUrl}/api/v1/accounts/${accountId}/statuses?limit=5&exclude_replies=true`,
       { headers: { Authorization: `Bearer ${accessToken}` } },
     );
     if (!res.ok) return [];

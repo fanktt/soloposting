@@ -1,11 +1,10 @@
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { getStoredAuth } from '@/services/authService';
 import {
   postStatus,
   fetchRecentStatuses,
   stripHtml,
-  defaultLanguage,
   SUPPORTED_LANGUAGES,
   VISIBILITY_OPTIONS,
   QUOTE_OPTIONS,
@@ -21,23 +20,26 @@ const accountId = ref('');
 
 // Compose state
 const text = ref('');
-const langIndex = ref(0);
-const visIndex = ref(0);
-const quoteIndex = ref(0);
+const langCode = ref('en');
+const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public');
+const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone');
 const submitting = ref(false);
 const postError = ref('');
+
+// Force nobody when visibility is followers-only
+watch(visibility, (val) => {
+  if (val === 'private') quotePolicy.value = 'nobody';
+});
 
 // List state
 const statuses = ref<MastodonStatus[]>([]);
 const loadingList = ref(false);
+const postsExpanded = ref(false);
 
 const charsLeft = computed(() => 500 - text.value.length);
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
 );
-const currentLang = computed(() => SUPPORTED_LANGUAGES[langIndex.value]);
-const currentVis = computed(() => VISIBILITY_OPTIONS[visIndex.value]);
-const currentQuote = computed(() => QUOTE_OPTIONS[quoteIndex.value]);
 
 onMounted(async () => {
   const stored = await getStoredAuth();
@@ -45,12 +47,6 @@ onMounted(async () => {
   accessToken.value = stored.accessToken;
   instanceUrl.value = stored.instanceUrl;
   accountId.value = stored.account.id;
-
-  // Set default language from browser locale
-  const defLang = defaultLanguage();
-  const idx = SUPPORTED_LANGUAGES.findIndex(l => l.code === defLang);
-  langIndex.value = idx >= 0 ? idx : 0;
-
   await loadStatuses();
 });
 
@@ -71,19 +67,17 @@ async function submit() {
   try {
     const status = await postStatus({
       text: text.value,
-      language: currentLang.value.code,
-      visibility: currentVis.value.value,
-      quotePolicy: currentQuote.value.value,
+      language: langCode.value,
+      visibility: visibility.value,
+      quotePolicy: quotePolicy.value,
       accessToken: accessToken.value,
       instanceUrl: instanceUrl.value,
     });
-    // Optimistic prepend: use local compose text (not stripped API HTML)
     statuses.value = [
-      { url: status.url, content: text.value },
+      { url: status.url, content: text.value, in_reply_to_id: null },
       ...statuses.value,
     ].slice(0, 5);
     text.value = '';
-    // Refresh from API in the background
     loadStatuses();
   } catch (e) {
     postError.value =
@@ -91,16 +85,6 @@ async function submit() {
   } finally {
     submitting.value = false;
   }
-}
-
-function cycleLang() {
-  langIndex.value = (langIndex.value + 1) % SUPPORTED_LANGUAGES.length;
-}
-function cycleVis() {
-  visIndex.value = (visIndex.value + 1) % VISIBILITY_OPTIONS.length;
-}
-function cycleQuote() {
-  quoteIndex.value = (quoteIndex.value + 1) % QUOTE_OPTIONS.length;
 }
 </script>
 
@@ -120,40 +104,63 @@ function cycleQuote() {
         placeholder="What's on your mind?"
         maxlength="500"
       />
-      <div class="compose-footer">
-        <div class="chips">
-          <button class="chip" @click="cycleLang">🌐 {{ currentLang.label }}</button>
-          <button class="chip" @click="cycleVis">{{ currentVis.icon }} {{ currentVis.label }}</button>
-          <button class="chip" @click="cycleQuote">{{ currentQuote.icon }} {{ currentQuote.label }}</button>
-        </div>
+
+      <!-- Options grid -->
+      <div class="options-grid">
+        <label class="option-label">Language</label>
+        <select v-model="langCode" class="select">
+          <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
+            {{ lang.label }}
+          </option>
+        </select>
+
+        <label class="option-label">Visibility</label>
+        <select v-model="visibility" class="select">
+          <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
+            {{ vis.icon }} {{ vis.label }}
+          </option>
+        </select>
+
+        <label class="option-label">Who can quote</label>
+        <select v-model="quotePolicy" class="select" :disabled="visibility === 'private'">
+          <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
+            {{ q.icon }} {{ q.label }}
+          </option>
+        </select>
+      </div>
+
+      <p v-if="postError" class="post-error">{{ postError }}</p>
+
+      <div class="post-row">
         <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">
           {{ charsLeft }}
         </span>
-      </div>
-      <p v-if="postError" class="post-error">{{ postError }}</p>
-      <div class="post-row">
         <button class="btn-primary" :disabled="!canPost" @click="submit">
           {{ submitting ? 'Posting…' : 'Post' }}
         </button>
       </div>
     </div>
 
-    <div class="divider" />
+    <!-- Recent posts (collapsible, bottom) -->
+    <div class="recent-section">
+      <button class="recent-toggle" @click="postsExpanded = !postsExpanded">
+        <span>Recent posts</span>
+        <span class="toggle-icon">{{ postsExpanded ? '▲' : '▼' }}</span>
+      </button>
 
-    <!-- Recent statuses -->
-    <div class="list-section">
-      <div class="list-label">Recent posts</div>
-      <div v-if="loadingList" class="list-loading">
-        <div class="skeleton" />
-        <div class="skeleton" />
-        <div class="skeleton" />
-      </div>
-      <template v-else>
-        <p v-if="statuses.length === 0" class="list-empty">No posts yet.</p>
-        <div v-for="s in statuses" :key="s.url" class="status-item">
-          <span class="status-text">{{ stripHtml(s.content) }}</span>
-          <a :href="s.url" target="_blank" rel="noopener noreferrer" class="status-link">↗</a>
+      <template v-if="postsExpanded">
+        <div v-if="loadingList" class="list-loading">
+          <div class="skeleton" />
+          <div class="skeleton" />
+          <div class="skeleton" />
         </div>
+        <template v-else>
+          <p v-if="statuses.length === 0" class="list-empty">No posts yet.</p>
+          <div v-for="s in statuses" :key="s.url" class="status-item">
+            <span class="status-text">{{ stripHtml(s.content) }}</span>
+            <a :href="s.url" target="_blank" rel="noopener noreferrer" class="status-link">↗</a>
+          </div>
+        </template>
       </template>
     </div>
   </div>
@@ -213,37 +220,31 @@ function cycleQuote() {
   outline: none;
   border-color: var(--color-accent);
 }
-.compose-footer {
-  display: flex;
+.options-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
-.chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.chip {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 11px;
-  color: var(--color-text);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.chip:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-.char-count {
+.option-label {
   font-size: 11px;
   color: var(--color-text-muted);
-  flex-shrink: 0;
+  white-space: nowrap;
 }
-.char-count.warn { color: #f59e0b; }
-.char-count.over { color: var(--color-danger); }
+.select {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-text);
+  font-size: 12px;
+  padding: 4px 6px;
+  cursor: pointer;
+  width: 100%;
+}
+.select:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .post-error {
   font-size: 12px;
   color: var(--color-danger);
@@ -251,8 +252,16 @@ function cycleQuote() {
 }
 .post-row {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 10px;
 }
+.char-count {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.char-count.warn { color: #f59e0b; }
+.char-count.over { color: var(--color-danger); }
 .btn-primary {
   padding: 8px 20px;
   background: linear-gradient(135deg, var(--color-accent), var(--color-accent-end));
@@ -267,23 +276,38 @@ function cycleQuote() {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.divider {
-  height: 1px;
-  background: var(--color-border);
-  margin: 16px 0;
-}
-.list-section {
-  padding: 0 20px;
+
+/* Recent posts — collapsible at bottom */
+.recent-section {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  margin-left: 20px;
+  margin-right: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.list-label {
+.recent-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-text-muted);
   font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.recent-toggle:hover {
+  color: var(--color-text);
+}
+.toggle-icon {
+  font-size: 9px;
 }
 .list-loading {
   display: flex;
