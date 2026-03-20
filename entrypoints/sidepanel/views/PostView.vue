@@ -63,8 +63,12 @@ const showCharCount = ref(false);
 let charCountTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(text, () => {
-  showCharCount.value = false;
   if (charCountTimer) clearTimeout(charCountTimer);
+  if (charsLeft.value < 0) {
+    showCharCount.value = true; // show immediately when over limit
+    return;
+  }
+  showCharCount.value = false;
   charCountTimer = setTimeout(() => { if (text.value) showCharCount.value = true; }, 800);
 });
 const canPost = computed(
@@ -167,7 +171,6 @@ async function submit() {
         v-model="text"
         class="textarea"
         placeholder="What's on your mind?"
-        :maxlength="charLimit"
         rows="1"
       />
 
