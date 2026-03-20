@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref, computed, watch, onMounted } from 'vue';
+const showOptions = ref(false);
 import { getStoredAuth } from '@/services/authService';
 import {
   postStatus,
@@ -79,8 +80,13 @@ async function submit() {
         maxlength="500"
       />
 
+      <!-- Options toggle -->
+      <button class="options-toggle" @click="showOptions = !showOptions">
+        {{ showOptions ? '▲' : '▼' }} Options
+      </button>
+
       <!-- Options grid -->
-      <div class="options-grid">
+      <div v-show="showOptions" class="options-grid">
         <label class="option-label">Language</label>
         <select v-model="langCode" class="select">
           <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
@@ -156,7 +162,7 @@ async function submit() {
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  min-height: 120px;
+  min-height: 50vh;
   resize: none;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--color-border);
@@ -170,6 +176,15 @@ async function submit() {
 .textarea:focus {
   outline: none;
   border-color: var(--color-accent);
+}
+.options-toggle {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
 }
 .options-grid {
   display: grid;

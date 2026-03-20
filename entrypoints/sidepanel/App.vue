@@ -16,7 +16,7 @@ const ready = ref(false);
 
 onMounted(async () => {
   const stored = await getStoredAuth();
-  currentView.value = stored ? 'settings' : 'welcome';
+  currentView.value = stored ? 'post' : 'welcome';
   ready.value = true;
 });
 
