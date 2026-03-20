@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { getStoredAuth } from '@/services/authService';
 import {
   postStatus,
+  fetchCharLimit,
   SUPPORTED_LANGUAGES,
   VISIBILITY_OPTIONS,
   QUOTE_OPTIONS,
@@ -47,7 +48,16 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
   });
 });
 
-const charsLeft = computed(() => 500 - text.value.length);
+const charLimit = ref(500);
+const charsLeft = computed(() => charLimit.value - text.value.length);
+const showCharCount = ref(false);
+let charCountTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(text, () => {
+  showCharCount.value = false;
+  if (charCountTimer) clearTimeout(charCountTimer);
+  charCountTimer = setTimeout(() => { showCharCount.value = true; }, 800);
+});
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
 );
@@ -78,6 +88,14 @@ onMounted(async () => {
   if (!stored) return;
   accessToken.value = stored.accessToken;
   instanceUrl.value = stored.instanceUrl;
+
+  // Char limit: use cached value immediately, refresh in background
+  const { charLimit: cachedLimit } = await browser.storage.local.get('charLimit') as { charLimit?: number };
+  if (cachedLimit) charLimit.value = cachedLimit;
+  fetchCharLimit(stored.instanceUrl).then(limit => {
+    charLimit.value = limit;
+    browser.storage.local.set({ charLimit: limit });
+  });
 
   type StoredOptions = { langCode: string; visibility: string; quotePolicy: string; showOptions: boolean };
   const { draft, postOptions, pendingInsert } = await browser.storage.local.get(['draft', 'postOptions', 'pendingInsert']) as {
@@ -135,7 +153,6 @@ async function submit() {
     <!-- Top bar -->
     <div class="top-bar">
       <span class="title">Post to {{ instanceUrl }}</span>
-      <button class="icon-btn" aria-label="Settings" @click="emit('navigate', 'settings')">⚙</button>
     </div>
 
     <!-- Compose form -->
@@ -144,12 +161,18 @@ async function submit() {
         v-model="text"
         class="textarea"
         placeholder="What's on your mind?"
-        maxlength="500"
+        :maxlength="charLimit"
       />
 
+      <!-- Info row: char count + hint -->
+      <div v-show="showCharCount" class="info-row">
+        <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">{{ charsLeft }}</span>
+        <span v-if="!showOptions" class="options-hint">· {{ optionsHint }}</span>
+      </div>
+
       <!-- Options toggle -->
-      <button class="options-toggle" @click="showOptions = !showOptions">
-        {{ showOptions ? '▲' : '▼' }} Options<span v-if="!showOptions" class="options-hint"> · {{ optionsHint }}</span>
+      <button v-show="showCharCount" class="options-toggle" @click="showOptions = !showOptions">
+        {{ showOptions ? '▲' : '▼' }} Options
       </button>
 
       <!-- Options grid -->
@@ -178,16 +201,17 @@ async function submit() {
 
       <p v-if="postError" class="post-error">{{ postError }}</p>
 
-      <div class="post-row">
+      <div v-show="showCharCount" class="post-row">
         <span v-if="postSuccess" class="post-success">Posted ✓</span>
-        <span v-else class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">
-          {{ charsLeft }}
-        </span>
+        <button v-if="text" class="btn-clear" @click="text = ''">clear</button>
         <button class="btn-post" :disabled="!canPost" @click="submit">
           {{ submitting ? 'Posting…' : 'Post' }}
         </button>
       </div>
     </div>
+
+    <!-- Settings button, bottom right -->
+    <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">⚙</button>
   </div>
 </template>
 
@@ -199,9 +223,6 @@ async function submit() {
   padding-bottom: 24px;
 }
 .top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: 16px 20px 12px;
 }
 .title {
@@ -209,18 +230,20 @@ async function submit() {
   font-weight: 400;
   color: var(--color-text-muted);
 }
-.icon-btn {
-  width: 30px;
-  height: 30px;
-  background: rgba(255, 255, 255, 0.07);
+.settings-btn {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  background: none;
   border: none;
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.2);
   font-size: 14px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 4px;
+  transition: color 0.15s;
+}
+.settings-btn:hover {
+  color: rgba(255, 255, 255, 0.5);
 }
 .compose {
   padding: 0 20px;
@@ -246,6 +269,12 @@ async function submit() {
   outline: none;
   border-color: var(--color-accent);
 }
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: pop-in 0.25s ease forwards;
+}
 .options-toggle {
   align-self: flex-start;
   background: none;
@@ -257,6 +286,8 @@ async function submit() {
   text-align: left;
 }
 .options-hint {
+  font-size: 11px;
+  color: var(--color-text-muted);
   opacity: 0.6;
 }
 .options-grid {
@@ -296,6 +327,13 @@ async function submit() {
   gap: 10px;
 }
 .char-count {
+  animation: pop-in 0.25s ease forwards;
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.char-count {
   font-size: 11px;
   color: var(--color-text-muted);
 }
@@ -304,6 +342,19 @@ async function submit() {
 .post-success {
   font-size: 11px;
   color: var(--color-success);
+}
+.btn-clear {
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.btn-clear:hover {
+  color: var(--color-danger);
 }
 .btn-post {
   padding: 6px 16px;

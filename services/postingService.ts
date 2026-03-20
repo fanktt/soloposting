@@ -94,6 +94,27 @@ const QUOTE_API_VALUES: Record<PostParams['quotePolicy'], string> = {
   nobody: 'none',
 };
 
+export async function fetchCharLimit(instanceUrl: string): Promise<number> {
+  const DEFAULT = 500;
+  try {
+    // Try v2 first (Mastodon 3.5+)
+    const res = await fetch(`https://${instanceUrl}/api/v2/instance`);
+    if (res.ok) {
+      const data = await res.json();
+      const limit = data?.configuration?.statuses?.max_characters;
+      if (typeof limit === 'number' && limit > 0) return limit;
+    }
+    // Fall back to v1
+    const res1 = await fetch(`https://${instanceUrl}/api/v1/instance`);
+    if (res1.ok) {
+      const data = await res1.json();
+      const limit = data?.max_toot_chars;
+      if (typeof limit === 'number' && limit > 0) return limit;
+    }
+  } catch { /* ignore */ }
+  return DEFAULT;
+}
+
 export async function postStatus(params: PostParams): Promise<MastodonStatus> {
   const { text, language, visibility, quotePolicy, accessToken, instanceUrl } = params;
 
