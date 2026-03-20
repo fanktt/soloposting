@@ -45,6 +45,12 @@ async function logout() {
           <div class="info">
             <div class="name">{{ account.displayName }}</div>
             <div class="handle">@{{ account.username }}@{{ instanceUrl }}</div>
+            <a
+              :href="`https://${instanceUrl}/@${account.username}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="profile-link"
+            >View profile ↗</a>
           </div>
         </div>
         <div class="divider" />
@@ -140,6 +146,11 @@ h2 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.profile-link {
+  font-size: 11px;
+  color: var(--color-accent);
+  text-decoration: none;
 }
 .divider {
   height: 1px;

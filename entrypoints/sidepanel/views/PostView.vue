@@ -3,20 +3,16 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { getStoredAuth } from '@/services/authService';
 import {
   postStatus,
-  fetchRecentStatuses,
-  stripHtml,
   SUPPORTED_LANGUAGES,
   VISIBILITY_OPTIONS,
   QUOTE_OPTIONS,
 } from '@/services/postingService';
-import type { MastodonStatus } from '@/services/postingService';
 
 const emit = defineEmits<{ navigate: [view: string] }>();
 
 // Credentials (loaded on mount)
 const accessToken = ref('');
 const instanceUrl = ref('');
-const accountId = ref('');
 
 // Compose state
 const text = ref('');
@@ -31,11 +27,6 @@ watch(visibility, (val) => {
   if (val === 'private') quotePolicy.value = 'nobody';
 });
 
-// List state
-const statuses = ref<MastodonStatus[]>([]);
-const loadingList = ref(false);
-const postsExpanded = ref(false);
-
 const charsLeft = computed(() => 500 - text.value.length);
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
@@ -46,26 +37,14 @@ onMounted(async () => {
   if (!stored) return;
   accessToken.value = stored.accessToken;
   instanceUrl.value = stored.instanceUrl;
-  accountId.value = stored.account.id;
-  await loadStatuses();
 });
-
-async function loadStatuses() {
-  loadingList.value = true;
-  statuses.value = await fetchRecentStatuses(
-    accountId.value,
-    accessToken.value,
-    instanceUrl.value,
-  );
-  loadingList.value = false;
-}
 
 async function submit() {
   if (!canPost.value) return;
   postError.value = '';
   submitting.value = true;
   try {
-    const status = await postStatus({
+    await postStatus({
       text: text.value,
       language: langCode.value,
       visibility: visibility.value,
@@ -73,12 +52,7 @@ async function submit() {
       accessToken: accessToken.value,
       instanceUrl: instanceUrl.value,
     });
-    statuses.value = [
-      { url: status.url, content: text.value, in_reply_to_id: null },
-      ...statuses.value,
-    ].slice(0, 5);
     text.value = '';
-    loadStatuses();
   } catch (e) {
     postError.value =
       e instanceof Error ? e.message : 'Something went wrong. Please try again.';
@@ -139,29 +113,6 @@ async function submit() {
           {{ submitting ? 'Posting…' : 'Post' }}
         </button>
       </div>
-    </div>
-
-    <!-- Recent posts (collapsible, bottom) -->
-    <div class="recent-section">
-      <button class="recent-toggle" @click="postsExpanded = !postsExpanded">
-        <span>Recent posts</span>
-        <span class="toggle-icon">{{ postsExpanded ? '▲' : '▼' }}</span>
-      </button>
-
-      <template v-if="postsExpanded">
-        <div v-if="loadingList" class="list-loading">
-          <div class="skeleton" />
-          <div class="skeleton" />
-          <div class="skeleton" />
-        </div>
-        <template v-else>
-          <p v-if="statuses.length === 0" class="list-empty">No posts yet.</p>
-          <div v-for="s in statuses" :key="s.url" class="status-item">
-            <span class="status-text">{{ stripHtml(s.content) }}</span>
-            <a :href="s.url" target="_blank" rel="noopener noreferrer" class="status-link">↗</a>
-          </div>
-        </template>
-      </template>
     </div>
   </div>
 </template>
@@ -276,84 +227,4 @@ async function submit() {
   opacity: 0.4;
   cursor: not-allowed;
 }
-
-/* Recent posts — collapsible at bottom */
-.recent-section {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-  margin-left: 20px;
-  margin-right: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.recent-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-}
-.recent-toggle:hover {
-  color: var(--color-text);
-}
-.toggle-icon {
-  font-size: 9px;
-}
-.list-loading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.skeleton {
-  height: 40px;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: var(--radius);
-  animation: pulse 1.5s ease-in-out infinite;
-}
-@keyframes pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
-.list-empty {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  margin: 0;
-}
-.status-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 8px 10px;
-}
-.status-text {
-  flex: 1;
-  font-size: 12px;
-  color: var(--color-text-muted);
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.5;
-}
-.status-link {
-  color: var(--color-accent);
-  font-size: 12px;
-  text-decoration: none;
-  flex-shrink: 0;
-  padding-top: 1px;
-}
-.status-link:hover { opacity: 0.8; }
 </style>
