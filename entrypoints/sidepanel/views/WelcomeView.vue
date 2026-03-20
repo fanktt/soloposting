@@ -6,8 +6,8 @@ defineEmits<{ navigate: [view: string] }>();
 <template>
   <div class="welcome">
     <img :src="saxophoneUrl" class="icon" alt="saxophone" />
-    <h1>Soloposting</h1>
-    <p class="desc">I toot alone. You toot alone. Alone together.</p>
+    <h1>Solo Posting</h1>
+    <p class="desc">I post alone. You post alone. Alone together.</p>
     <button class="btn-primary" @click="$emit('navigate', 'connect')">
       Get started
     </button>

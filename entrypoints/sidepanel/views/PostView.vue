@@ -59,18 +59,22 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
 
 const charLimit = ref(500);
 const charsLeft = computed(() => charLimit.value - text.value.length);
-const showCharCount = ref(false);
-let charCountTimer: ReturnType<typeof setTimeout> | null = null;
+const showControls = ref(false);
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
-watch(text, () => {
-  if (charCountTimer) clearTimeout(charCountTimer);
+function scheduleControls() {
+  if (idleTimer) clearTimeout(idleTimer);
+  // Show immediately if over limit (uses committed text length)
   if (charsLeft.value < 0) {
-    showCharCount.value = true; // show immediately when over limit
+    showControls.value = true;
     return;
   }
-  showCharCount.value = false;
-  charCountTimer = setTimeout(() => { if (text.value) showCharCount.value = true; }, 800);
-});
+  showControls.value = false;
+  // Use DOM value so it works during IME composition too
+  idleTimer = setTimeout(() => {
+    if (textareaRef.value?.value || text.value) showControls.value = true;
+  }, 800);
+}
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
 );
@@ -115,7 +119,7 @@ onMounted(async () => {
     postOptions?: StoredOptions;
     pendingInsert?: { title: string; url: string };
   };
-  if (draft) { text.value = draft; nextTick(autoResize); }
+  if (draft) { text.value = draft; nextTick(() => { autoResize(); scheduleControls(); }); }
   nextTick(() => textareaRef.value?.focus());
   if (postOptions) {
     langCode.value = postOptions.langCode as typeof langCode.value;
@@ -126,6 +130,7 @@ onMounted(async () => {
   if (pendingInsert) {
     insertPageLink(pendingInsert.title, pendingInsert.url);
     browser.storage.local.remove('pendingInsert');
+    nextTick(() => { autoResize(); scheduleControls(); });
   }
 
   browser.storage.onChanged.addListener(handleStorageChange);
@@ -171,10 +176,11 @@ async function submit() {
         class="textarea"
         placeholder="What's on your mind?"
         rows="1"
+        @input="autoResize(); scheduleControls()"
       />
 
       <Transition name="fade">
-        <div v-if="showCharCount" class="ui-reveal">
+        <div v-if="showControls" class="ui-reveal">
           <!-- Info row: char count + hint -->
           <div class="info-row">
             <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">{{ charsLeft }}</span>
