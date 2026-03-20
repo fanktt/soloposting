@@ -26,12 +26,6 @@ async function logout() {
     <h2>Account</h2>
 
     <div v-if="account" class="account-section">
-      <!-- Connected badge -->
-      <div class="badge">
-        <span class="dot" />
-        Connected
-      </div>
-
       <!-- Account card -->
       <div class="card">
         <div class="card-main">
@@ -85,20 +79,6 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--color-success);
-}
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-success);
 }
 .card {
   background: var(--color-surface);

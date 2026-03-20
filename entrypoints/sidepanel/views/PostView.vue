@@ -67,7 +67,7 @@ async function submit() {
   <div class="post-view">
     <!-- Top bar -->
     <div class="top-bar">
-      <span class="title">Post</span>
+      <span class="title">Post to {{ instanceUrl }}</span>
       <button class="icon-btn" aria-label="Settings" @click="emit('navigate', 'settings')">⚙</button>
     </div>
 
