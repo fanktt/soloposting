@@ -38,11 +38,11 @@ The side panel never calls the Mastodon API or `browser.identity` directly. It s
 
 ### Message types
 
-| Message (side panel → background) | Response |
-|---|---|
+| Message (side panel → background)             | Response                                                                     |
+| --------------------------------------------- | ---------------------------------------------------------------------------- |
 | `{ type: "auth:start", instanceUrl: string }` | `{ success: true, account: Account }` or `{ success: false, error: string }` |
-| `{ type: "auth:cancel" }` | `{ cancelled: true }` |
-| `{ type: "auth:logout" }` | `{ success: true }` |
+| `{ type: "auth:cancel" }`                     | `{ cancelled: true }`                                                        |
+| `{ type: "auth:logout" }`                     | `{ success: true }`                                                          |
 
 ### Storage schema
 
@@ -50,12 +50,12 @@ One record in `browser.storage.local`:
 
 ```ts
 interface StoredAuth {
-  instanceUrl: string       // normalized: no scheme, no trailing slash, e.g. "mastodon.social"
+  instanceUrl: string // normalized: no scheme, no trailing slash, e.g. "mastodon.social"
   clientId: string
   clientSecret: string
   accessToken: string
   account: {
-    id: string              // stored for future use (e.g. constructing post URLs)
+    id: string // stored for future use (e.g. constructing post URLs)
     username: string
     displayName: string
     avatarUrl: string
@@ -72,6 +72,7 @@ On side panel load, the extension reads storage once to determine the initial vi
 ### Instance URL normalization
 
 Before any API call, `authService` normalizes the user-supplied instance URL:
+
 - Strip `https://` or `http://` scheme if present
 - Strip trailing `/`
 - Store the result (e.g. `"mastodon.social"`)
@@ -84,6 +85,7 @@ The extension requests `read write` scopes. `read` is needed for `verify_credent
 ### Redirect URI
 
 The redirect URI is obtained at runtime via `browser.identity.getRedirectURL()`, which returns the correct platform-specific value automatically:
+
 - Chrome: `https://<extension-id>.chromiumapp.org/`
 - Firefox: `https://<extension-id>.extensions.allizom.org/`
 
@@ -129,11 +131,13 @@ No confirmation dialog is shown — credentials can be re-added immediately.
 The side panel transitions through four states:
 
 ### ① Welcome screen _(first open, no account stored)_
+
 - Extension logo/icon
 - Name and one-line description: "Post to Mastodon directly from your browser sidebar."
 - **Get started** button → navigates to ②
 
 ### ② Connect account _(enter instance URL)_
+
 - Back link → returns to ①
 - Heading: "Connect account"
 - Sub-text: "Enter your Mastodon server address to begin."
@@ -144,12 +148,14 @@ The side panel transitions through four states:
 ### ③ Authorizing… _(OAuth in progress)_
 
 **Default state:**
+
 - Spinner animation
 - Heading: "Connecting…"
 - Sub-text: "A window opened for you to authorize Soloposting on `<instance>`."
 - **Cancel** button → sends `auth:cancel`, returns to ②
 
 **Error state** (token exchange failure):
+
 - Error icon
 - Heading: "Connection failed"
 - Error message (from the response or generic: "Something went wrong. Please try again.")
@@ -157,6 +163,7 @@ The side panel transitions through four states:
 - **Cancel** button → returns to ②
 
 ### ④ Settings — connected
+
 - Heading: "Account"
 - "Connected" badge (green dot + label)
 - Account card containing:
@@ -171,11 +178,11 @@ The side panel transitions through four states:
 
 All errors are shown inline on the screen where they occur. No modals or toasts.
 
-| Scenario | Screen | Behaviour |
-|---|---|---|
-| Instance URL unreachable or not a Mastodon server | ② Connect | Inline error below input: "Couldn't reach this instance. Check the URL and try again." |
-| User closes or cancels the OAuth popup | ③ Authorizing | No error shown — background discards the result; side panel (already on ② via Cancel, or still on ③ if the popup was closed without pressing Cancel) returns to ② silently |
-| Token exchange or `verify_credentials` fails | ③ Authorizing (error state) | Error message + **Try again** button; retry re-runs from step 3 |
+| Scenario                                          | Screen                      | Behaviour                                                                                                                                                                  |
+| ------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instance URL unreachable or not a Mastodon server | ② Connect                   | Inline error below input: "Couldn't reach this instance. Check the URL and try again."                                                                                     |
+| User closes or cancels the OAuth popup            | ③ Authorizing               | No error shown — background discards the result; side panel (already on ② via Cancel, or still on ③ if the popup was closed without pressing Cancel) returns to ② silently |
+| Token exchange or `verify_credentials` fails      | ③ Authorizing (error state) | Error message + **Try again** button; retry re-runs from step 3                                                                                                            |
 
 Errors clear automatically when the user retries or navigates away.
 

@@ -12,18 +12,19 @@
 
 ## File Structure
 
-| File | Action | Responsibility |
-|------|--------|----------------|
-| `services/postingService.ts` | Create | `stripHtml`, `matchLanguage`, `defaultLanguage`, constants, `postStatus`, `fetchRecentStatuses` |
-| `services/__tests__/postingService.test.ts` | Create | Unit tests for `stripHtml` and `matchLanguage` (pure functions only) |
-| `entrypoints/sidepanel/views/PostView.vue` | Replace | Full compose + list UI |
-| `entrypoints/sidepanel/App.vue` | Modify | Add `@navigate="navigate"` to the `<PostView>` element |
+| File                                        | Action  | Responsibility                                                                                  |
+| ------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `services/postingService.ts`                | Create  | `stripHtml`, `matchLanguage`, `defaultLanguage`, constants, `postStatus`, `fetchRecentStatuses` |
+| `services/__tests__/postingService.test.ts` | Create  | Unit tests for `stripHtml` and `matchLanguage` (pure functions only)                            |
+| `entrypoints/sidepanel/views/PostView.vue`  | Replace | Full compose + list UI                                                                          |
+| `entrypoints/sidepanel/App.vue`             | Modify  | Add `@navigate="navigate"` to the `<PostView>` element                                          |
 
 ---
 
 ## Task 1: Pure functions — `stripHtml` and `matchLanguage`
 
 **Files:**
+
 - Create: `services/postingService.ts`
 - Create: `services/__tests__/postingService.test.ts`
 
@@ -32,26 +33,26 @@
 Create `services/__tests__/postingService.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest';
-import { stripHtml, matchLanguage } from '../postingService';
+import { describe, expect, it } from 'vitest'
+import { matchLanguage, stripHtml } from '../postingService'
 
 describe('stripHtml', () => {
   it('removes HTML tags', () => {
-    expect(stripHtml('<p>Hello world</p>')).toBe('Hello world');
-  });
+    expect(stripHtml('<p>Hello world</p>')).toBe('Hello world')
+  })
   it('collapses tags and extra spaces', () => {
-    expect(stripHtml('<p>Hello</p> <p>world</p>')).toBe('Hello world');
-  });
+    expect(stripHtml('<p>Hello</p> <p>world</p>')).toBe('Hello world')
+  })
   it('decodes common HTML entities', () => {
-    expect(stripHtml('&amp; &lt; &gt; &quot; &#39;')).toBe("& < > \" '");
-  });
+    expect(stripHtml('&amp; &lt; &gt; &quot; &#39;')).toBe('& < > " \'')
+  })
   it('handles empty string', () => {
-    expect(stripHtml('')).toBe('');
-  });
+    expect(stripHtml('')).toBe('')
+  })
   it('handles plain text without tags', () => {
-    expect(stripHtml('Hello world')).toBe('Hello world');
-  });
-});
+    expect(stripHtml('Hello world')).toBe('Hello world')
+  })
+})
 
 describe('matchLanguage', () => {
   const langs = [
@@ -59,27 +60,27 @@ describe('matchLanguage', () => {
     { code: 'fr' },
     { code: 'zh-TW' },
     { code: 'zh-CN' },
-  ];
+  ]
 
   it('returns exact match', () => {
-    expect(matchLanguage('fr', langs)).toBe('fr');
-  });
+    expect(matchLanguage('fr', langs)).toBe('fr')
+  })
   it('matches case-insensitively', () => {
-    expect(matchLanguage('ZH-TW', langs)).toBe('zh-TW');
-  });
+    expect(matchLanguage('ZH-TW', langs)).toBe('zh-TW')
+  })
   it('matches zh-TW exactly', () => {
-    expect(matchLanguage('zh-TW', langs)).toBe('zh-TW');
-  });
+    expect(matchLanguage('zh-TW', langs)).toBe('zh-TW')
+  })
   it('falls back to prefix match for regional codes', () => {
-    expect(matchLanguage('en-US', langs)).toBe('en');
-  });
+    expect(matchLanguage('en-US', langs)).toBe('en')
+  })
   it('returns en for unknown language', () => {
-    expect(matchLanguage('xx', langs)).toBe('en');
-  });
+    expect(matchLanguage('xx', langs)).toBe('en')
+  })
   it('returns en when language list is empty', () => {
-    expect(matchLanguage('fr', [])).toBe('en');
-  });
-});
+    expect(matchLanguage('fr', [])).toBe('en')
+  })
+})
 ```
 
 - [ ] **Step 2: Run tests to confirm they fail**
@@ -102,24 +103,26 @@ export function stripHtml(html: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#39;/g, '\'')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
 }
 
 export function matchLanguage(
   browserLang: string,
   supported: readonly { code: string }[],
 ): string {
-  const lang = browserLang.toLowerCase();
+  const lang = browserLang.toLowerCase()
   // Exact match (case-insensitive)
-  const exact = supported.find(l => l.code.toLowerCase() === lang);
-  if (exact) return exact.code;
+  const exact = supported.find(l => l.code.toLowerCase() === lang)
+  if (exact)
+    return exact.code
   // Prefix match: 'en-US' → 'en'
-  const prefix = lang.split('-')[0];
-  const prefixMatch = supported.find(l => l.code.toLowerCase() === prefix);
-  if (prefixMatch) return prefixMatch.code;
-  return 'en';
+  const prefix = lang.split('-')[0]
+  const prefixMatch = supported.find(l => l.code.toLowerCase() === prefix)
+  if (prefixMatch)
+    return prefixMatch.code
+  return 'en'
 }
 ```
 
@@ -143,6 +146,7 @@ git commit -m "feat: add stripHtml and matchLanguage with tests"
 ## Task 2: Constants, types, and API functions in `postingService.ts`
 
 **Files:**
+
 - Modify: `services/postingService.ts`
 
 No unit tests for this task — `postStatus` and `fetchRecentStatuses` call `fetch()` which is unavailable in Vitest's node environment. Correctness is verified by `pnpm compile` and manual testing in Chrome.
@@ -155,17 +159,17 @@ Add everything below the two pure functions already written:
 // ── Types ───────────────────────────────────────────────────────────────────
 
 export interface MastodonStatus {
-  url: string;
-  content: string; // HTML — strip before display
+  url: string
+  content: string // HTML — strip before display
 }
 
 export interface PostParams {
-  text: string;
-  language: string;
-  visibility: 'public' | 'unlisted' | 'private' | 'direct';
-  quotePolicy: 'anyone' | 'followers' | 'nobody';
-  accessToken: string;
-  instanceUrl: string;
+  text: string
+  language: string
+  visibility: 'public' | 'unlisted' | 'private' | 'direct'
+  quotePolicy: 'anyone' | 'followers' | 'nobody'
+  accessToken: string
+  instanceUrl: string
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -185,24 +189,24 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'ko', label: 'Korean' },
   { code: 'it', label: 'Italian' },
   { code: 'ru', label: 'Russian' },
-] as const;
+] as const
 
 export const VISIBILITY_OPTIONS = [
   { value: 'public' as const, label: 'Public', icon: '🌍' },
   { value: 'unlisted' as const, label: 'Unlisted', icon: '🔓' },
   { value: 'private' as const, label: 'Followers', icon: '🔒' },
   { value: 'direct' as const, label: 'Direct', icon: '✉️' },
-] as const;
+] as const
 
 export const QUOTE_OPTIONS = [
   { value: 'anyone' as const, label: 'Anyone', icon: '💬' },
   { value: 'followers' as const, label: 'Followers', icon: '👥' },
   { value: 'nobody' as const, label: 'Nobody', icon: '🚫' },
-] as const;
+] as const
 
 export function defaultLanguage(): string {
-  const browserLang = (typeof navigator !== 'undefined' ? navigator.language : null) ?? 'en';
-  return matchLanguage(browserLang, SUPPORTED_LANGUAGES);
+  const browserLang = (typeof navigator !== 'undefined' ? navigator.language : null) ?? 'en'
+  return matchLanguage(browserLang, SUPPORTED_LANGUAGES)
 }
 
 // ── API functions ────────────────────────────────────────────────────────────
@@ -210,51 +214,51 @@ export function defaultLanguage(): string {
 // NOTE: Verify the exact quote-policy parameter name and accepted values at:
 // https://docs.joinmastodon.org/methods/statuses/#create
 // This is a Mastodon 4.3+ feature. The name below is a best-guess placeholder.
-const QUOTE_POLICY_PARAM = 'allow_quote';
+const QUOTE_POLICY_PARAM = 'allow_quote'
 
 const QUOTE_API_VALUES: Record<PostParams['quotePolicy'], string> = {
   anyone: 'public',
   followers: 'followers',
   nobody: 'none',
-};
+}
 
 export async function postStatus(params: PostParams): Promise<MastodonStatus> {
-  const { text, language, visibility, quotePolicy, accessToken, instanceUrl } = params;
+  const { text, language, visibility, quotePolicy, accessToken, instanceUrl } = params
 
   const headers = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${accessToken}`,
-  };
+    'Authorization': `Bearer ${accessToken}`,
+  }
 
   const bodyWithQuote = {
     status: text,
     language,
     visibility,
     [QUOTE_POLICY_PARAM]: QUOTE_API_VALUES[quotePolicy],
-  };
+  }
 
   // First attempt: include quote-policy field
   let res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
     method: 'POST',
     headers,
     body: JSON.stringify(bodyWithQuote),
-  });
+  })
 
   if (!res.ok) {
     // Retry without quote-policy (instance may not support Mastodon 4.3+)
-    const { [QUOTE_POLICY_PARAM]: _removed, ...bodyWithoutQuote } = bodyWithQuote;
+    const { [QUOTE_POLICY_PARAM]: _removed, ...bodyWithoutQuote } = bodyWithQuote
     res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
       method: 'POST',
       headers,
       body: JSON.stringify(bodyWithoutQuote),
-    });
+    })
     if (!res.ok) {
-      const data = await res.json().catch(() => ({})) as { error?: string };
-      throw new Error(data.error ?? 'Something went wrong. Please try again.');
+      const data = await res.json().catch(() => ({})) as { error?: string }
+      throw new Error(data.error ?? 'Something went wrong. Please try again.')
     }
   }
 
-  return res.json() as Promise<MastodonStatus>;
+  return res.json() as Promise<MastodonStatus>
 }
 
 export async function fetchRecentStatuses(
@@ -266,11 +270,13 @@ export async function fetchRecentStatuses(
     const res = await fetch(
       `https://${instanceUrl}/api/v1/accounts/${accountId}/statuses?limit=5`,
       { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
-    if (!res.ok) return [];
-    return res.json() as Promise<MastodonStatus[]>;
-  } catch {
-    return [];
+    )
+    if (!res.ok)
+      return []
+    return res.json() as Promise<MastodonStatus[]>
+  }
+  catch {
+    return []
   }
 }
 ```
@@ -303,6 +309,7 @@ git commit -m "feat: add posting service types, constants, and API functions"
 ## Task 3: Wire `@navigate` on `PostView` in `App.vue`
 
 **Files:**
+
 - Modify: `entrypoints/sidepanel/App.vue`
 
 The current `<PostView>` element has no `@navigate` listener, so emitting from PostView has no effect. This is the only change needed in App.vue.
@@ -312,9 +319,7 @@ The current `<PostView>` element has no `@navigate` listener, so emitting from P
 It currently looks like this (around line 54–57):
 
 ```html
-<PostView
-  v-else-if="currentView === 'post'"
-/>
+<PostView v-else-if="currentView === 'post'" />
 ```
 
 - [ ] **Step 2: Add `@navigate="navigate"` to the PostView element**
@@ -322,10 +327,7 @@ It currently looks like this (around line 54–57):
 Change it to:
 
 ```html
-<PostView
-  v-else-if="currentView === 'post'"
-  @navigate="navigate"
-/>
+<PostView v-else-if="currentView === 'post'" @navigate="navigate" />
 ```
 
 - [ ] **Step 3: Run type check**
@@ -348,6 +350,7 @@ git commit -m "fix: wire @navigate on PostView in App.vue"
 ## Task 4: Implement `PostView.vue`
 
 **Files:**
+
 - Replace: `entrypoints/sidepanel/views/PostView.vue`
 
 This replaces the current three-line placeholder entirely.
@@ -356,75 +359,77 @@ This replaces the current three-line placeholder entirely.
 
 ```vue
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue';
-import { getStoredAuth } from '@/services/authService';
+import type { MastodonStatus } from '@/services/postingService'
+import { computed, onMounted, ref } from 'vue'
+import { getStoredAuth } from '@/services/authService'
 import {
-  postStatus,
-  fetchRecentStatuses,
-  stripHtml,
   defaultLanguage,
+  fetchRecentStatuses,
+  postStatus,
+  QUOTE_OPTIONS,
+  stripHtml,
   SUPPORTED_LANGUAGES,
   VISIBILITY_OPTIONS,
-  QUOTE_OPTIONS,
-} from '@/services/postingService';
-import type { MastodonStatus } from '@/services/postingService';
+} from '@/services/postingService'
 
-const emit = defineEmits<{ navigate: [view: string] }>();
+const emit = defineEmits<{ navigate: [view: string] }>()
 
 // Credentials (loaded on mount)
-const accessToken = ref('');
-const instanceUrl = ref('');
-const accountId = ref('');
+const accessToken = ref('')
+const instanceUrl = ref('')
+const accountId = ref('')
 
 // Compose state
-const text = ref('');
-const langIndex = ref(0);
-const visIndex = ref(0);
-const quoteIndex = ref(0);
-const submitting = ref(false);
-const postError = ref('');
+const text = ref('')
+const langIndex = ref(0)
+const visIndex = ref(0)
+const quoteIndex = ref(0)
+const submitting = ref(false)
+const postError = ref('')
 
 // List state
-const statuses = ref<MastodonStatus[]>([]);
-const loadingList = ref(false);
+const statuses = ref<MastodonStatus[]>([])
+const loadingList = ref(false)
 
-const charsLeft = computed(() => 500 - text.value.length);
+const charsLeft = computed(() => 500 - text.value.length)
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
-);
-const currentLang = computed(() => SUPPORTED_LANGUAGES[langIndex.value]);
-const currentVis = computed(() => VISIBILITY_OPTIONS[visIndex.value]);
-const currentQuote = computed(() => QUOTE_OPTIONS[quoteIndex.value]);
+)
+const currentLang = computed(() => SUPPORTED_LANGUAGES[langIndex.value])
+const currentVis = computed(() => VISIBILITY_OPTIONS[visIndex.value])
+const currentQuote = computed(() => QUOTE_OPTIONS[quoteIndex.value])
 
 onMounted(async () => {
-  const stored = await getStoredAuth();
-  if (!stored) return;
-  accessToken.value = stored.accessToken;
-  instanceUrl.value = stored.instanceUrl;
-  accountId.value = stored.account.id;
+  const stored = await getStoredAuth()
+  if (!stored)
+    return
+  accessToken.value = stored.accessToken
+  instanceUrl.value = stored.instanceUrl
+  accountId.value = stored.account.id
 
   // Set default language from browser locale
-  const defLang = defaultLanguage();
-  const idx = SUPPORTED_LANGUAGES.findIndex(l => l.code === defLang);
-  langIndex.value = idx >= 0 ? idx : 0;
+  const defLang = defaultLanguage()
+  const idx = SUPPORTED_LANGUAGES.findIndex(l => l.code === defLang)
+  langIndex.value = idx >= 0 ? idx : 0
 
-  await loadStatuses();
-});
+  await loadStatuses()
+})
 
 async function loadStatuses() {
-  loadingList.value = true;
+  loadingList.value = true
   statuses.value = await fetchRecentStatuses(
     accountId.value,
     accessToken.value,
     instanceUrl.value,
-  );
-  loadingList.value = false;
+  )
+  loadingList.value = false
 }
 
 async function submit() {
-  if (!canPost.value) return;
-  postError.value = '';
-  submitting.value = true;
+  if (!canPost.value)
+    return
+  postError.value = ''
+  submitting.value = true
   try {
     const status = await postStatus({
       text: text.value,
@@ -433,31 +438,33 @@ async function submit() {
       quotePolicy: currentQuote.value.value,
       accessToken: accessToken.value,
       instanceUrl: instanceUrl.value,
-    });
+    })
     // Optimistic prepend: use local compose text (not stripped API HTML)
     statuses.value = [
       { url: status.url, content: text.value },
       ...statuses.value,
-    ].slice(0, 5);
-    text.value = '';
+    ].slice(0, 5)
+    text.value = ''
     // Refresh from API in the background
-    loadStatuses();
-  } catch (e) {
-    postError.value =
-      e instanceof Error ? e.message : 'Something went wrong. Please try again.';
-  } finally {
-    submitting.value = false;
+    loadStatuses()
+  }
+  catch (e) {
+    postError.value
+      = e instanceof Error ? e.message : 'Something went wrong. Please try again.'
+  }
+  finally {
+    submitting.value = false
   }
 }
 
 function cycleLang() {
-  langIndex.value = (langIndex.value + 1) % SUPPORTED_LANGUAGES.length;
+  langIndex.value = (langIndex.value + 1) % SUPPORTED_LANGUAGES.length
 }
 function cycleVis() {
-  visIndex.value = (visIndex.value + 1) % VISIBILITY_OPTIONS.length;
+  visIndex.value = (visIndex.value + 1) % VISIBILITY_OPTIONS.length
 }
 function cycleQuote() {
-  quoteIndex.value = (quoteIndex.value + 1) % QUOTE_OPTIONS.length;
+  quoteIndex.value = (quoteIndex.value + 1) % QUOTE_OPTIONS.length
 }
 </script>
 
@@ -466,7 +473,9 @@ function cycleQuote() {
     <!-- Top bar -->
     <div class="top-bar">
       <span class="title">Post</span>
-      <button class="icon-btn" aria-label="Settings" @click="emit('navigate', 'settings')">⚙</button>
+      <button class="icon-btn" aria-label="Settings" @click="emit('navigate', 'settings')">
+        ⚙
+      </button>
     </div>
 
     <!-- Compose form -->
@@ -479,15 +488,23 @@ function cycleQuote() {
       />
       <div class="compose-footer">
         <div class="chips">
-          <button class="chip" @click="cycleLang">🌐 {{ currentLang.label }}</button>
-          <button class="chip" @click="cycleVis">{{ currentVis.icon }} {{ currentVis.label }}</button>
-          <button class="chip" @click="cycleQuote">{{ currentQuote.icon }} {{ currentQuote.label }}</button>
+          <button class="chip" @click="cycleLang">
+            🌐 {{ currentLang.label }}
+          </button>
+          <button class="chip" @click="cycleVis">
+            {{ currentVis.icon }} {{ currentVis.label }}
+          </button>
+          <button class="chip" @click="cycleQuote">
+            {{ currentQuote.icon }} {{ currentQuote.label }}
+          </button>
         </div>
         <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">
           {{ charsLeft }}
         </span>
       </div>
-      <p v-if="postError" class="post-error">{{ postError }}</p>
+      <p v-if="postError" class="post-error">
+        {{ postError }}
+      </p>
       <div class="post-row">
         <button class="btn-primary" :disabled="!canPost" @click="submit">
           {{ submitting ? 'Posting…' : 'Post' }}
@@ -499,14 +516,18 @@ function cycleQuote() {
 
     <!-- Recent statuses -->
     <div class="list-section">
-      <div class="list-label">Recent posts</div>
+      <div class="list-label">
+        Recent posts
+      </div>
       <div v-if="loadingList" class="list-loading">
         <div class="skeleton" />
         <div class="skeleton" />
         <div class="skeleton" />
       </div>
       <template v-else>
-        <p v-if="statuses.length === 0" class="list-empty">No posts yet.</p>
+        <p v-if="statuses.length === 0" class="list-empty">
+          No posts yet.
+        </p>
         <div v-for="s in statuses" :key="s.url" class="status-item">
           <span class="status-text">{{ stripHtml(s.content) }}</span>
           <a :href="s.url" target="_blank" rel="noopener noreferrer" class="status-link">↗</a>
@@ -599,8 +620,12 @@ function cycleQuote() {
   color: var(--color-text-muted);
   flex-shrink: 0;
 }
-.char-count.warn { color: #f59e0b; }
-.char-count.over { color: var(--color-danger); }
+.char-count.warn {
+  color: #f59e0b;
+}
+.char-count.over {
+  color: var(--color-danger);
+}
 .post-error {
   font-size: 12px;
   color: var(--color-danger);
@@ -654,8 +679,13 @@ function cycleQuote() {
   animation: pulse 1.5s ease-in-out infinite;
 }
 @keyframes pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 .list-empty {
   font-size: 12px;
@@ -688,7 +718,9 @@ function cycleQuote() {
   flex-shrink: 0;
   padding-top: 1px;
 }
-.status-link:hover { opacity: 0.8; }
+.status-link:hover {
+  opacity: 0.8;
+}
 </style>
 ```
 

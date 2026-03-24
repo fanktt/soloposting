@@ -1,50 +1,55 @@
 <script lang="ts" setup>
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
-import { getStoredAuth } from '@/services/authService';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { getStoredAuth } from '@/services/authService'
 import {
-  postStatus,
   fetchCharLimit,
+  postStatus,
+  QUOTE_OPTIONS,
   SUPPORTED_LANGUAGES,
   VISIBILITY_OPTIONS,
-  QUOTE_OPTIONS,
-} from '@/services/postingService';
+} from '@/services/postingService'
 
-const emit = defineEmits<{ navigate: [view: string] }>();
+const emit = defineEmits<{ navigate: [view: string] }>()
 
-const showOptions = ref(false);
-const textareaRef = ref<HTMLTextAreaElement>();
+const showOptions = ref(false)
+const textareaRef = ref<HTMLTextAreaElement>()
 
 function autoResize() {
-  const el = textareaRef.value;
-  if (!el) return;
-  el.style.height = 'auto';
-  el.style.height = el.scrollHeight + 'px';
+  const el = textareaRef.value
+  if (!el)
+    return
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
 }
 
 // Credentials (loaded on mount)
-const accessToken = ref('');
-const instanceUrl = ref('');
+const accessToken = ref('')
+const instanceUrl = ref('')
 
 // Compose state
-const text = ref('');
-const langCode = ref('en');
-const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public');
-const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone');
-const submitting = ref(false);
-const postError = ref('');
-const postSuccess = ref(false);
+const text = ref('')
+const langCode = ref('en')
+const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public')
+const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone')
+const submitting = ref(false)
+const postError = ref('')
+const postSuccess = ref(false)
 
 // Force nobody when visibility is followers-only
 watch(visibility, (val) => {
-  if (val === 'private') quotePolicy.value = 'nobody';
-});
+  if (val === 'private')
+    quotePolicy.value = 'nobody'
+})
 
 // Draft auto-save; also sync autoResize + scheduleControls for programmatic changes
 // (clear button, post success, insertPageLink). @input handles the same during user typing.
 watch(text, (val) => {
-  browser.storage.local.set({ draft: val });
-  nextTick(() => { autoResize(); scheduleControls(); });
-});
+  browser.storage.local.set({ draft: val })
+  nextTick(() => {
+    autoResize()
+    scheduleControls()
+  })
+})
 
 // Persist options on change
 watch([langCode, visibility, quotePolicy, showOptions], () => {
@@ -55,95 +60,101 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
       quotePolicy: quotePolicy.value,
       showOptions: showOptions.value,
     },
-  });
-});
+  })
+})
 
-const charLimit = ref(500);
-const charsLeft = computed(() => charLimit.value - text.value.length);
-const showControls = ref(false);
-let idleTimer: ReturnType<typeof setTimeout> | null = null;
+const charLimit = ref(500)
+const charsLeft = computed(() => charLimit.value - text.value.length)
+const showControls = ref(false)
+let idleTimer: ReturnType<typeof setTimeout> | null = null
 
 function scheduleControls() {
-  if (idleTimer) clearTimeout(idleTimer);
+  if (idleTimer)
+    clearTimeout(idleTimer)
   // Show immediately if over limit (uses committed text length)
   if (charsLeft.value < 0) {
-    showControls.value = true;
-    return;
+    showControls.value = true
+    return
   }
-  showControls.value = false;
+  showControls.value = false
   // Use DOM value so it works during IME composition too
   idleTimer = setTimeout(() => {
-    if (textareaRef.value?.value || text.value) showControls.value = true;
-  }, 800);
+    if (textareaRef.value?.value || text.value)
+      showControls.value = true
+  }, 800)
 }
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
-);
+)
 
 // Labels for hint display
-const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!);
-const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!);
+const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!)
+const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!)
 const optionsHint = computed(() =>
-  `${currentVisibility.value.label} · ${langCode.value} · ${currentQuote.value.label}`
-);
+  `${currentVisibility.value.label} · ${langCode.value} · ${currentQuote.value.label}`,
+)
 
 function insertPageLink(title: string, url: string) {
-  const snippet = title ? `${title}\n${url}` : url;
-  text.value = text.value ? `${text.value}\n\n${snippet}` : snippet;
+  const snippet = title ? `${title}\n${url}` : url
+  text.value = text.value ? `${text.value}\n\n${snippet}` : snippet
 }
 
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (changes.pendingInsert?.newValue) {
-    const { title, url } = changes.pendingInsert.newValue as { title: string; url: string };
-    insertPageLink(title, url);
-    browser.storage.local.remove('pendingInsert');
+    const { title, url } = changes.pendingInsert.newValue as { title: string, url: string }
+    insertPageLink(title, url)
+    browser.storage.local.remove('pendingInsert')
   }
 }
 
 onMounted(async () => {
-  const stored = await getStoredAuth();
-  if (!stored) return;
-  accessToken.value = stored.accessToken;
-  instanceUrl.value = stored.instanceUrl;
+  const stored = await getStoredAuth()
+  if (!stored)
+    return
+  accessToken.value = stored.accessToken
+  instanceUrl.value = stored.instanceUrl
 
   // Char limit: use cached value immediately, refresh in background
-  const { charLimit: cachedLimit } = await browser.storage.local.get('charLimit') as { charLimit?: number };
-  if (cachedLimit) charLimit.value = cachedLimit;
-  fetchCharLimit(stored.instanceUrl).then(limit => {
-    charLimit.value = limit;
-    browser.storage.local.set({ charLimit: limit });
-  });
+  const { charLimit: cachedLimit } = await browser.storage.local.get('charLimit') as { charLimit?: number }
+  if (cachedLimit)
+    charLimit.value = cachedLimit
+  fetchCharLimit(stored.instanceUrl).then((limit) => {
+    charLimit.value = limit
+    browser.storage.local.set({ charLimit: limit })
+  })
 
-  type StoredOptions = { langCode: string; visibility: string; quotePolicy: string; showOptions: boolean };
+  interface StoredOptions { langCode: string, visibility: string, quotePolicy: string, showOptions: boolean }
   const { draft, postOptions, pendingInsert } = await browser.storage.local.get(['draft', 'postOptions', 'pendingInsert']) as {
-    draft?: string;
-    postOptions?: StoredOptions;
-    pendingInsert?: { title: string; url: string };
-  };
-  if (draft) text.value = draft;
-  nextTick(() => textareaRef.value?.focus());
+    draft?: string
+    postOptions?: StoredOptions
+    pendingInsert?: { title: string, url: string }
+  }
+  if (draft)
+    text.value = draft
+  nextTick(() => textareaRef.value?.focus())
   if (postOptions) {
-    langCode.value = postOptions.langCode as typeof langCode.value;
-    visibility.value = postOptions.visibility as typeof visibility.value;
-    quotePolicy.value = postOptions.quotePolicy as typeof quotePolicy.value;
-    showOptions.value = postOptions.showOptions;
+    langCode.value = postOptions.langCode as typeof langCode.value
+    visibility.value = postOptions.visibility as typeof visibility.value
+    quotePolicy.value = postOptions.quotePolicy as typeof quotePolicy.value
+    showOptions.value = postOptions.showOptions
   }
   if (pendingInsert) {
-    insertPageLink(pendingInsert.title, pendingInsert.url);
-    browser.storage.local.remove('pendingInsert');
+    insertPageLink(pendingInsert.title, pendingInsert.url)
+    browser.storage.local.remove('pendingInsert')
   }
 
-  browser.storage.onChanged.addListener(handleStorageChange);
-});
+  browser.storage.onChanged.addListener(handleStorageChange)
+})
 
 onUnmounted(() => {
-  browser.storage.onChanged.removeListener(handleStorageChange);
-});
+  browser.storage.onChanged.removeListener(handleStorageChange)
+})
 
 async function submit() {
-  if (!canPost.value) return;
-  postError.value = '';
-  submitting.value = true;
+  if (!canPost.value)
+    return
+  postError.value = ''
+  submitting.value = true
   try {
     await postStatus({
       text: text.value,
@@ -152,16 +163,20 @@ async function submit() {
       quotePolicy: quotePolicy.value,
       accessToken: accessToken.value,
       instanceUrl: instanceUrl.value,
-    });
-    text.value = '';
-    browser.storage.local.remove('draft');
-    postSuccess.value = true;
-    setTimeout(() => { postSuccess.value = false; }, 2000);
-  } catch (e) {
-    postError.value =
-      e instanceof Error ? e.message : 'Something went wrong. Please try again.';
-  } finally {
-    submitting.value = false;
+    })
+    text.value = ''
+    browser.storage.local.remove('draft')
+    postSuccess.value = true
+    setTimeout(() => {
+      postSuccess.value = false
+    }, 2000)
+  }
+  catch (e) {
+    postError.value
+      = e instanceof Error ? e.message : 'Something went wrong. Please try again.'
+  }
+  finally {
+    submitting.value = false
   }
 }
 </script>
@@ -219,7 +234,9 @@ async function submit() {
           <!-- Post row -->
           <div class="post-row">
             <span v-if="postSuccess" class="post-success">Posted ✓</span>
-            <button v-if="text" class="btn-clear" @click="text = ''">Clear</button>
+            <button v-if="text" class="btn-clear" @click="text = ''">
+              Clear
+            </button>
             <button class="btn-post" :disabled="!canPost" @click="submit">
               {{ submitting ? 'Posting…' : 'Post' }}
             </button>
@@ -227,13 +244,17 @@ async function submit() {
         </div>
       </Transition>
 
-      <p v-if="postError" class="post-error">{{ postError }}</p>
+      <p v-if="postError" class="post-error">
+        {{ postError }}
+      </p>
     </div>
 
     <!-- Bottom bar -->
     <div class="bottom-bar">
       <span class="instance-label">Post to {{ instanceUrl }}</span>
-      <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">⚙</button>
+      <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">
+        ⚙
+      </button>
     </div>
   </div>
 </template>
@@ -369,8 +390,12 @@ async function submit() {
   font-size: 11px;
   color: var(--color-text-muted);
 }
-.char-count.warn { color: #f59e0b; }
-.char-count.over { color: var(--color-danger); }
+.char-count.warn {
+  color: #f59e0b;
+}
+.char-count.over {
+  color: var(--color-danger);
+}
 .post-success {
   font-size: 11px;
   color: var(--color-success);

@@ -1,9 +1,9 @@
-import { startAuth, cancelAuth, logout } from '@/services/authService';
-import type { AuthMessage } from '@/types/auth';
+import type { AuthMessage } from '@/types/auth'
+import { cancelAuth, logout, startAuth } from '@/services/authService'
 
 export default defineBackground(() => {
   // Chrome: open side panel on extension icon click
-  browser.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true });
+  browser.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true })
 
   // Register context menu item
   browser.runtime.onInstalled.addListener(() => {
@@ -11,44 +11,45 @@ export default defineBackground(() => {
       id: 'insert-page-link',
       title: 'Share with Soloposting',
       contexts: ['page'],
-    });
-  });
+    })
+  })
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
-    if (info.menuItemId !== 'insert-page-link') return;
-    const title = tab?.title ?? '';
-    const url = info.pageUrl ?? tab?.url ?? '';
-    browser.storage.local.set({ pendingInsert: { title, url } });
+    if (info.menuItemId !== 'insert-page-link')
+      return
+    const title = tab?.title ?? ''
+    const url = info.pageUrl ?? tab?.url ?? ''
+    browser.storage.local.set({ pendingInsert: { title, url } })
     if (tab?.id != null) {
       // Chrome: open side panel; Firefox: open sidebar
       browser.sidePanel?.open?.({ tabId: tab.id }).catch(() => {});
-      (browser as any).sidebarAction?.open?.().catch(() => {});
+      (browser as any).sidebarAction?.open?.().catch(() => {})
     }
-  });
+  })
 
   browser.runtime.onMessage.addListener(
     (message: AuthMessage, _sender, sendResponse) => {
       if (message.type === 'auth:start') {
         startAuth(message.instanceUrl)
           .then(sendResponse)
-          .catch(() => sendResponse({ success: false, error: 'Unexpected error. Please try again.' }));
-        return true; // keep message channel open for async response
+          .catch(() => sendResponse({ success: false, error: 'Unexpected error. Please try again.' }))
+        return true // keep message channel open for async response
       }
 
       if (message.type === 'auth:cancel') {
-        cancelAuth();
-        sendResponse({ cancelled: true });
-        return false;
+        cancelAuth()
+        sendResponse({ cancelled: true })
+        return false
       }
 
       if (message.type === 'auth:logout') {
         logout()
           .then(() => sendResponse({ success: true }))
-          .catch(() => sendResponse({ success: true }));
-        return true;
+          .catch(() => sendResponse({ success: true }))
+        return true
       }
 
-      return false; // unknown message type
-    }
-  );
-});
+      return false // unknown message type
+    },
+  )
+})
