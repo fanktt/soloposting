@@ -288,7 +288,7 @@ async function submit() {
   line-height: 1.6;
 }
 .textarea::placeholder {
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--color-placeholder);
 }
 .bottom-bar {
   position: fixed;
@@ -302,19 +302,19 @@ async function submit() {
 }
 .instance-label {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-subtle);
 }
 .settings-btn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-subtle);
   font-size: 14px;
   cursor: pointer;
   padding: 4px;
   transition: color 0.15s;
 }
 .settings-btn:hover {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--color-text-muted);
 }
 .fade-enter-active,
 .fade-leave-active {
@@ -362,7 +362,7 @@ async function submit() {
   white-space: nowrap;
 }
 .select {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--color-select-bg);
   border: 1px solid var(--color-border);
   border-radius: 6px;
   color: var(--color-text);

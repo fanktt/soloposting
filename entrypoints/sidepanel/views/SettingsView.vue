@@ -1,19 +1,27 @@
 <script lang="ts" setup>
+import type { Theme } from '@/services/themeService'
 import type { Account } from '@/types/auth'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
+import { getTheme, setTheme } from '@/services/themeService'
 
 const emit = defineEmits<{ navigate: [view: string] }>()
 
 const account = ref<Account | null>(null)
-
 const instanceUrl = ref('')
+const theme = ref<Theme>('dark')
 
 onMounted(async () => {
   const stored = await getStoredAuth()
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
+  theme.value = await getTheme()
 })
+
+function toggleTheme(value: Theme) {
+  theme.value = value
+  setTheme(value)
+}
 
 async function logout() {
   await browser.runtime.sendMessage({ type: 'auth:logout' })
@@ -63,6 +71,24 @@ async function logout() {
 
     <div v-else class="loading">
       Loading…
+    </div>
+
+    <h2>Appearance</h2>
+    <div class="theme-toggle">
+      <button
+        class="theme-btn"
+        :class="{ active: theme === 'light' }"
+        @click="toggleTheme('light')"
+      >
+        ☀ Light
+      </button>
+      <button
+        class="theme-btn"
+        :class="{ active: theme === 'dark' }"
+        @click="toggleTheme('dark')"
+      >
+        ● Dark
+      </button>
     </div>
 
     <button class="btn-primary" @click="$emit('navigate', 'post')">
@@ -177,7 +203,30 @@ h2 {
     color 0.2s;
 }
 .btn-primary:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-border-hover);
   color: var(--color-text);
+}
+.theme-toggle {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.theme-btn {
+  flex: 1;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.theme-btn.active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
 }
 </style>

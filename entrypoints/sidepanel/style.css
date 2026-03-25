@@ -8,7 +8,27 @@
   --color-accent-end: #a78bfa;
   --color-success: #4ade80;
   --color-danger: #f87171;
+  --color-placeholder: rgba(255, 255, 255, 0.2);
+  --color-text-subtle: rgba(255, 255, 255, 0.15);
+  --color-border-hover: rgba(255, 255, 255, 0.3);
+  --color-select-bg: rgba(255, 255, 255, 0.06);
   --radius: 8px;
+}
+
+:root.light {
+  --color-bg: #f5f5f7;
+  --color-surface: rgba(0, 0, 0, 0.04);
+  --color-border: rgba(0, 0, 0, 0.1);
+  --color-text: #1a1a2e;
+  --color-text-muted: rgba(0, 0, 0, 0.5);
+  --color-accent: #5b5cee;
+  --color-accent-end: #7c5cbf;
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+  --color-placeholder: rgba(0, 0, 0, 0.25);
+  --color-text-subtle: rgba(0, 0, 0, 0.15);
+  --color-border-hover: rgba(0, 0, 0, 0.25);
+  --color-select-bg: rgba(0, 0, 0, 0.05);
 }
 
 *,

@@ -153,7 +153,7 @@ h2 {
     color 0.2s;
 }
 .btn-primary:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-border-hover);
   color: var(--color-text);
 }
 .btn-ghost {
@@ -162,7 +162,7 @@ h2 {
   padding: 12px;
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.25);
+  color: var(--color-text-subtle);
   font-size: 13px;
   cursor: pointer;
   transition: color 0.2s;

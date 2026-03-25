@@ -58,7 +58,7 @@ h1 {
     color 0.2s;
 }
 .btn-primary:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--color-border-hover);
   color: var(--color-text);
 }
 </style>
