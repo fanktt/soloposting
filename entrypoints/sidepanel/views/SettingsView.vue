@@ -67,18 +67,23 @@ async function logout() {
             <div class="handle">
               @{{ account.username }}@{{ instanceUrl }}
             </div>
-            <a
-              :href="`https://${instanceUrl}/@${account.username}`"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="profile-link"
-            >View profile ↗</a>
           </div>
         </div>
-        <button class="logout-row" @click="logout">
-          <span>✕</span>
-          Log out
-        </button>
+        <div class="account-actions">
+          <a
+            :href="`https://${instanceUrl}/@${account.username}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="profile-link"
+          >
+            <span>↗</span>
+            View profile
+          </a>
+          <button class="logout-row" @click="logout">
+            <span>✕</span>
+            Log out
+          </button>
+        </div>
       </div>
     </div>
 
@@ -202,23 +207,31 @@ h2 {
   text-overflow: ellipsis;
 }
 .profile-link {
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
   color: var(--color-accent);
   text-decoration: none;
+}
+.account-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--color-border);
 }
 .logout-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  padding: 10px 14px;
+  padding: 0;
   background: none;
   border: none;
-  border-top: 1px solid var(--color-border);
   color: var(--color-danger);
   font-size: 17px;
   cursor: pointer;
-  text-align: left;
+  text-align: right;
 }
 .loading {
   color: var(--color-text-muted);

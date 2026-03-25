@@ -174,8 +174,7 @@ async function onLoad(draft: Draft) {
 
 .draft-actions {
   display: flex;
-  justify-content: center;
-  gap: 8px;
+  justify-content: space-between;
   margin-top: 6px;
 }
 

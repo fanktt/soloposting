@@ -272,20 +272,22 @@ async function handleSaveDraft() {
           <div class="post-row">
             <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
             <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
-            <button v-if="text" class="btn-clear" @click="text = ''">
-              Clear
-            </button>
-            <button
-              v-if="draftsEnabled"
-              class="btn-save"
-              :disabled="!canSave || !text.trim()"
-              @click="handleSaveDraft"
-            >
-              Save
-            </button>
-            <button class="btn-post" :disabled="!canPost" @click="submit">
-              {{ submitting ? 'Posting…' : 'Post' }}
-            </button>
+            <div class="post-actions">
+              <button v-if="text" class="btn-clear" @click="text = ''">
+                Clear
+              </button>
+              <button
+                v-if="draftsEnabled"
+                class="btn-save"
+                :disabled="!canSave || !text.trim()"
+                @click="handleSaveDraft"
+              >
+                Save
+              </button>
+              <button class="btn-post" :disabled="!canPost" @click="submit">
+                {{ submitting ? 'Posting…' : 'Post' }}
+              </button>
+            </div>
           </div>
         </div>
       </Transition>
@@ -431,8 +433,15 @@ async function handleSaveDraft() {
 .post-row {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
+  justify-content: space-between;
+  gap: 8px;
+}
+.post-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  flex: 1;
 }
 .char-count {
   font-size: 15px;
@@ -447,13 +456,15 @@ async function handleSaveDraft() {
 .post-success {
   font-size: 15px;
   color: var(--color-success);
+  white-space: nowrap;
 }
 .btn-clear {
-  padding: 6px 10px;
+  padding: 6px 0;
   background: transparent;
   border: 1px solid transparent;
   color: var(--color-text-muted);
   font-size: 17px;
+  text-align: left;
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -461,13 +472,13 @@ async function handleSaveDraft() {
   color: var(--color-danger);
 }
 .btn-post {
-  padding: 6px 10px;
-  margin-right: -10px;
+  padding: 6px 0;
   background: transparent;
   border: none;
   color: var(--color-text-muted);
   font-size: 17px;
   font-weight: 400;
+  text-align: right;
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -479,12 +490,13 @@ async function handleSaveDraft() {
   cursor: not-allowed;
 }
 .btn-save {
-  padding: 6px 10px;
+  padding: 6px 0;
   background: transparent;
   border: none;
   color: var(--color-text-muted);
   font-size: 17px;
   font-weight: 400;
+  text-align: center;
   cursor: pointer;
   transition: color 0.15s;
 }
