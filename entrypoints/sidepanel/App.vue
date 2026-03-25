@@ -3,11 +3,12 @@ import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
 import AuthorizingView from './views/AuthorizingView.vue'
 import ConnectView from './views/ConnectView.vue'
+import DraftView from './views/DraftView.vue'
 import PostView from './views/PostView.vue'
 import SettingsView from './views/SettingsView.vue'
 import WelcomeView from './views/WelcomeView.vue'
 
-type ViewName = 'welcome' | 'connect' | 'authorizing' | 'settings' | 'post'
+type ViewName = 'welcome' | 'connect' | 'authorizing' | 'settings' | 'post' | 'draft'
 
 const currentView = ref<ViewName>('welcome')
 const instanceUrl = ref('')
@@ -57,6 +58,10 @@ function navigate(payload: string | { view: string, instanceUrl?: string, error?
     />
     <PostView
       v-else-if="currentView === 'post'"
+      @navigate="navigate"
+    />
+    <DraftView
+      v-else-if="currentView === 'draft'"
       @navigate="navigate"
     />
   </template>

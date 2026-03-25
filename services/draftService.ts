@@ -1,0 +1,56 @@
+export const MAX_DRAFTS = 5
+
+export interface Draft {
+  id: string
+  text: string
+  savedAt: number
+}
+
+const DRAFTS_KEY = 'drafts'
+
+function generateId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+export async function getDrafts(): Promise<Draft[]> {
+  const result = await browser.storage.local.get(DRAFTS_KEY) as { drafts?: Draft[] }
+  return result.drafts ?? []
+}
+
+export async function saveDraft(text: string): Promise<Draft[]> {
+  if (!text.trim())
+    return getDrafts()
+
+  const drafts = await getDrafts()
+
+  if (drafts.length >= MAX_DRAFTS)
+    return drafts
+
+  const newDraft: Draft = {
+    id: generateId(),
+    text,
+    savedAt: Date.now(),
+  }
+
+  const updated = [newDraft, ...drafts].slice(0, MAX_DRAFTS)
+  await browser.storage.local.set({ [DRAFTS_KEY]: updated })
+  return updated
+}
+
+export async function deleteDraft(id: string): Promise<Draft[]> {
+  const drafts = await getDrafts()
+  const updated = drafts.filter(d => d.id !== id)
+  await browser.storage.local.set({ [DRAFTS_KEY]: updated })
+  return updated
+}
+
+export async function loadDraft(id: string): Promise<string | null> {
+  const drafts = await getDrafts()
+  const draft = drafts.find(d => d.id === id)
+  return draft?.text ?? null
+}
+
+export async function canSaveDraft(): Promise<boolean> {
+  const drafts = await getDrafts()
+  return drafts.length < MAX_DRAFTS
+}

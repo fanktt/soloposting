@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getStoredAuth } from '@/services/authService'
+import { canSaveDraft, saveDraft } from '@/services/draftService'
 import {
   fetchCharLimit,
   postStatus,
@@ -12,6 +13,10 @@ import {
 const emit = defineEmits<{ navigate: [view: string] }>()
 
 const showOptions = ref(false)
+const showPostMenu = ref(false)
+const showSaveConfirm = ref(false)
+const draftSaved = ref(false)
+const canSave = ref(true)
 const textareaRef = ref<HTMLTextAreaElement>()
 
 function autoResize() {
@@ -105,6 +110,15 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
     insertPageLink(title, url)
     browser.storage.local.remove('pendingInsert')
   }
+  if (changes.loadDraftText?.newValue) {
+    text.value = changes.loadDraftText.newValue as string
+    browser.storage.local.remove('loadDraftText')
+  }
+  if (changes.drafts) {
+    canSave.value = changes.drafts.newValue
+      ? (changes.drafts.newValue as unknown[]).length < 5
+      : true
+  }
 }
 
 onMounted(async () => {
@@ -143,6 +157,16 @@ onMounted(async () => {
     browser.storage.local.remove('pendingInsert')
   }
 
+  // Check loadDraftText (from DraftView)
+  const { loadDraftText } = await browser.storage.local.get('loadDraftText') as { loadDraftText?: string }
+  if (loadDraftText) {
+    text.value = loadDraftText
+    browser.storage.local.remove('loadDraftText')
+  }
+
+  // Check if can save draft
+  canSave.value = await canSaveDraft()
+
   browser.storage.onChanged.addListener(handleStorageChange)
 })
 
@@ -178,6 +202,20 @@ async function submit() {
   finally {
     submitting.value = false
   }
+}
+
+async function handleSaveDraft() {
+  if (!text.value.trim() || !canSave.value)
+    return
+  await saveDraft(text.value)
+  text.value = ''
+  canSave.value = await canSaveDraft()
+  showSaveConfirm.value = false
+  showPostMenu.value = false
+  draftSaved.value = true
+  setTimeout(() => {
+    draftSaved.value = false
+  }, 2000)
 }
 </script>
 
@@ -234,15 +272,52 @@ async function submit() {
           <!-- Post row -->
           <div class="post-row">
             <span v-if="postSuccess" class="post-success">Posted ✓</span>
+            <span v-else-if="draftSaved" class="post-success">Draft saved ✓</span>
             <button v-if="text" class="btn-clear" @click="text = ''">
               Clear
             </button>
-            <button class="btn-post" :disabled="!canPost" @click="submit">
-              {{ submitting ? 'Posting…' : 'Post' }}
-            </button>
+            <div class="post-btn-wrapper">
+              <button class="btn-post" :disabled="!canPost" @click="submit">
+                {{ submitting ? 'Posting…' : 'Post' }}
+              </button>
+              <button
+                class="btn-post-dropdown"
+                :disabled="!text.trim()"
+                @click="showPostMenu = !showPostMenu"
+              >
+                ▼
+              </button>
+              <div v-if="showPostMenu" class="post-menu">
+                <button
+                  class="post-menu-item"
+                  :disabled="!canSave || !text.trim()"
+                  @click="showSaveConfirm = true; showPostMenu = false"
+                >
+                  Save as draft…
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </Transition>
+
+      <!-- Save confirmation modal -->
+      <Teleport to="body">
+        <div v-if="showSaveConfirm" class="modal-overlay" @click.self="showSaveConfirm = false">
+          <div class="modal">
+            <h3>Save as draft?</h3>
+            <p>This will save the current content as a new draft.</p>
+            <div class="modal-actions">
+              <button class="btn-secondary" @click="showSaveConfirm = false">
+                Cancel
+              </button>
+              <button class="btn-primary" @click="handleSaveDraft">
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      </Teleport>
 
       <p v-if="postError" class="post-error">
         {{ postError }}
@@ -252,9 +327,14 @@ async function submit() {
     <!-- Bottom bar -->
     <div class="bottom-bar">
       <span class="instance-label">Post to {{ instanceUrl }}</span>
-      <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">
-        ⚙
-      </button>
+      <div class="bottom-actions">
+        <button class="settings-btn" aria-label="Drafts" @click="emit('navigate', 'draft')">
+          📋
+        </button>
+        <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">
+          ⚙
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -429,5 +509,111 @@ async function submit() {
 .btn-post:disabled {
   opacity: 0.25;
   cursor: not-allowed;
+}
+.post-btn-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.btn-post-dropdown {
+  padding: 6px 6px;
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.btn-post-dropdown:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+.btn-post-dropdown:not(:disabled):hover {
+  color: var(--color-text);
+}
+.post-menu {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  min-width: 140px;
+  margin-bottom: 4px;
+}
+.post-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.post-menu-item:hover:not(:disabled) {
+  color: var(--color-text);
+}
+.post-menu-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.bottom-actions {
+  display: flex;
+  gap: 4px;
+}
+/* Modal styles */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  max-width: 280px;
+  width: 90%;
+}
+.modal h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.modal p {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-bottom: 16px;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.btn-secondary {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn-primary {
+  padding: 8px 14px;
+  background: var(--color-accent);
+  border: none;
+  border-radius: var(--radius);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
 }
 </style>
