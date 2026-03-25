@@ -208,6 +208,7 @@ watch(focusModeEnabled, () => {
   scheduleControls()
 })
 
+const showBottomBar = computed(() => !focusModeEnabled.value || showControls.value)
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
 )
@@ -364,7 +365,6 @@ async function handleSaveDraft() {
         v-model="text"
         class="textarea"
         aria-label="Compose status"
-        placeholder="What's on your mind?"
         rows="1"
         @input="autoResize(); scheduleControls()"
       />
@@ -409,7 +409,7 @@ async function handleSaveDraft() {
               <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
               <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
               <div class="post-actions">
-                <button v-if="text" class="btn-clear" @click="handleClear">
+                <button class="btn-clear" :disabled="!text.trim()" @click="handleClear">
                   {{ confirmingClear ? 'Sure?' : 'Clear' }}
                 </button>
                 <button
@@ -435,7 +435,7 @@ async function handleSaveDraft() {
     </div>
 
     <!-- Bottom bar -->
-    <div class="bottom-bar">
+    <div v-if="showBottomBar" class="bottom-bar">
       <span class="instance-label">Post to {{ instanceUrl }}</span>
       <div class="bottom-actions">
         <button v-if="draftsEnabled" class="settings-btn" @click="emit('navigate', 'draft')">
@@ -478,9 +478,6 @@ async function handleSaveDraft() {
   font-family: inherit;
   padding: 0;
   line-height: 1.6;
-}
-.textarea::placeholder {
-  color: var(--color-placeholder);
 }
 .bottom-bar {
   position: fixed;
@@ -609,8 +606,12 @@ async function handleSaveDraft() {
   cursor: pointer;
   transition: color 0.15s;
 }
-.btn-clear:hover {
+.btn-clear:not(:disabled):hover {
   color: var(--color-danger);
+}
+.btn-clear:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
 }
 .btn-post {
   padding: 6px 0;
