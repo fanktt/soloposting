@@ -81,25 +81,26 @@ async function logout() {
       Loading…
     </div>
 
-    <h2>Appearance</h2>
-    <div class="theme-toggle">
-      <button
-        class="theme-btn"
-        :class="{ active: theme === 'light' }"
-        @click="toggleTheme('light')"
-      >
-        ☀ Light
-      </button>
-      <button
-        class="theme-btn"
-        :class="{ active: theme === 'dark' }"
-        @click="toggleTheme('dark')"
-      >
-        ● Dark
-      </button>
+    <h2>Settings</h2>
+    <div class="feature-row">
+      <span class="feature-label">Appearance</span>
+      <div class="theme-toggle">
+        <button
+          class="theme-btn"
+          :class="{ active: theme === 'light' }"
+          @click="toggleTheme('light')"
+        >
+          Light
+        </button>
+        <button
+          class="theme-btn"
+          :class="{ active: theme === 'dark' }"
+          @click="toggleTheme('dark')"
+        >
+          Dark
+        </button>
+      </div>
     </div>
-
-    <h2>Features</h2>
     <div class="feature-row">
       <span class="feature-label">Drafts</span>
       <div class="theme-toggle">

@@ -8,8 +8,22 @@ const emit = defineEmits<{
 }>()
 
 const drafts = ref<Draft[]>([])
-const showConfirmLoad = ref<Draft | null>(null)
-const showConfirmDelete = ref<Draft | null>(null)
+const confirmingDelete = ref<string | null>(null)
+const confirmingLoad = ref<string | null>(null)
+let confirmTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearConfirms() {
+  confirmingDelete.value = null
+  confirmingLoad.value = null
+  if (confirmTimer)
+    clearTimeout(confirmTimer)
+}
+
+function startConfirmTimer() {
+  if (confirmTimer)
+    clearTimeout(confirmTimer)
+  confirmTimer = setTimeout(clearConfirms, 3000)
+}
 
 onMounted(async () => {
   drafts.value = await getDrafts()
@@ -29,31 +43,39 @@ function preview(text: string): string {
   return first.length > 50 ? `${first.slice(0, 50)}…` : first
 }
 
-async function handleDelete(draft: Draft) {
-  drafts.value = await deleteDraft(draft.id)
-  showConfirmDelete.value = null
+async function onDelete(id: string) {
+  if (confirmingDelete.value === id) {
+    drafts.value = await deleteDraft(id)
+    clearConfirms()
+    return
+  }
+  clearConfirms()
+  confirmingDelete.value = id
+  startConfirmTimer()
 }
 
-async function handleLoad(draft: Draft) {
+async function onLoad(draft: Draft) {
+  if (confirmingLoad.value === draft.id) {
+    const text = await loadDraft(draft.id)
+    if (text) {
+      await browser.storage.local.set({ loadDraftText: text })
+      emit('navigate', 'post')
+    }
+    clearConfirms()
+    return
+  }
+  const result = await browser.storage.local.get('draft') as { draft?: string }
+  if (result.draft?.trim()) {
+    clearConfirms()
+    confirmingLoad.value = draft.id
+    startConfirmTimer()
+    return
+  }
   const text = await loadDraft(draft.id)
   if (text) {
     await browser.storage.local.set({ loadDraftText: text })
     emit('navigate', 'post')
   }
-  showConfirmLoad.value = null
-}
-
-async function confirmLoad(draft: Draft) {
-  const result = await browser.storage.local.get('draft') as { draft?: string }
-  if (result.draft?.trim()) {
-    showConfirmLoad.value = draft
-    return
-  }
-  await handleLoad(draft)
-}
-
-function confirmDelete(draft: Draft) {
-  showConfirmDelete.value = draft
 }
 </script>
 
@@ -64,63 +86,35 @@ function confirmDelete(draft: Draft) {
     </button>
 
     <div class="draft-list">
-      <div v-for="draft in drafts" :key="draft.id" >
+      <div v-for="draft in drafts" :key="draft.id">
         <div class="draft-card">
-            <div class="draft-meta">
-                {{ formatTime(draft.savedAt) }}
-            </div>
-            <div class="draft-preview">
+          <div class="draft-meta">
+            {{ formatTime(draft.savedAt) }}
+          </div>
+          <div class="draft-preview">
             {{ preview(draft.text) }}
-            </div>
+          </div>
         </div>
         <div class="draft-actions">
-          <button class="btn-delete" @click="confirmDelete(draft)">
-            Delete
+          <button
+            class="btn-delete"
+            :class="{ confirming: confirmingDelete === draft.id }"
+            @click="onDelete(draft.id)"
+          >
+            {{ confirmingDelete === draft.id ? 'Sure?' : 'Delete' }}
           </button>
-          <button class="btn-load" @click="confirmLoad(draft)">
-            Load
+          <button
+            class="btn-load"
+            :class="{ confirming: confirmingLoad === draft.id }"
+            @click="onLoad(draft)"
+          >
+            {{ confirmingLoad === draft.id ? 'Replace?' : 'Load' }}
           </button>
         </div>
       </div>
     </div>
 
     <span class="draft-count">Drafts {{ drafts.length }}/{{ MAX_DRAFTS }}</span>
-
-    <!-- Load confirmation modal -->
-    <Teleport to="body">
-      <div v-if="showConfirmLoad" class="modal-overlay" @click.self="showConfirmLoad = null">
-        <div class="modal">
-          <h3>Replace current content?</h3>
-          <p>This will overwrite your current draft.</p>
-          <div class="modal-actions">
-            <button class="btn-secondary" @click="showConfirmLoad = null">
-              Cancel
-            </button>
-            <button class="btn-primary" @click="handleLoad(showConfirmLoad!)">
-              Replace
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <!-- Delete confirmation modal -->
-    <Teleport to="body">
-      <div v-if="showConfirmDelete" class="modal-overlay" @click.self="showConfirmDelete = null">
-        <div class="modal">
-          <h3>Delete this draft?</h3>
-          <p>This cannot be undone.</p>
-          <div class="modal-actions">
-            <button class="btn-secondary" @click="showConfirmDelete = null">
-              Cancel
-            </button>
-            <button class="btn-danger" @click="handleDelete(showConfirmDelete!)">
-              Delete
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
   </div>
 </template>
 
@@ -212,71 +206,11 @@ function confirmDelete(draft: Draft) {
   color: var(--color-danger);
 }
 
-/* Modal styles */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
+.btn-delete.confirming {
+  color: var(--color-danger);
 }
 
-.modal {
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 20px;
-  max-width: 280px;
-  width: 90%;
-}
-
-.modal h3 {
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.modal p {
-  font-size: 13px;
-  color: var(--color-text-muted);
-  margin-bottom: 16px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.btn-secondary {
-  padding: 8px 14px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.btn-primary {
-  padding: 8px 14px;
-  background: var(--color-accent);
-  border: none;
-  border-radius: var(--radius);
-  color: #fff;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.btn-danger {
-  padding: 8px 14px;
-  background: var(--color-danger);
-  border: none;
-  border-radius: var(--radius);
-  color: #fff;
-  font-size: 13px;
-  cursor: pointer;
+.btn-load.confirming {
+  color: var(--color-text);
 }
 </style>

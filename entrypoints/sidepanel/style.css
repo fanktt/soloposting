@@ -47,7 +47,8 @@ body {
     -apple-system,
     sans-serif;
   font-size: 14px;
-  min-width: 320px;
+  width: 360px;
+  min-width: 360px;
 }
 
 #app {
