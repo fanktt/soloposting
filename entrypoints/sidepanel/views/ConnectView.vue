@@ -61,14 +61,14 @@ function authorize() {
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 16px;
   cursor: pointer;
   text-align: left;
   margin-bottom: 16px;
   padding: 0;
 }
 h2 {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
   margin-bottom: 4px;
 }
@@ -84,7 +84,7 @@ h2 {
   margin-bottom: 12px;
 }
 .label {
-  font-size: 11px;
+  font-size: 15px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--color-text-muted);
@@ -95,7 +95,7 @@ input {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: 17px;
   font-family: monospace;
   outline: none;
 }
@@ -104,7 +104,7 @@ input:focus {
 }
 .error {
   color: var(--color-danger);
-  font-size: 12px;
+  font-size: 16px;
 }
 .btn-primary {
   width: 100%;
@@ -113,7 +113,7 @@ input:focus {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 400;
   cursor: pointer;
   margin-top: auto;

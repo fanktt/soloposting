@@ -145,8 +145,9 @@ async function logout() {
   gap: 16px;
 }
 h2 {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
+  margin-top: 24px;
 }
 .account-section {
   display: flex;
@@ -180,28 +181,28 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 24px;
   flex-shrink: 0;
 }
 .info {
   min-width: 0;
 }
 .name {
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .handle {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .profile-link {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-accent);
   text-decoration: none;
 }
@@ -215,13 +216,13 @@ h2 {
   border: none;
   border-top: 1px solid var(--color-border);
   color: var(--color-danger);
-  font-size: 13px;
+  font-size: 17px;
   cursor: pointer;
   text-align: left;
 }
 .loading {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 17px;
 }
 .btn-primary {
   margin-top: auto;
@@ -231,7 +232,7 @@ h2 {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 400;
   cursor: pointer;
   transition:
@@ -249,7 +250,7 @@ h2 {
   gap: 12px;
 }
 .feature-label {
-  font-size: 13px;
+  font-size: 17px;
   color: var(--color-text);
 }
 .feature-row .theme-toggle {
@@ -268,7 +269,7 @@ h2 {
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 17px;
   cursor: pointer;
   transition:
     background 0.2s,

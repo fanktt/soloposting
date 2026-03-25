@@ -34,7 +34,7 @@ defineEmits<{ navigate: [view: string] }>()
   margin-bottom: 4px;
 }
 h1 {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
 }
 .desc {
@@ -50,7 +50,7 @@ h1 {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 400;
   cursor: pointer;
   transition:

@@ -124,12 +124,12 @@ onMounted(startAuth)
   }
 }
 .error-icon {
-  font-size: 32px;
+  font-size: 36px;
   color: var(--color-danger);
   margin-bottom: 8px;
 }
 h2 {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
 }
 .sub {
@@ -145,7 +145,7 @@ h2 {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 400;
   cursor: pointer;
   transition:
@@ -163,7 +163,7 @@ h2 {
   background: transparent;
   border: none;
   color: var(--color-text-subtle);
-  font-size: 13px;
+  font-size: 17px;
   cursor: pointer;
   transition: color 0.2s;
 }

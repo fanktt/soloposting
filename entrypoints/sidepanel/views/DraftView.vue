@@ -110,7 +110,7 @@ async function onLoad(draft: Draft) {
             aria-live="polite"
             @click="onLoad(draft)"
           >
-            {{ confirmingLoad === draft.id ? 'Replace?' : 'Load' }}
+            {{ confirmingLoad === draft.id ? 'Replace?' : 'Edit' }}
           </button>
         </div>
       </div>
@@ -133,7 +133,7 @@ async function onLoad(draft: Draft) {
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 16px;
   cursor: pointer;
   text-align: left;
   padding: 0;
@@ -146,7 +146,7 @@ async function onLoad(draft: Draft) {
 }
 
 .draft-count {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-text-muted);
   margin-top: auto;
   text-align: center;
@@ -160,22 +160,23 @@ async function onLoad(draft: Draft) {
 }
 
 .draft-preview {
-  font-size: 13px;
+  font-size: 17px;
   color: var(--color-text);
   margin-bottom: 8px;
   line-height: 1.4;
 }
 
 .draft-meta {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-text-muted);
   margin-bottom: 10px;
 }
 
 .draft-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
+  margin-top: 6px;
 }
 
 .btn-load {
@@ -184,7 +185,7 @@ async function onLoad(draft: Draft) {
   border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 17px;
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -199,7 +200,7 @@ async function onLoad(draft: Draft) {
   border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 17px;
   cursor: pointer;
   transition: color 0.15s;
 }

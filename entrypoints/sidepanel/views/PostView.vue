@@ -332,8 +332,9 @@ async function handleSaveDraft() {
   background: transparent;
   border: none;
   outline: none;
+  caret-color: var(--color-text);
   color: var(--color-text);
-  font-size: 15px;
+  font-size: 19px;
   font-family: inherit;
   padding: 0;
   line-height: 1.6;
@@ -352,14 +353,14 @@ async function handleSaveDraft() {
   justify-content: space-between;
 }
 .instance-label {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-text-subtle);
 }
 .settings-btn {
   background: none;
   border: none;
   color: var(--color-text-subtle);
-  font-size: 11px;
+  font-size: 15px;
   cursor: pointer;
   padding: 4px;
   transition: color 0.15s;
@@ -391,7 +392,7 @@ async function handleSaveDraft() {
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 15px;
   cursor: pointer;
   padding: 0;
   text-align: left;
@@ -404,7 +405,7 @@ async function handleSaveDraft() {
   align-items: center;
 }
 .option-label {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -413,7 +414,7 @@ async function handleSaveDraft() {
   border: 1px solid var(--color-border);
   border-radius: 6px;
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 16px;
   padding: 4px 6px;
   cursor: pointer;
   width: 100%;
@@ -423,7 +424,7 @@ async function handleSaveDraft() {
   cursor: not-allowed;
 }
 .post-error {
-  font-size: 12px;
+  font-size: 16px;
   color: var(--color-danger);
   margin: 0;
 }
@@ -434,7 +435,7 @@ async function handleSaveDraft() {
   gap: 2px;
 }
 .char-count {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-text-muted);
 }
 .char-count.warn {
@@ -444,7 +445,7 @@ async function handleSaveDraft() {
   color: var(--color-danger);
 }
 .post-success {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--color-success);
 }
 .btn-clear {
@@ -452,7 +453,7 @@ async function handleSaveDraft() {
   background: transparent;
   border: 1px solid transparent;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 17px;
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -460,12 +461,12 @@ async function handleSaveDraft() {
   color: var(--color-danger);
 }
 .btn-post {
-  padding: 6px 10px 6px 10px;
-  padding-right: 0;
+  padding: 6px 10px;
+  margin-right: -10px;
   background: transparent;
   border: none;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 400;
   cursor: pointer;
   transition: color 0.15s;
@@ -482,7 +483,7 @@ async function handleSaveDraft() {
   background: transparent;
   border: none;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 400;
   cursor: pointer;
   transition: color 0.15s;
