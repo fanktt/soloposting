@@ -17,13 +17,18 @@ const draftSaved = ref(false)
 const canSave = ref(true)
 const draftsEnabled = ref(true)
 const textareaRef = ref<HTMLTextAreaElement>()
+const TEXTAREA_MAX_HEIGHT_RATIO = 0.55
+const CONTROLS_IDLE_MS = 10000
+const TYPING_GRACE_MS = 700
 
 function autoResize() {
   const el = textareaRef.value
   if (!el)
     return
+  const maxHeight = Math.floor(window.innerHeight * TEXTAREA_MAX_HEIGHT_RATIO)
   el.style.height = 'auto'
-  el.style.height = `${el.scrollHeight}px`
+  el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`
+  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
 }
 
 // Credentials (loaded on mount)
@@ -38,6 +43,45 @@ const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone')
 const submitting = ref(false)
 const postError = ref('')
 const postSuccess = ref(false)
+const confirmingClear = ref(false)
+const CLEAR_CONFIRM_TIMEOUT = 3000
+let clearConfirmTimer: ReturnType<typeof setTimeout> | null = null
+
+function focusTextarea() {
+  nextTick(() => textareaRef.value?.focus())
+}
+
+function clearClearConfirm() {
+  confirmingClear.value = false
+  if (clearConfirmTimer) {
+    clearTimeout(clearConfirmTimer)
+    clearConfirmTimer = null
+  }
+}
+
+function startClearConfirmTimer() {
+  if (clearConfirmTimer)
+    clearTimeout(clearConfirmTimer)
+  clearConfirmTimer = setTimeout(() => {
+    confirmingClear.value = false
+    clearConfirmTimer = null
+  }, CLEAR_CONFIRM_TIMEOUT)
+}
+
+function handleClear() {
+  if (!text.value.trim()) {
+    focusTextarea()
+    return
+  }
+  if (confirmingClear.value) {
+    text.value = ''
+    clearClearConfirm()
+    focusTextarea()
+    return
+  }
+  confirmingClear.value = true
+  startClearConfirmTimer()
+}
 
 // Force nobody when visibility is followers-only
 watch(visibility, (val) => {
@@ -47,7 +91,9 @@ watch(visibility, (val) => {
 
 // Draft auto-save; also sync autoResize + scheduleControls for programmatic changes
 // (clear button, post success, insertPageLink). @input handles the same during user typing.
-watch(text, (val) => {
+watch(text, (val, oldVal) => {
+  if (confirmingClear.value && val !== oldVal)
+    clearClearConfirm()
   browser.storage.local.set({ draft: val })
   nextTick(() => {
     autoResize()
@@ -70,23 +116,67 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
 const charLimit = ref(500)
 const charsLeft = computed(() => charLimit.value - text.value.length)
 const showControls = ref(false)
+const controlsHovered = ref(false)
+const isTyping = ref(false)
+const isIdleReady = ref(false)
 let idleTimer: ReturnType<typeof setTimeout> | null = null
+let typingTimer: ReturnType<typeof setTimeout> | null = null
 
-function scheduleControls() {
-  if (idleTimer)
-    clearTimeout(idleTimer)
-  // Show immediately if over limit (uses committed text length)
+function hasComposeContent() {
+  return Boolean(textareaRef.value?.value || text.value)
+}
+
+function updateControlsVisibility() {
+  if (isTyping.value) {
+    showControls.value = false
+    return
+  }
   if (charsLeft.value < 0) {
     showControls.value = true
     return
   }
-  showControls.value = false
-  // Use DOM value so it works during IME composition too
-  idleTimer = setTimeout(() => {
-    if (textareaRef.value?.value || text.value)
-      showControls.value = true
-  }, 800)
+  if (!hasComposeContent()) {
+    showControls.value = false
+    return
+  }
+  showControls.value = isIdleReady.value || controlsHovered.value
 }
+
+function scheduleControls() {
+  if (idleTimer)
+    clearTimeout(idleTimer)
+  if (typingTimer)
+    clearTimeout(typingTimer)
+
+  isTyping.value = true
+  isIdleReady.value = false
+  showControls.value = false
+
+  typingTimer = setTimeout(() => {
+    isTyping.value = false
+    updateControlsVisibility()
+  }, TYPING_GRACE_MS)
+
+  idleTimer = setTimeout(() => {
+    isIdleReady.value = true
+    updateControlsVisibility()
+  }, CONTROLS_IDLE_MS)
+}
+
+function handleControlsMouseEnter() {
+  controlsHovered.value = true
+  updateControlsVisibility()
+}
+
+function handleControlsMouseLeave() {
+  controlsHovered.value = false
+  updateControlsVisibility()
+}
+
+watch(showControls, (visible) => {
+  if (!visible)
+    showOptions.value = false
+})
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
 )
@@ -95,7 +185,7 @@ const canPost = computed(
 const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!)
 const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!)
 const optionsHint = computed(() =>
-  `${currentVisibility.value.label} · ${langCode.value} · ${currentQuote.value.label}`,
+  `${currentVisibility.value.label} · ${currentQuote.value.label} · ${langCode.value}`,
 )
 
 function insertPageLink(title: string, url: string) {
@@ -124,6 +214,8 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
 }
 
 onMounted(async () => {
+  window.addEventListener('resize', autoResize)
+
   const stored = await getStoredAuth()
   if (!stored)
     return
@@ -174,12 +266,19 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('resize', autoResize)
+  if (idleTimer)
+    clearTimeout(idleTimer)
+  if (typingTimer)
+    clearTimeout(typingTimer)
+  clearClearConfirm()
   browser.storage.onChanged.removeListener(handleStorageChange)
 })
 
 async function submit() {
   if (!canPost.value)
     return
+  clearClearConfirm()
   postError.value = ''
   submitting.value = true
   try {
@@ -204,12 +303,14 @@ async function submit() {
   }
   finally {
     submitting.value = false
+    focusTextarea()
   }
 }
 
 async function handleSaveDraft() {
   if (!text.value.trim() || !canSave.value)
     return
+  clearClearConfirm()
   await saveDraft(text.value)
   text.value = ''
   canSave.value = await canSaveDraft()
@@ -217,6 +318,7 @@ async function handleSaveDraft() {
   setTimeout(() => {
     draftSaved.value = false
   }, 2000)
+  focusTextarea()
 }
 </script>
 
@@ -234,8 +336,9 @@ async function handleSaveDraft() {
         @input="autoResize(); scheduleControls()"
       />
 
-      <Transition name="fade">
-        <div v-if="showControls" class="ui-reveal">
+      <div class="controls-zone" :class="{ expanded: showControls }" @mouseenter="handleControlsMouseEnter" @mouseleave="handleControlsMouseLeave">
+        <Transition name="fade">
+          <div v-if="showControls" class="ui-reveal">
           <!-- Info row: hint left, char count right -->
           <div class="info-row">
             <button class="options-toggle" :aria-expanded="showOptions" @click="showOptions = !showOptions">
@@ -246,13 +349,6 @@ async function handleSaveDraft() {
 
           <!-- Options grid -->
           <div v-show="showOptions" class="options-grid">
-            <label class="option-label">Language</label>
-            <select v-model="langCode" class="select">
-              <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
-                {{ lang.label }}
-              </option>
-            </select>
-
             <label class="option-label">Visibility</label>
             <select v-model="visibility" class="select">
               <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
@@ -266,6 +362,13 @@ async function handleSaveDraft() {
                 {{ q.label }}
               </option>
             </select>
+
+            <label class="option-label">Language</label>
+            <select v-model="langCode" class="select">
+              <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
+                {{ lang.label }}
+              </option>
+            </select>
           </div>
 
           <!-- Post row -->
@@ -273,8 +376,8 @@ async function handleSaveDraft() {
             <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
             <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
             <div class="post-actions">
-              <button v-if="text" class="btn-clear" @click="text = ''">
-                Clear
+              <button v-if="text" class="btn-clear" @click="handleClear">
+                {{ confirmingClear ? 'Sure?' : 'Clear' }}
               </button>
               <button
                 v-if="draftsEnabled"
@@ -289,8 +392,9 @@ async function handleSaveDraft() {
               </button>
             </div>
           </div>
-        </div>
-      </Transition>
+          </div>
+        </Transition>
+      </div>
 
       <p v-if="postError" class="post-error" role="alert">
         {{ postError }}
@@ -330,7 +434,8 @@ async function handleSaveDraft() {
   width: 100%;
   box-sizing: border-box;
   resize: none;
-  overflow: hidden;
+  overflow-y: hidden;
+  max-height: 55vh;
   background: transparent;
   border: none;
   outline: none;
@@ -377,6 +482,12 @@ async function handleSaveDraft() {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+.controls-zone {
+  min-height: 28px;
+}
+.controls-zone.expanded {
+  min-height: 0;
 }
 .ui-reveal {
   display: flex;
