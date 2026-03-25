@@ -122,7 +122,7 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
 const charLimit = ref(500)
 const charsLeft = computed(() => charLimit.value - text.value.length)
 const showControls = ref(true)
-const controlsHovered = ref(false)
+const isTextareaFocused = ref(false)
 const isTyping = ref(false)
 const isIdleReady = ref(false)
 let idleTimer: ReturnType<typeof setTimeout> | null = null
@@ -148,22 +148,20 @@ function updateControlsVisibility() {
     showControls.value = true
     return
   }
-  if (isTyping.value) {
-    showControls.value = false
-    return
-  }
-  if (charsLeft.value < 0) {
+  if (!isTextareaFocused.value) {
     showControls.value = true
     return
   }
-  if (!hasComposeContent()) {
-    showControls.value = false
-    return
-  }
-  showControls.value = isIdleReady.value || controlsHovered.value
+
+  const hasContent = hasComposeContent()
+  const shouldShowByOverflow = charsLeft.value < 0
+  const shouldShowByIdle = isIdleReady.value
+
+  showControls.value = !isTyping.value
+    && (shouldShowByOverflow || (hasContent && shouldShowByIdle))
 }
 
-function scheduleControls() {
+function scheduleControls(markTyping = true) {
   clearControlsTimers()
 
   if (!focusModeEnabled.value) {
@@ -173,14 +171,23 @@ function scheduleControls() {
     return
   }
 
-  isTyping.value = true
+  if (!isTextareaFocused.value) {
+    isTyping.value = false
+    isIdleReady.value = false
+    showControls.value = true
+    return
+  }
+
+  isTyping.value = markTyping
   isIdleReady.value = false
   showControls.value = false
 
-  typingTimer = setTimeout(() => {
-    isTyping.value = false
-    updateControlsVisibility()
-  }, TYPING_GRACE_MS)
+  if (markTyping) {
+    typingTimer = setTimeout(() => {
+      isTyping.value = false
+      updateControlsVisibility()
+    }, TYPING_GRACE_MS)
+  }
 
   idleTimer = setTimeout(() => {
     isIdleReady.value = true
@@ -188,14 +195,17 @@ function scheduleControls() {
   }, CONTROLS_IDLE_MS)
 }
 
-function handleControlsMouseEnter() {
-  controlsHovered.value = true
-  updateControlsVisibility()
+function handleTextareaFocus() {
+  isTextareaFocused.value = true
+  scheduleControls(false)
 }
 
-function handleControlsMouseLeave() {
-  controlsHovered.value = false
-  updateControlsVisibility()
+function handleTextareaBlur() {
+  isTextareaFocused.value = false
+  clearControlsTimers()
+  isTyping.value = false
+  isIdleReady.value = false
+  showControls.value = true
 }
 
 watch(showControls, (visible) => {
@@ -204,8 +214,7 @@ watch(showControls, (visible) => {
 })
 
 watch(focusModeEnabled, () => {
-  controlsHovered.value = false
-  scheduleControls()
+  scheduleControls(false)
 })
 
 const showBottomBar = computed(() => !focusModeEnabled.value || showControls.value)
@@ -363,13 +372,17 @@ async function handleSaveDraft() {
       <textarea
         ref="textareaRef"
         v-model="text"
+        id="compose-status"
+        name="status"
         class="textarea"
         aria-label="Compose status"
         rows="1"
+        @focus="handleTextareaFocus"
+        @blur="handleTextareaBlur"
         @input="autoResize(); scheduleControls()"
       />
 
-      <div class="controls-zone" @mouseenter="handleControlsMouseEnter" @mouseleave="handleControlsMouseLeave">
+      <div class="controls-zone">
         <Transition name="fade">
           <div v-if="showControls" class="ui-reveal">
             <!-- Info row: hint left, char count right -->
@@ -577,9 +590,9 @@ async function handleSaveDraft() {
 .post-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0;
-  flex: 1;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
 }
 .char-count {
   font-size: 15px;
@@ -597,12 +610,11 @@ async function handleSaveDraft() {
   white-space: nowrap;
 }
 .btn-clear {
-  padding: 6px 0;
+  padding: 4px;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   color: var(--color-text-muted);
   font-size: 17px;
-  text-align: left;
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -614,13 +626,12 @@ async function handleSaveDraft() {
   cursor: not-allowed;
 }
 .btn-post {
-  padding: 6px 0;
+  padding: 4px;
   background: transparent;
   border: none;
   color: var(--color-text-muted);
   font-size: 17px;
   font-weight: 400;
-  text-align: right;
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -632,13 +643,12 @@ async function handleSaveDraft() {
   cursor: not-allowed;
 }
 .btn-save {
-  padding: 6px 0;
+  padding: 4px;
   background: transparent;
   border: none;
   color: var(--color-text-muted);
   font-size: 17px;
   font-weight: 400;
-  text-align: center;
   cursor: pointer;
   transition: color 0.15s;
 }

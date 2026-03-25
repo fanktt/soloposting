@@ -184,9 +184,8 @@ async function logout() {
   gap: 16px;
 }
 h2 {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
-  margin-top: 24px;
 }
 .account-section {
   display: flex;
@@ -220,14 +219,14 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 22px;
   flex-shrink: 0;
 }
 .info {
   min-width: 0;
 }
 .name {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -244,7 +243,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 15px;
   color: var(--color-accent);
   text-decoration: none;
 }
@@ -263,13 +262,13 @@ h2 {
   background: none;
   border: none;
   color: var(--color-danger);
-  font-size: 17px;
+  font-size: 15px;
   cursor: pointer;
   text-align: right;
 }
 .loading {
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: 15px;
 }
 .btn-primary {
   margin-top: auto;
@@ -279,7 +278,7 @@ h2 {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 400;
   cursor: pointer;
   transition:
@@ -297,7 +296,7 @@ h2 {
   gap: 12px;
 }
 .feature-label {
-  font-size: 17px;
+  font-size: 15px;
   color: var(--color-text);
 }
 .feature-row .theme-toggle {
@@ -316,7 +315,7 @@ h2 {
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: 15px;
   cursor: pointer;
   transition:
     background 0.2s,
