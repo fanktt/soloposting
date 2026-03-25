@@ -63,30 +63,28 @@ function confirmDelete(draft: Draft) {
       ← Back
     </button>
 
-    <h2>Drafts ({{ drafts.length }}/{{ MAX_DRAFTS }})</h2>
-
-    <div v-if="drafts.length === 0" class="empty">
-      No drafts yet. Save one from the compose screen.
-    </div>
-
-    <div v-else class="draft-list">
-      <div v-for="draft in drafts" :key="draft.id" class="draft-card">
-        <div class="draft-preview">
-          {{ preview(draft.text) }}
-        </div>
-        <div class="draft-meta">
-          Saved: {{ formatTime(draft.savedAt) }}
+    <div class="draft-list">
+      <div v-for="draft in drafts" :key="draft.id" >
+        <div class="draft-card">
+            <div class="draft-meta">
+                {{ formatTime(draft.savedAt) }}
+            </div>
+            <div class="draft-preview">
+            {{ preview(draft.text) }}
+            </div>
         </div>
         <div class="draft-actions">
+          <button class="btn-delete" @click="confirmDelete(draft)">
+            Delete
+          </button>
           <button class="btn-load" @click="confirmLoad(draft)">
             Load
-          </button>
-          <button class="btn-delete" @click="confirmDelete(draft)">
-            🗑
           </button>
         </div>
       </div>
     </div>
+
+    <span class="draft-count">Drafts {{ drafts.length }}/{{ MAX_DRAFTS }}</span>
 
     <!-- Load confirmation modal -->
     <Teleport to="body">
@@ -145,22 +143,17 @@ function confirmDelete(draft: Draft) {
   padding: 0;
 }
 
-h2 {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.empty {
-  color: var(--color-text-muted);
-  font-size: 13px;
-  text-align: center;
-  margin-top: 24px;
-}
-
 .draft-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.draft-count {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-top: auto;
+  text-align: center;
 }
 
 .draft-card {
@@ -190,29 +183,27 @@ h2 {
 }
 
 .btn-load {
-  padding: 4px 10px;
+  padding: 3px 5px;
   background: transparent;
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
-  transition:
-    border-color 0.15s,
-    color 0.15s;
+  transition: color 0.15s;
 }
 
 .btn-load:hover {
-  border-color: var(--color-border-hover);
   color: var(--color-text);
 }
 
 .btn-delete {
-  padding: 4px 8px;
+  padding: 3px 5px;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   transition: color 0.15s;
 }

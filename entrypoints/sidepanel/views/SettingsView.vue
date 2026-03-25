@@ -3,6 +3,7 @@ import type { Theme } from '@/services/themeService'
 import type { Account } from '@/types/auth'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
+import { getDraftsEnabled, setDraftsEnabled } from '@/services/draftService'
 import { getTheme, setTheme } from '@/services/themeService'
 
 const emit = defineEmits<{ navigate: [view: string] }>()
@@ -10,17 +11,24 @@ const emit = defineEmits<{ navigate: [view: string] }>()
 const account = ref<Account | null>(null)
 const instanceUrl = ref('')
 const theme = ref<Theme>('dark')
+const draftsEnabled = ref(true)
 
 onMounted(async () => {
   const stored = await getStoredAuth()
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
   theme.value = await getTheme()
+  draftsEnabled.value = await getDraftsEnabled()
 })
 
 function toggleTheme(value: Theme) {
   theme.value = value
   setTheme(value)
+}
+
+function toggleDrafts(value: boolean) {
+  draftsEnabled.value = value
+  setDraftsEnabled(value)
 }
 
 async function logout() {
@@ -89,6 +97,27 @@ async function logout() {
       >
         ● Dark
       </button>
+    </div>
+
+    <h2>Features</h2>
+    <div class="feature-row">
+      <span class="feature-label">Drafts</span>
+      <div class="theme-toggle">
+        <button
+          class="theme-btn"
+          :class="{ active: draftsEnabled }"
+          @click="toggleDrafts(true)"
+        >
+          On
+        </button>
+        <button
+          class="theme-btn"
+          :class="{ active: !draftsEnabled }"
+          @click="toggleDrafts(false)"
+        >
+          Off
+        </button>
+      </div>
     </div>
 
     <button class="btn-primary" @click="$emit('navigate', 'post')">
@@ -205,6 +234,20 @@ h2 {
 .btn-primary:hover {
   border-color: var(--color-border-hover);
   color: var(--color-text);
+}
+.feature-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.feature-label {
+  font-size: 13px;
+  color: var(--color-text);
+}
+.feature-row .theme-toggle {
+  flex: 0 0 auto;
+  width: 120px;
 }
 .theme-toggle {
   display: flex;

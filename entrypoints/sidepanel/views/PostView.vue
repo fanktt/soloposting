@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getStoredAuth } from '@/services/authService'
-import { canSaveDraft, saveDraft } from '@/services/draftService'
+import { canSaveDraft, getDraftsEnabled, saveDraft } from '@/services/draftService'
 import {
   fetchCharLimit,
   postStatus,
@@ -17,6 +17,7 @@ const showPostMenu = ref(false)
 const showSaveConfirm = ref(false)
 const draftSaved = ref(false)
 const canSave = ref(true)
+const draftsEnabled = ref(true)
 const textareaRef = ref<HTMLTextAreaElement>()
 
 function autoResize() {
@@ -119,6 +120,9 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
       ? (changes.drafts.newValue as unknown[]).length < 5
       : true
   }
+  if (changes.draftsEnabled !== undefined) {
+    draftsEnabled.value = changes.draftsEnabled.newValue as boolean ?? true
+  }
 }
 
 onMounted(async () => {
@@ -164,7 +168,8 @@ onMounted(async () => {
     browser.storage.local.remove('loadDraftText')
   }
 
-  // Check if can save draft
+  // Check drafts feature toggle
+  draftsEnabled.value = await getDraftsEnabled()
   canSave.value = await canSaveDraft()
 
   browser.storage.onChanged.addListener(handleStorageChange)
@@ -281,13 +286,14 @@ async function handleSaveDraft() {
                 {{ submitting ? 'Posting…' : 'Post' }}
               </button>
               <button
+                v-if="draftsEnabled"
                 class="btn-post-dropdown"
                 :disabled="!text.trim()"
                 @click="showPostMenu = !showPostMenu"
               >
                 ▼
               </button>
-              <div v-if="showPostMenu" class="post-menu">
+              <div v-if="draftsEnabled && showPostMenu" class="post-menu">
                 <button
                   class="post-menu-item"
                   :disabled="!canSave || !text.trim()"
@@ -328,11 +334,11 @@ async function handleSaveDraft() {
     <div class="bottom-bar">
       <span class="instance-label">Post to {{ instanceUrl }}</span>
       <div class="bottom-actions">
-        <button class="settings-btn" aria-label="Drafts" @click="emit('navigate', 'draft')">
-          📋
+        <button v-if="draftsEnabled" class="settings-btn" @click="emit('navigate', 'draft')">
+          Drafts
         </button>
-        <button class="settings-btn" aria-label="Settings" @click="emit('navigate', 'settings')">
-          ⚙
+        <button class="settings-btn" @click="emit('navigate', 'settings')">
+          Settings
         </button>
       </div>
     </div>
@@ -388,7 +394,7 @@ async function handleSaveDraft() {
   background: none;
   border: none;
   color: var(--color-text-subtle);
-  font-size: 14px;
+  font-size: 11px;
   cursor: pointer;
   padding: 4px;
   transition: color 0.15s;

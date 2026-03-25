@@ -1,3 +1,14 @@
+const DRAFTS_ENABLED_KEY = 'draftsEnabled'
+
+export async function getDraftsEnabled(): Promise<boolean> {
+  const result = await browser.storage.local.get(DRAFTS_ENABLED_KEY) as { draftsEnabled?: boolean }
+  return result.draftsEnabled ?? true
+}
+
+export async function setDraftsEnabled(enabled: boolean): Promise<void> {
+  await browser.storage.local.set({ [DRAFTS_ENABLED_KEY]: enabled })
+}
+
 export const MAX_DRAFTS = 5
 
 export interface Draft {
