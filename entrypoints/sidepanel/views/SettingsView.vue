@@ -104,74 +104,76 @@ async function logout() {
       Loading…
     </div>
 
-    <h2>Settings</h2>
-    <div class="feature-row">
-      <span class="feature-label">Appearance</span>
-      <div class="theme-toggle" role="group" aria-label="Appearance">
-        <button
-          class="theme-btn"
-          :class="{ active: theme === 'light' }"
-          :aria-pressed="theme === 'light'"
-          @click="toggleTheme('light')"
-        >
-          Light
-        </button>
-        <button
-          class="theme-btn"
-          :class="{ active: theme === 'dark' }"
-          :aria-pressed="theme === 'dark'"
-          @click="toggleTheme('dark')"
-        >
-          Dark
-        </button>
+    <div class="settings-bottom">
+      <h2>Settings</h2>
+      <div class="feature-row">
+        <span class="feature-label">Appearance</span>
+        <div class="theme-toggle" role="group" aria-label="Appearance">
+          <button
+            class="theme-btn"
+            :class="{ active: theme === 'light' }"
+            :aria-pressed="theme === 'light'"
+            @click="toggleTheme('light')"
+          >
+            Light
+          </button>
+          <button
+            class="theme-btn"
+            :class="{ active: theme === 'dark' }"
+            :aria-pressed="theme === 'dark'"
+            @click="toggleTheme('dark')"
+          >
+            Dark
+          </button>
+        </div>
       </div>
-    </div>
-    <div class="feature-row">
-      <span class="feature-label">Drafts</span>
-      <div class="theme-toggle" role="group" aria-label="Drafts">
-        <button
-          class="theme-btn"
-          :class="{ active: draftsEnabled }"
-          :aria-pressed="draftsEnabled"
-          @click="toggleDrafts(true)"
-        >
-          On
-        </button>
-        <button
-          class="theme-btn"
-          :class="{ active: !draftsEnabled }"
-          :aria-pressed="!draftsEnabled"
-          @click="toggleDrafts(false)"
-        >
-          Off
-        </button>
+      <div class="feature-row">
+        <span class="feature-label">Drafts</span>
+        <div class="theme-toggle" role="group" aria-label="Drafts">
+          <button
+            class="theme-btn"
+            :class="{ active: draftsEnabled }"
+            :aria-pressed="draftsEnabled"
+            @click="toggleDrafts(true)"
+          >
+            On
+          </button>
+          <button
+            class="theme-btn"
+            :class="{ active: !draftsEnabled }"
+            :aria-pressed="!draftsEnabled"
+            @click="toggleDrafts(false)"
+          >
+            Off
+          </button>
+        </div>
       </div>
-    </div>
-    <div class="feature-row">
-      <span class="feature-label">Focus mode</span>
-      <div class="theme-toggle" role="group" aria-label="Focus mode">
-        <button
-          class="theme-btn"
-          :class="{ active: focusModeEnabled }"
-          :aria-pressed="focusModeEnabled"
-          @click="toggleFocusMode(true)"
-        >
-          On
-        </button>
-        <button
-          class="theme-btn"
-          :class="{ active: !focusModeEnabled }"
-          :aria-pressed="!focusModeEnabled"
-          @click="toggleFocusMode(false)"
-        >
-          Off
-        </button>
+      <div class="feature-row">
+        <span class="feature-label">Focus mode</span>
+        <div class="theme-toggle" role="group" aria-label="Focus mode">
+          <button
+            class="theme-btn"
+            :class="{ active: focusModeEnabled }"
+            :aria-pressed="focusModeEnabled"
+            @click="toggleFocusMode(true)"
+          >
+            On
+          </button>
+          <button
+            class="theme-btn"
+            :class="{ active: !focusModeEnabled }"
+            :aria-pressed="!focusModeEnabled"
+            @click="toggleFocusMode(false)"
+          >
+            Off
+          </button>
+        </div>
       </div>
-    </div>
 
-    <button class="btn-primary" @click="$emit('navigate', 'post')">
-      ✦ Start Posting
-    </button>
+      <button class="btn-primary" @click="$emit('navigate', 'post')">
+        ♪ Start Solo
+      </button>
+    </div>
   </div>
 </template>
 
@@ -270,10 +272,16 @@ h2 {
   color: var(--color-text-muted);
   font-size: 15px;
 }
-.btn-primary {
+.settings-bottom {
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.btn-primary {
   width: 100%;
   padding: 12px;
+  margin-top: 24px;
   background: transparent;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
