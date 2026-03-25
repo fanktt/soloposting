@@ -9,7 +9,7 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(() => {
     browser.contextMenus.create({
       id: 'insert-page-link',
-      title: 'Share with Soloposting',
+      title: 'Share with Solo Posting',
       contexts: ['page'],
     })
   })

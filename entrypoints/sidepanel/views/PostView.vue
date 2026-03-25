@@ -263,8 +263,10 @@ onMounted(async () => {
   window.addEventListener('resize', autoResize)
 
   const stored = await getStoredAuth()
-  if (!stored)
+  if (!stored) {
+    emit('navigate', 'welcome')
     return
+  }
   accessToken.value = stored.accessToken
   instanceUrl.value = stored.instanceUrl
 

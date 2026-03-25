@@ -72,7 +72,7 @@ onMounted(startAuth)
       <div class="spinner" role="status" aria-label="Loading" />
       <h2>Connecting…</h2>
       <p class="sub">
-        A window opened for you to authorize Soloposting on
+        A window opened for you to authorize Solo Posting on
         <strong>{{ instanceUrl }}</strong>.
       </p>
       <button class="btn-ghost" @click="cancel">

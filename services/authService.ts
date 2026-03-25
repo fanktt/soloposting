@@ -58,7 +58,7 @@ async function storeAuth(data: StoredAuth): Promise<void> {
 
 export async function logout(): Promise<void> {
   const stored = await getStoredAuth()
-  await browser.storage.local.clear()
+  await browser.storage.local.remove([STORAGE_KEY, 'cryptoKey'])
   if (stored) {
     // Best-effort: revoke token on the server. Clear storage regardless.
     fetch(`https://${stored.instanceUrl}/oauth/revoke`, {
@@ -89,7 +89,7 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        client_name: 'Soloposting',
+        client_name: 'Solo Posting',
         redirect_uris: redirectUri,
         scopes: 'read:accounts write:statuses',
       }),

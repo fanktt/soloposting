@@ -1,4 +1,4 @@
-# Soloposting
+# Solo Posting
 
 A browser extension for posting to Mastodon from a distraction-free side panel.
 
@@ -33,7 +33,7 @@ Built with [WXT](https://wxt.dev/) + Vue 3. Supports Chrome and Firefox.
 
 ### Share from browser
 
-- **Context menu** — right-click any page and select "Share with Soloposting" to insert the page title and URL into the textarea; opens the side panel automatically
+- **Context menu** — right-click any page and select "Share with Solo Posting" to insert the page title and URL into the textarea; opens the side panel automatically
 
 ### Settings
 
@@ -68,4 +68,4 @@ pnpm test               # Unit tests (Vitest)
 
 ## Credits
 
-Icon: [Twemoji](https://twemoji.twitter.com) by Twitter, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Icon: "Saxophone" by [OpenMoji](https://openmoji.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

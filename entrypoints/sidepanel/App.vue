@@ -36,7 +36,10 @@ function navigate(payload: NavigatePayload) {
 </script>
 
 <template>
-  <template v-if="ready">
+  <div v-if="!ready" class="loading">
+    <div class="loading-spinner" />
+  </div>
+  <template v-else>
     <WelcomeView
       v-if="currentView === 'welcome'"
       @navigate="navigate"
@@ -65,3 +68,25 @@ function navigate(payload: NavigatePayload) {
     />
   </template>
 </template>
+
+<style scoped>
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+</style>
