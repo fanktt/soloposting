@@ -1,7 +1,12 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getStoredAuth } from '@/services/authService'
-import { canSaveDraft, getDraftsEnabled, saveDraft } from '@/services/draftService'
+import {
+  canSaveDraft,
+  getDraftsEnabled,
+  getFocusModeEnabled,
+  saveDraft,
+} from '@/services/draftService'
 import {
   fetchCharLimit,
   postStatus,
@@ -16,6 +21,7 @@ const showOptions = ref(false)
 const draftSaved = ref(false)
 const canSave = ref(true)
 const draftsEnabled = ref(true)
+const focusModeEnabled = ref(false)
 const textareaRef = ref<HTMLTextAreaElement>()
 const TEXTAREA_MAX_HEIGHT_RATIO = 0.55
 const CONTROLS_IDLE_MS = 10000
@@ -115,18 +121,33 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
 
 const charLimit = ref(500)
 const charsLeft = computed(() => charLimit.value - text.value.length)
-const showControls = ref(false)
+const showControls = ref(true)
 const controlsHovered = ref(false)
 const isTyping = ref(false)
 const isIdleReady = ref(false)
 let idleTimer: ReturnType<typeof setTimeout> | null = null
 let typingTimer: ReturnType<typeof setTimeout> | null = null
 
+function clearControlsTimers() {
+  if (idleTimer) {
+    clearTimeout(idleTimer)
+    idleTimer = null
+  }
+  if (typingTimer) {
+    clearTimeout(typingTimer)
+    typingTimer = null
+  }
+}
+
 function hasComposeContent() {
   return Boolean(textareaRef.value?.value || text.value)
 }
 
 function updateControlsVisibility() {
+  if (!focusModeEnabled.value) {
+    showControls.value = true
+    return
+  }
   if (isTyping.value) {
     showControls.value = false
     return
@@ -143,10 +164,14 @@ function updateControlsVisibility() {
 }
 
 function scheduleControls() {
-  if (idleTimer)
-    clearTimeout(idleTimer)
-  if (typingTimer)
-    clearTimeout(typingTimer)
+  clearControlsTimers()
+
+  if (!focusModeEnabled.value) {
+    isTyping.value = false
+    isIdleReady.value = true
+    showControls.value = true
+    return
+  }
 
   isTyping.value = true
   isIdleReady.value = false
@@ -177,6 +202,12 @@ watch(showControls, (visible) => {
   if (!visible)
     showOptions.value = false
 })
+
+watch(focusModeEnabled, () => {
+  controlsHovered.value = false
+  scheduleControls()
+})
+
 const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
 )
@@ -210,6 +241,9 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   }
   if (changes.draftsEnabled !== undefined) {
     draftsEnabled.value = changes.draftsEnabled.newValue as boolean ?? true
+  }
+  if (changes.focusModeEnabled !== undefined) {
+    focusModeEnabled.value = changes.focusModeEnabled.newValue as boolean ?? false
   }
 }
 
@@ -260,17 +294,16 @@ onMounted(async () => {
 
   // Check drafts feature toggle
   draftsEnabled.value = await getDraftsEnabled()
+  focusModeEnabled.value = await getFocusModeEnabled()
   canSave.value = await canSaveDraft()
+  scheduleControls()
 
   browser.storage.onChanged.addListener(handleStorageChange)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', autoResize)
-  if (idleTimer)
-    clearTimeout(idleTimer)
-  if (typingTimer)
-    clearTimeout(typingTimer)
+  clearControlsTimers()
   clearClearConfirm()
   browser.storage.onChanged.removeListener(handleStorageChange)
 })
@@ -336,62 +369,62 @@ async function handleSaveDraft() {
         @input="autoResize(); scheduleControls()"
       />
 
-      <div class="controls-zone" :class="{ expanded: showControls }" @mouseenter="handleControlsMouseEnter" @mouseleave="handleControlsMouseLeave">
+      <div class="controls-zone" @mouseenter="handleControlsMouseEnter" @mouseleave="handleControlsMouseLeave">
         <Transition name="fade">
           <div v-if="showControls" class="ui-reveal">
-          <!-- Info row: hint left, char count right -->
-          <div class="info-row">
-            <button class="options-toggle" :aria-expanded="showOptions" @click="showOptions = !showOptions">
-              {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
-            </button>
-            <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }" :aria-label="`${charsLeft} characters remaining`">{{ charsLeft }}</span>
-          </div>
-
-          <!-- Options grid -->
-          <div v-show="showOptions" class="options-grid">
-            <label class="option-label">Visibility</label>
-            <select v-model="visibility" class="select">
-              <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
-                {{ vis.label }}
-              </option>
-            </select>
-
-            <label class="option-label">Who can quote</label>
-            <select v-model="quotePolicy" class="select" :disabled="visibility === 'private'">
-              <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
-                {{ q.label }}
-              </option>
-            </select>
-
-            <label class="option-label">Language</label>
-            <select v-model="langCode" class="select">
-              <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
-                {{ lang.label }}
-              </option>
-            </select>
-          </div>
-
-          <!-- Post row -->
-          <div class="post-row">
-            <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
-            <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
-            <div class="post-actions">
-              <button v-if="text" class="btn-clear" @click="handleClear">
-                {{ confirmingClear ? 'Sure?' : 'Clear' }}
+            <!-- Info row: hint left, char count right -->
+            <div class="info-row">
+              <button class="options-toggle" :aria-expanded="showOptions" @click="showOptions = !showOptions">
+                {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
               </button>
-              <button
-                v-if="draftsEnabled"
-                class="btn-save"
-                :disabled="!canSave || !text.trim()"
-                @click="handleSaveDraft"
-              >
-                Save
-              </button>
-              <button class="btn-post" :disabled="!canPost" @click="submit">
-                {{ submitting ? 'Posting…' : 'Post' }}
-              </button>
+              <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }" :aria-label="`${charsLeft} characters remaining`">{{ charsLeft }}</span>
             </div>
-          </div>
+
+            <!-- Options grid -->
+            <div v-show="showOptions" class="options-grid">
+              <label class="option-label">Visibility</label>
+              <select v-model="visibility" class="select">
+                <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
+                  {{ vis.label }}
+                </option>
+              </select>
+
+              <label class="option-label">Who can quote</label>
+              <select v-model="quotePolicy" class="select" :disabled="visibility === 'private'">
+                <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
+                  {{ q.label }}
+                </option>
+              </select>
+
+              <label class="option-label">Language</label>
+              <select v-model="langCode" class="select">
+                <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
+                  {{ lang.label }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Post row -->
+            <div class="post-row">
+              <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
+              <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
+              <div class="post-actions">
+                <button v-if="text" class="btn-clear" @click="handleClear">
+                  {{ confirmingClear ? 'Sure?' : 'Clear' }}
+                </button>
+                <button
+                  v-if="draftsEnabled"
+                  class="btn-save"
+                  :disabled="!canSave || !text.trim()"
+                  @click="handleSaveDraft"
+                >
+                  Save
+                </button>
+                <button class="btn-post" :disabled="!canPost" @click="submit">
+                  {{ submitting ? 'Posting…' : 'Post' }}
+                </button>
+              </div>
+            </div>
           </div>
         </Transition>
       </div>
@@ -484,10 +517,7 @@ async function handleSaveDraft() {
   opacity: 0;
 }
 .controls-zone {
-  min-height: 28px;
-}
-.controls-zone.expanded {
-  min-height: 0;
+  min-height: 56px;
 }
 .ui-reveal {
   display: flex;

@@ -3,7 +3,12 @@ import type { Theme } from '@/services/themeService'
 import type { Account } from '@/types/auth'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
-import { getDraftsEnabled, setDraftsEnabled } from '@/services/draftService'
+import {
+  getDraftsEnabled,
+  getFocusModeEnabled,
+  setDraftsEnabled,
+  setFocusModeEnabled,
+} from '@/services/draftService'
 import { getTheme, setTheme } from '@/services/themeService'
 
 const emit = defineEmits<{ navigate: [view: string] }>()
@@ -13,17 +18,20 @@ const account = ref<Account | null>(null)
 const instanceUrl = ref('')
 const theme = ref<Theme>('dark')
 const draftsEnabled = ref(true)
+const focusModeEnabled = ref(false)
 
 onMounted(async () => {
-  const [stored, storedTheme, storedDrafts] = await Promise.all([
+  const [stored, storedTheme, storedDrafts, storedFocusMode] = await Promise.all([
     getStoredAuth(),
     getTheme(),
     getDraftsEnabled(),
+    getFocusModeEnabled(),
   ])
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
   theme.value = storedTheme
   draftsEnabled.value = storedDrafts
+  focusModeEnabled.value = storedFocusMode
   ready.value = true
 })
 
@@ -35,6 +43,11 @@ function toggleTheme(value: Theme) {
 function toggleDrafts(value: boolean) {
   draftsEnabled.value = value
   setDraftsEnabled(value)
+}
+
+function toggleFocusMode(value: boolean) {
+  focusModeEnabled.value = value
+  setFocusModeEnabled(value)
 }
 
 async function logout() {
@@ -129,6 +142,27 @@ async function logout() {
           :class="{ active: !draftsEnabled }"
           :aria-pressed="!draftsEnabled"
           @click="toggleDrafts(false)"
+        >
+          Off
+        </button>
+      </div>
+    </div>
+    <div class="feature-row">
+      <span class="feature-label">Focus mode</span>
+      <div class="theme-toggle" role="group" aria-label="Focus mode">
+        <button
+          class="theme-btn"
+          :class="{ active: focusModeEnabled }"
+          :aria-pressed="focusModeEnabled"
+          @click="toggleFocusMode(true)"
+        >
+          On
+        </button>
+        <button
+          class="theme-btn"
+          :class="{ active: !focusModeEnabled }"
+          :aria-pressed="!focusModeEnabled"
+          @click="toggleFocusMode(false)"
         >
           Off
         </button>
