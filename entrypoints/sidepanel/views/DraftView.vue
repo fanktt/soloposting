@@ -81,12 +81,12 @@ async function onLoad(draft: Draft) {
 
 <template>
   <div class="draft-view">
-    <button class="back" @click="emit('navigate', 'post')">
+    <button class="back" aria-label="Back to compose" @click="emit('navigate', 'post')">
       ← Back
     </button>
 
-    <div class="draft-list">
-      <div v-for="draft in drafts" :key="draft.id">
+    <div class="draft-list" role="list">
+      <div v-for="draft in drafts" :key="draft.id" role="listitem">
         <div class="draft-card">
           <div class="draft-meta">
             {{ formatTime(draft.savedAt) }}

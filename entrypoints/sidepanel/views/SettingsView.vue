@@ -8,17 +8,23 @@ import { getTheme, setTheme } from '@/services/themeService'
 
 const emit = defineEmits<{ navigate: [view: string] }>()
 
+const ready = ref(false)
 const account = ref<Account | null>(null)
 const instanceUrl = ref('')
 const theme = ref<Theme>('dark')
 const draftsEnabled = ref(true)
 
 onMounted(async () => {
-  const stored = await getStoredAuth()
+  const [stored, storedTheme, storedDrafts] = await Promise.all([
+    getStoredAuth(),
+    getTheme(),
+    getDraftsEnabled(),
+  ])
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
-  theme.value = await getTheme()
-  draftsEnabled.value = await getDraftsEnabled()
+  theme.value = storedTheme
+  draftsEnabled.value = storedDrafts
+  ready.value = true
 })
 
 function toggleTheme(value: Theme) {
@@ -38,7 +44,7 @@ async function logout() {
 </script>
 
 <template>
-  <div class="settings">
+  <div v-if="ready" class="settings">
     <h2>Account</h2>
 
     <div v-if="account" class="account-section">
@@ -49,7 +55,7 @@ async function logout() {
             v-if="account.avatarUrl"
             :src="account.avatarUrl"
             class="avatar"
-            alt="avatar"
+            :alt="`${account.displayName}'s avatar`"
           >
           <div v-else class="avatar-placeholder">
             🐘
@@ -69,7 +75,6 @@ async function logout() {
             >View profile ↗</a>
           </div>
         </div>
-        <div class="divider" />
         <button class="logout-row" @click="logout">
           <span>✕</span>
           Log out
@@ -200,10 +205,6 @@ h2 {
   color: var(--color-accent);
   text-decoration: none;
 }
-.divider {
-  height: 1px;
-  background: var(--color-border);
-}
 .logout-row {
   display: flex;
   align-items: center;
@@ -212,6 +213,7 @@ h2 {
   padding: 10px 14px;
   background: none;
   border: none;
+  border-top: 1px solid var(--color-border);
   color: var(--color-danger);
   font-size: 13px;
   cursor: pointer;
@@ -273,7 +275,7 @@ h2 {
     color 0.2s;
 }
 .theme-btn.active {
-  background: var(--color-surface);
+  background: var(--color-border);
   color: var(--color-text);
   font-weight: 600;
 }

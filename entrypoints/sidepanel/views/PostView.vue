@@ -451,7 +451,6 @@ async function handleSaveDraft() {
   padding: 6px 10px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius);
   color: var(--color-text-muted);
   font-size: 13px;
   cursor: pointer;
