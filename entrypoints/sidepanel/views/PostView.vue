@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getStoredAuth } from '@/services/authService'
 import {
@@ -15,7 +16,7 @@ import {
   VISIBILITY_OPTIONS,
 } from '@/services/postingService'
 
-const emit = defineEmits<{ navigate: [view: string] }>()
+const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
 const showOptions = ref(false)
 const draftSaved = ref(false)
@@ -273,7 +274,7 @@ onMounted(async () => {
   fetchCharLimit(stored.instanceUrl).then((limit) => {
     charLimit.value = limit
     browser.storage.local.set({ charLimit: limit })
-  })
+  }).catch(() => {})
 
   interface StoredOptions { langCode: string, visibility: string, quotePolicy: string, showOptions: boolean }
   const { draft, postOptions, pendingInsert } = await browser.storage.local.get(['draft', 'postOptions', 'pendingInsert']) as {
@@ -372,7 +373,6 @@ async function handleSaveDraft() {
       <textarea
         ref="textareaRef"
         v-model="text"
-        id="compose-status"
         name="status"
         class="textarea"
         aria-label="Compose status"
@@ -478,13 +478,11 @@ async function handleSaveDraft() {
 }
 .textarea {
   width: 100%;
-  box-sizing: border-box;
   resize: none;
   overflow-y: hidden;
   max-height: 55vh;
   background: transparent;
   border: none;
-  outline: none;
   caret-color: var(--color-text);
   color: var(--color-text);
   font-size: 19px;
@@ -565,7 +563,7 @@ async function handleSaveDraft() {
 .select {
   background: var(--color-select-bg);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--color-text);
   font-size: 16px;
   padding: 4px 6px;
@@ -599,7 +597,7 @@ async function handleSaveDraft() {
   color: var(--color-text-muted);
 }
 .char-count.warn {
-  color: #f59e0b;
+  color: var(--color-warning);
 }
 .char-count.over {
   color: var(--color-danger);
@@ -625,23 +623,7 @@ async function handleSaveDraft() {
   opacity: 0.25;
   cursor: not-allowed;
 }
-.btn-post {
-  padding: 4px;
-  background: transparent;
-  border: none;
-  color: var(--color-text-muted);
-  font-size: 17px;
-  font-weight: 400;
-  cursor: pointer;
-  transition: color 0.15s;
-}
-.btn-post:not(:disabled):hover {
-  color: var(--color-text);
-}
-.btn-post:disabled {
-  opacity: 0.25;
-  cursor: not-allowed;
-}
+.btn-post,
 .btn-save {
   padding: 4px;
   background: transparent;
@@ -652,9 +634,11 @@ async function handleSaveDraft() {
   cursor: pointer;
   transition: color 0.15s;
 }
+.btn-post:not(:disabled):hover,
 .btn-save:not(:disabled):hover {
-  color: var(--color-text);
+  color: var(--color-accent);
 }
+.btn-post:disabled,
 .btn-save:disabled {
   opacity: 0.25;
   cursor: not-allowed;

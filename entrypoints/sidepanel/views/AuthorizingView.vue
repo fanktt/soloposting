@@ -1,11 +1,12 @@
 <script lang="ts" setup>
 import type { AuthStartResponse } from '@/types/auth'
+import type { NavigatePayload } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
 
 const props = defineProps<{ instanceUrl: string }>()
 
 const emit = defineEmits<{
-  navigate: [payload: string | { view: string, error: string }]
+  navigate: [payload: NavigatePayload]
 }>()
 
 const INSTANCE_ERROR = 'Couldn\'t reach this instance. Check the URL and try again.'
@@ -138,23 +139,7 @@ h2 {
   margin-bottom: 16px;
 }
 .btn-primary {
-  width: 100%;
   max-width: 240px;
-  padding: 12px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
-  font-size: 18px;
-  font-weight: 400;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
-}
-.btn-primary:hover {
-  border-color: var(--color-border-hover);
-  color: var(--color-text);
 }
 .btn-ghost {
   width: 100%;

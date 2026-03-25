@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import type { ViewName } from '@/types/navigation'
 import saxophoneUrl from '@/assets/saxophone.svg?url'
 
-defineEmits<{ navigate: [view: string] }>()
+defineEmits<{ navigate: [view: ViewName] }>()
 </script>
 
 <template>
@@ -43,22 +44,6 @@ h1 {
   margin-bottom: 24px;
 }
 .btn-primary {
-  width: 100%;
   max-width: 240px;
-  padding: 12px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
-  font-size: 18px;
-  font-weight: 400;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
-}
-.btn-primary:hover {
-  border-color: var(--color-border-hover);
-  color: var(--color-text);
 }
 </style>

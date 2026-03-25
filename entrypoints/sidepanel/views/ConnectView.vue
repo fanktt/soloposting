@@ -1,17 +1,18 @@
 <script lang="ts" setup>
-import { ref } from 'vue'
+import type { NavigatePayload } from '@/types/navigation'
+import { computed, ref } from 'vue'
 
 const props = defineProps<{ instanceError?: string }>()
 
 const emit = defineEmits<{
-  navigate: [payload: string | { view: string, instanceUrl: string }]
+  navigate: [payload: NavigatePayload]
 }>()
 
 const instanceUrl = ref('')
 const localError = ref('')
 
 // Show prop error on mount (set when redirected back from AuthorizingView)
-const displayError = () => props.instanceError || localError.value
+const displayError = computed(() => props.instanceError || localError.value)
 
 function authorize() {
   localError.value = ''
@@ -25,8 +26,8 @@ function authorize() {
 
 <template>
   <div class="connect">
-    <button class="back" @click="$emit('navigate', 'welcome')">
-      ← Back
+    <button class="back" aria-label="Back" @click="$emit('navigate', 'welcome')">
+      <span aria-hidden="true">←</span> Back
     </button>
     <h2>Connect account</h2>
     <p class="sub">
@@ -41,10 +42,10 @@ function authorize() {
         placeholder="mastodon.social"
         @keydown.enter="authorize"
       >
-      <span v-if="displayError()" class="error" role="alert">{{ displayError() }}</span>
+      <span v-if="displayError" class="error" role="alert">{{ displayError }}</span>
     </div>
-    <button class="btn-primary" @click="authorize">
-      Authorize →
+    <button class="btn-primary" aria-label="Authorize" @click="authorize">
+      Authorize <span aria-hidden="true">→</span>
     </button>
   </div>
 </template>
@@ -58,14 +59,7 @@ function authorize() {
   gap: 8px;
 }
 .back {
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  font-size: 16px;
-  cursor: pointer;
-  text-align: left;
   margin-bottom: 16px;
-  padding: 0;
 }
 h2 {
   font-size: 22px;
@@ -97,9 +91,8 @@ input {
   color: var(--color-text);
   font-size: 17px;
   font-family: monospace;
-  outline: none;
 }
-input:focus {
+input:focus-visible {
   border-color: var(--color-accent);
 }
 .error {
@@ -107,22 +100,6 @@ input:focus {
   font-size: 16px;
 }
 .btn-primary {
-  width: 100%;
-  padding: 12px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
-  font-size: 18px;
-  font-weight: 400;
-  cursor: pointer;
   margin-top: auto;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
-}
-.btn-primary:hover {
-  border-color: var(--color-border-hover);
-  color: var(--color-text);
 }
 </style>

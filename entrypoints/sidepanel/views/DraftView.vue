@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import type { Draft } from '@/services/draftService'
-import { onMounted, ref } from 'vue'
+import type { ViewName } from '@/types/navigation'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { deleteDraft, getDrafts, loadDraft, MAX_DRAFTS } from '@/services/draftService'
 
 const emit = defineEmits<{
-  navigate: [view: string]
+  navigate: [view: ViewName]
 }>()
 
 const drafts = ref<Draft[]>([])
@@ -27,6 +28,11 @@ function startConfirmTimer() {
 
 onMounted(async () => {
   drafts.value = await getDrafts()
+})
+
+onUnmounted(() => {
+  if (confirmTimer)
+    clearTimeout(confirmTimer)
 })
 
 function formatTime(timestamp: number): string {
@@ -86,6 +92,9 @@ async function onLoad(draft: Draft) {
     </button>
 
     <div class="draft-list" role="list">
+      <p v-if="drafts.length === 0" class="empty-state">
+        No drafts saved yet.
+      </p>
       <div v-for="draft in drafts" :key="draft.id" role="listitem">
         <div class="draft-card">
           <div class="draft-meta">
@@ -129,14 +138,11 @@ async function onLoad(draft: Draft) {
   gap: 16px;
 }
 
-.back {
-  background: none;
-  border: none;
+.empty-state {
   color: var(--color-text-muted);
   font-size: 16px;
-  cursor: pointer;
-  text-align: left;
-  padding: 0;
+  text-align: center;
+  margin-top: 24px;
 }
 
 .draft-list {
@@ -190,7 +196,7 @@ async function onLoad(draft: Draft) {
 }
 
 .btn-load:hover {
-  color: var(--color-text);
+  color: var(--color-accent);
 }
 
 .btn-delete {

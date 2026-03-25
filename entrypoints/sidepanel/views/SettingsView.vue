@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { Theme } from '@/services/themeService'
 import type { Account } from '@/types/auth'
+import type { ViewName } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/services/draftService'
 import { getTheme, setTheme } from '@/services/themeService'
 
-const emit = defineEmits<{ navigate: [view: string] }>()
+const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
 const ready = ref(false)
 const account = ref<Account | null>(null)
@@ -88,12 +89,13 @@ async function logout() {
             target="_blank"
             rel="noopener noreferrer"
             class="profile-link"
+            aria-label="View profile"
           >
-            <span>↗</span>
+            <span aria-hidden="true">↗</span>
             View profile
           </a>
-          <button class="logout-row" @click="logout">
-            <span>✕</span>
+          <button class="logout-row" aria-label="Log out" @click="logout">
+            <span aria-hidden="true">✕</span>
             Log out
           </button>
         </div>
@@ -279,23 +281,8 @@ h2 {
   gap: 16px;
 }
 .btn-primary {
-  width: 100%;
-  padding: 12px;
   margin-top: 24px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
   font-size: 16px;
-  font-weight: 400;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
-}
-.btn-primary:hover {
-  border-color: var(--color-border-hover);
-  color: var(--color-text);
 }
 .feature-row {
   display: flex;

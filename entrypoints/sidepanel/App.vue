@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { NavigatePayload, ViewName } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
 import AuthorizingView from './views/AuthorizingView.vue'
@@ -7,8 +8,6 @@ import DraftView from './views/DraftView.vue'
 import PostView from './views/PostView.vue'
 import SettingsView from './views/SettingsView.vue'
 import WelcomeView from './views/WelcomeView.vue'
-
-type ViewName = 'welcome' | 'connect' | 'authorizing' | 'settings' | 'post' | 'draft'
 
 const currentView = ref<ViewName>('welcome')
 const instanceUrl = ref('')
@@ -21,17 +20,17 @@ onMounted(async () => {
   ready.value = true
 })
 
-function navigate(payload: string | { view: string, instanceUrl?: string, error?: string }) {
+function navigate(payload: NavigatePayload) {
   if (typeof payload === 'string') {
     if (payload !== 'connect')
       connectError.value = ''
-    currentView.value = payload as ViewName
+    currentView.value = payload
   }
   else {
-    if (payload.instanceUrl)
+    if ('instanceUrl' in payload)
       instanceUrl.value = payload.instanceUrl
-    connectError.value = payload.error ?? ''
-    currentView.value = payload.view as ViewName
+    connectError.value = 'error' in payload ? payload.error : ''
+    currentView.value = payload.view
   }
 }
 </script>
