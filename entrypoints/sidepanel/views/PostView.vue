@@ -9,6 +9,7 @@ import {
   saveDraft,
 } from '@/services/draftService'
 import {
+  defaultLanguage,
   fetchCharLimit,
   postStatus,
   QUOTE_OPTIONS,
@@ -44,7 +45,7 @@ const instanceUrl = ref('')
 
 // Compose state
 const text = ref('')
-const langCode = ref('en')
+const langCode = ref(defaultLanguage())
 const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public')
 const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone')
 const submitting = ref(false)
@@ -483,6 +484,7 @@ async function handleSaveDraft() {
   max-height: 55vh;
   background: transparent;
   border: none;
+  outline: none;
   caret-color: var(--color-text);
   color: var(--color-text);
   font-size: 19px;

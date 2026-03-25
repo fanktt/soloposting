@@ -2,9 +2,16 @@ const THEME_KEY = 'theme'
 
 export type Theme = 'dark' | 'light'
 
+function detectSystemTheme(): Theme {
+  return typeof window !== 'undefined'
+    && window.matchMedia('(prefers-color-scheme: light)').matches
+    ? 'light'
+    : 'dark'
+}
+
 export async function getTheme(): Promise<Theme> {
   const result = await browser.storage.local.get(THEME_KEY) as { theme?: Theme }
-  return result.theme ?? 'dark'
+  return result.theme ?? detectSystemTheme()
 }
 
 export async function setTheme(theme: Theme): Promise<void> {
