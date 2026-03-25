@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { NavigatePayload } from '@/types/navigation'
 import { computed, ref } from 'vue'
+import { isValidInstanceUrl } from '@/services/authService'
 
 const props = defineProps<{ instanceError?: string }>()
 
@@ -16,11 +17,16 @@ const displayError = computed(() => props.instanceError || localError.value)
 
 function authorize() {
   localError.value = ''
-  if (!instanceUrl.value.trim()) {
+  const url = instanceUrl.value.trim()
+  if (!url) {
     localError.value = 'Please enter an instance URL.'
     return
   }
-  emit('navigate', { view: 'authorizing', instanceUrl: instanceUrl.value.trim() })
+  if (!isValidInstanceUrl(url)) {
+    localError.value = 'Please enter a valid domain (e.g. mastodon.social).'
+    return
+  }
+  emit('navigate', { view: 'authorizing', instanceUrl: url })
 }
 </script>
 

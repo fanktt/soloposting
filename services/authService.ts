@@ -1,10 +1,13 @@
 import type { Account, AuthStartResponse, StoredAuth } from '../types/auth'
+import type { EncryptedField } from './cryptoService'
+import { decrypt, encrypt } from './cryptoService'
 
 const STORAGE_KEY = 'auth'
 let authCancelled = false
 
 const RE_PROTO = /^https?:\/\//i
 const RE_TRAILING_SLASH = /\/+$/
+const RE_VALID_HOSTNAME = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i
 
 export function normalizeInstanceUrl(url: string): string {
   return url
@@ -12,13 +15,45 @@ export function normalizeInstanceUrl(url: string): string {
     .replace(RE_TRAILING_SLASH, '')
 }
 
+export function isValidInstanceUrl(url: string): boolean {
+  const normalized = normalizeInstanceUrl(url)
+  return RE_VALID_HOSTNAME.test(normalized)
+}
+
+// Internal encrypted storage shape (transparent to consumers)
+interface StoredAuthEncrypted {
+  instanceUrl: string
+  clientId: string
+  encryptedSecret: EncryptedField
+  encryptedToken: EncryptedField
+  account: Account
+}
+
 export async function getStoredAuth(): Promise<StoredAuth | null> {
   const result = await browser.storage.local.get(STORAGE_KEY)
-  return (result[STORAGE_KEY] as StoredAuth) ?? null
+  const raw = result[STORAGE_KEY] as StoredAuthEncrypted | undefined
+  if (!raw)
+    return null
+
+  const stored = raw
+  return {
+    instanceUrl: stored.instanceUrl,
+    clientId: stored.clientId,
+    clientSecret: await decrypt(stored.encryptedSecret),
+    accessToken: await decrypt(stored.encryptedToken),
+    account: stored.account,
+  }
 }
 
 async function storeAuth(data: StoredAuth): Promise<void> {
-  await browser.storage.local.set({ [STORAGE_KEY]: data })
+  const encrypted: StoredAuthEncrypted = {
+    instanceUrl: data.instanceUrl,
+    clientId: data.clientId,
+    encryptedSecret: await encrypt(data.clientSecret),
+    encryptedToken: await encrypt(data.accessToken),
+    account: data.account,
+  }
+  await browser.storage.local.set({ [STORAGE_KEY]: encrypted })
 }
 
 export async function logout(): Promise<void> {
@@ -31,7 +66,6 @@ export async function logout(): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         client_id: stored.clientId,
-        client_secret: stored.clientSecret,
         token: stored.accessToken,
       }),
     }).catch(() => {})
@@ -147,7 +181,7 @@ export async function startAuth(rawInstanceUrl: string): Promise<AuthStartRespon
   if (authCancelled)
     return { cancelled: true }
 
-  // 6. Persist credentials
+  // 6. Persist credentials (encrypted)
   await storeAuth({ instanceUrl, clientId, clientSecret, accessToken, account })
   return { success: true, account }
 }
