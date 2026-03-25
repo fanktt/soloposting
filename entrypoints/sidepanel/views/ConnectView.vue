@@ -32,16 +32,17 @@ function authorize() {
     <p class="sub">
       Enter your Mastodon server address to begin.
     </p>
-    <label class="field">
-      <span class="label">Instance URL</span>
+    <div class="field">
+      <label class="label" for="instance-url">Instance URL</label>
       <input
+        id="instance-url"
         v-model="instanceUrl"
         type="text"
         placeholder="mastodon.social"
         @keydown.enter="authorize"
       >
-      <span v-if="displayError()" class="error">{{ displayError() }}</span>
-    </label>
+      <span v-if="displayError()" class="error" role="alert">{{ displayError() }}</span>
+    </div>
     <button class="btn-primary" @click="authorize">
       Authorize →
     </button>

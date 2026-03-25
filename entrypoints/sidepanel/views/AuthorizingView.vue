@@ -68,7 +68,7 @@ onMounted(startAuth)
   <div class="authorizing">
     <!-- Spinner state -->
     <template v-if="!isError">
-      <div class="spinner" />
+      <div class="spinner" role="status" aria-label="Loading" />
       <h2>Connecting…</h2>
       <p class="sub">
         A window opened for you to authorize Soloposting on

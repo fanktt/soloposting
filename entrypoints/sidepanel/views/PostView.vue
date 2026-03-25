@@ -238,10 +238,10 @@ async function handleSaveDraft() {
         <div v-if="showControls" class="ui-reveal">
           <!-- Info row: hint left, char count right -->
           <div class="info-row">
-            <button class="options-toggle" @click="showOptions = !showOptions">
+            <button class="options-toggle" :aria-expanded="showOptions" @click="showOptions = !showOptions">
               {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
             </button>
-            <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }">{{ charsLeft }}</span>
+            <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }" :aria-label="`${charsLeft} characters remaining`">{{ charsLeft }}</span>
           </div>
 
           <!-- Options grid -->
@@ -270,8 +270,8 @@ async function handleSaveDraft() {
 
           <!-- Post row -->
           <div class="post-row">
-            <span v-if="postSuccess" class="post-success">Posted ✓</span>
-            <span v-else-if="draftSaved" class="post-success">Draft saved ✓</span>
+            <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
+            <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
             <button v-if="text" class="btn-clear" @click="text = ''">
               Clear
             </button>
@@ -290,7 +290,7 @@ async function handleSaveDraft() {
         </div>
       </Transition>
 
-      <p v-if="postError" class="post-error">
+      <p v-if="postError" class="post-error" role="alert">
         {{ postError }}
       </p>
     </div>

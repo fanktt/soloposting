@@ -99,6 +99,7 @@ async function onLoad(draft: Draft) {
           <button
             class="btn-delete"
             :class="{ confirming: confirmingDelete === draft.id }"
+            aria-live="polite"
             @click="onDelete(draft.id)"
           >
             {{ confirmingDelete === draft.id ? 'Sure?' : 'Delete' }}
@@ -106,6 +107,7 @@ async function onLoad(draft: Draft) {
           <button
             class="btn-load"
             :class="{ confirming: confirmingLoad === draft.id }"
+            aria-live="polite"
             @click="onLoad(draft)"
           >
             {{ confirmingLoad === draft.id ? 'Replace?' : 'Load' }}
