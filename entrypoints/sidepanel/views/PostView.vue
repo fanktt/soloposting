@@ -228,6 +228,7 @@ async function handleSaveDraft() {
         ref="textareaRef"
         v-model="text"
         class="textarea"
+        aria-label="Compose status"
         placeholder="What's on your mind?"
         rows="1"
         @input="autoResize(); scheduleControls()"

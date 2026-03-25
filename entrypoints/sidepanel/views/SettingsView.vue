@@ -84,10 +84,11 @@ async function logout() {
     <h2>Settings</h2>
     <div class="feature-row">
       <span class="feature-label">Appearance</span>
-      <div class="theme-toggle">
+      <div class="theme-toggle" role="group" aria-label="Appearance">
         <button
           class="theme-btn"
           :class="{ active: theme === 'light' }"
+          :aria-pressed="theme === 'light'"
           @click="toggleTheme('light')"
         >
           Light
@@ -95,6 +96,7 @@ async function logout() {
         <button
           class="theme-btn"
           :class="{ active: theme === 'dark' }"
+          :aria-pressed="theme === 'dark'"
           @click="toggleTheme('dark')"
         >
           Dark
@@ -103,10 +105,11 @@ async function logout() {
     </div>
     <div class="feature-row">
       <span class="feature-label">Drafts</span>
-      <div class="theme-toggle">
+      <div class="theme-toggle" role="group" aria-label="Drafts">
         <button
           class="theme-btn"
           :class="{ active: draftsEnabled }"
+          :aria-pressed="draftsEnabled"
           @click="toggleDrafts(true)"
         >
           On
@@ -114,6 +117,7 @@ async function logout() {
         <button
           class="theme-btn"
           :class="{ active: !draftsEnabled }"
+          :aria-pressed="!draftsEnabled"
           @click="toggleDrafts(false)"
         >
           Off
