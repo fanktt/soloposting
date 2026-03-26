@@ -1,11 +1,14 @@
 <script lang="ts" setup>
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useFocusMode } from '@/composables/useFocusMode'
+import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
 import {
   canSaveDraft,
   getDraftsEnabled,
   getFocusModeEnabled,
+  MAX_DRAFTS,
   saveDraft,
 } from '@/services/draftService'
 import {
@@ -19,15 +22,49 @@ import {
 
 const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
+// --- Refs ---
+
+const textareaRef = ref<HTMLTextAreaElement>()
 const showOptions = ref(false)
 const draftSaved = ref(false)
 const canSave = ref(true)
 const draftsEnabled = ref(true)
 const focusModeEnabled = ref(false)
-const textareaRef = ref<HTMLTextAreaElement>()
+const accessToken = ref('')
+const instanceUrl = ref('')
+const text = ref('')
+const langCode = ref(defaultLanguage())
+const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public')
+const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone')
+const submitting = ref(false)
+const postError = ref('')
+const postSuccess = ref(false)
+const confirmingClear = ref(false)
+const charLimit = ref(500)
+const charsLeft = computed(() => charLimit.value - text.value.length)
+
+// --- Timers ---
+
+const clearConfirmTimer = useTimer()
+const successTimer = useTimer()
+const draftSavedTimer = useTimer()
+
+// --- Focus mode ---
+
+const {
+  showControls,
+  showBottomBar,
+  scheduleControls,
+  handleTextareaFocus,
+  handleTextareaBlur,
+} = useFocusMode({ text, charsLeft, focusModeEnabled, showOptions })
+
+// --- Constants ---
+
 const TEXTAREA_MAX_HEIGHT_RATIO = 0.60
-const CONTROLS_IDLE_MS = 10000
-const TYPING_GRACE_MS = 700
+const CLEAR_CONFIRM_TIMEOUT = 3000
+
+// --- Textarea ---
 
 function autoResize() {
   const el = textareaRef.value
@@ -39,42 +76,21 @@ function autoResize() {
   el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
 }
 
-// Credentials (loaded on mount)
-const accessToken = ref('')
-const instanceUrl = ref('')
-
-// Compose state
-const text = ref('')
-const langCode = ref(defaultLanguage())
-const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public')
-const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone')
-const submitting = ref(false)
-const postError = ref('')
-const postSuccess = ref(false)
-const confirmingClear = ref(false)
-const CLEAR_CONFIRM_TIMEOUT = 3000
-let clearConfirmTimer: ReturnType<typeof setTimeout> | null = null
-let successTimer: ReturnType<typeof setTimeout> | null = null
-
 function focusTextarea() {
   nextTick(() => textareaRef.value?.focus())
 }
 
-function clearClearConfirm() {
-  confirmingClear.value = false
-  if (clearConfirmTimer) {
-    clearTimeout(clearConfirmTimer)
-    clearConfirmTimer = null
-  }
+function toggleOptions() {
+  showOptions.value = !showOptions.value
+  if (!showOptions.value)
+    focusTextarea()
 }
 
-function startClearConfirmTimer() {
-  if (clearConfirmTimer)
-    clearTimeout(clearConfirmTimer)
-  clearConfirmTimer = setTimeout(() => {
-    confirmingClear.value = false
-    clearConfirmTimer = null
-  }, CLEAR_CONFIRM_TIMEOUT)
+// --- Clear confirmation ---
+
+function clearClearConfirm() {
+  confirmingClear.value = false
+  clearConfirmTimer.clear()
 }
 
 function handleClear() {
@@ -89,8 +105,24 @@ function handleClear() {
     return
   }
   confirmingClear.value = true
-  startClearConfirmTimer()
+  clearConfirmTimer.set(() => {
+    confirmingClear.value = false
+  }, CLEAR_CONFIRM_TIMEOUT)
 }
+
+// --- Computed ---
+
+const canPost = computed(
+  () => text.value.trim().length > 0 && !submitting.value && !postSuccess.value && charsLeft.value >= 0,
+)
+
+const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!)
+const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!)
+const optionsHint = computed(() =>
+  `${currentVisibility.value.label} · ${currentQuote.value.label} · ${langCode.value}`,
+)
+
+// --- Watchers ---
 
 // Force nobody when visibility is followers-only
 watch(visibility, (val) => {
@@ -122,115 +154,7 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
   })
 })
 
-const charLimit = ref(500)
-const charsLeft = computed(() => charLimit.value - text.value.length)
-const showControls = ref(true)
-const isTextareaFocused = ref(false)
-const isTyping = ref(false)
-const isIdleReady = ref(false)
-let idleTimer: ReturnType<typeof setTimeout> | null = null
-let typingTimer: ReturnType<typeof setTimeout> | null = null
-
-function clearControlsTimers() {
-  if (idleTimer) {
-    clearTimeout(idleTimer)
-    idleTimer = null
-  }
-  if (typingTimer) {
-    clearTimeout(typingTimer)
-    typingTimer = null
-  }
-}
-
-function hasComposeContent() {
-  return Boolean(textareaRef.value?.value || text.value)
-}
-
-function updateControlsVisibility() {
-  if (!focusModeEnabled.value) {
-    showControls.value = true
-    return
-  }
-  if (!isTextareaFocused.value) {
-    showControls.value = true
-    return
-  }
-
-  const hasContent = hasComposeContent()
-  const shouldShowByOverflow = charsLeft.value < 0
-  const shouldShowByIdle = isIdleReady.value
-
-  showControls.value = !isTyping.value
-    && (shouldShowByOverflow || (hasContent && shouldShowByIdle))
-}
-
-function scheduleControls(markTyping = true) {
-  clearControlsTimers()
-
-  if (!focusModeEnabled.value) {
-    isTyping.value = false
-    isIdleReady.value = true
-    showControls.value = true
-    return
-  }
-
-  if (!isTextareaFocused.value) {
-    isTyping.value = false
-    isIdleReady.value = false
-    showControls.value = true
-    return
-  }
-
-  isTyping.value = markTyping
-  isIdleReady.value = false
-  showControls.value = false
-
-  if (markTyping) {
-    typingTimer = setTimeout(() => {
-      isTyping.value = false
-      updateControlsVisibility()
-    }, TYPING_GRACE_MS)
-  }
-
-  idleTimer = setTimeout(() => {
-    isIdleReady.value = true
-    updateControlsVisibility()
-  }, CONTROLS_IDLE_MS)
-}
-
-function handleTextareaFocus() {
-  isTextareaFocused.value = true
-  scheduleControls(false)
-}
-
-function handleTextareaBlur() {
-  isTextareaFocused.value = false
-  clearControlsTimers()
-  isTyping.value = false
-  isIdleReady.value = false
-  showControls.value = true
-}
-
-watch(showControls, (visible) => {
-  if (!visible)
-    showOptions.value = false
-})
-
-watch(focusModeEnabled, () => {
-  scheduleControls(false)
-})
-
-const showBottomBar = computed(() => !focusModeEnabled.value || showControls.value)
-const canPost = computed(
-  () => text.value.trim().length > 0 && !submitting.value && !postSuccess.value && charsLeft.value >= 0,
-)
-
-// Labels for hint display
-const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!)
-const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!)
-const optionsHint = computed(() =>
-  `${currentVisibility.value.label} · ${currentQuote.value.label} · ${langCode.value}`,
-)
+// --- Storage change handler ---
 
 function insertPageLink(title: string, url: string) {
   const snippet = title ? `${title}\n${url}` : url
@@ -249,7 +173,7 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   }
   if (changes.drafts) {
     canSave.value = changes.drafts.newValue
-      ? (changes.drafts.newValue as unknown[]).length < 5
+      ? (changes.drafts.newValue as unknown[]).length < MAX_DRAFTS
       : true
   }
   if (changes.draftsEnabled !== undefined) {
@@ -260,18 +184,24 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   }
 }
 
-onMounted(async () => {
-  window.addEventListener('resize', autoResize)
+// --- Initialization ---
 
+interface StoredOptions {
+  langCode: string
+  visibility: string
+  quotePolicy: string
+  showOptions: boolean
+}
+
+async function loadAuth() {
   const stored = await getStoredAuth()
   if (!stored) {
     emit('navigate', 'welcome')
-    return
+    return false
   }
   accessToken.value = stored.accessToken
   instanceUrl.value = stored.instanceUrl
 
-  // Char limit: use cached value immediately, refresh in background
   const { charLimit: cachedLimit } = await browser.storage.local.get('charLimit') as { charLimit?: number }
   if (cachedLimit)
     charLimit.value = cachedLimit
@@ -280,7 +210,10 @@ onMounted(async () => {
     browser.storage.local.set({ charLimit: limit })
   }).catch(() => {})
 
-  interface StoredOptions { langCode: string, visibility: string, quotePolicy: string, showOptions: boolean }
+  return true
+}
+
+async function loadDraftAndOptions() {
   const { draft, postOptions, pendingInsert } = await browser.storage.local.get(['draft', 'postOptions', 'pendingInsert']) as {
     draft?: string
     postOptions?: StoredOptions
@@ -300,17 +233,27 @@ onMounted(async () => {
     browser.storage.local.remove('pendingInsert')
   }
 
-  // Check loadDraftText (from DraftView)
   const { loadDraftText } = await browser.storage.local.get('loadDraftText') as { loadDraftText?: string }
   if (loadDraftText) {
     text.value = loadDraftText
     browser.storage.local.remove('loadDraftText')
   }
+}
 
-  // Check drafts feature toggle
+async function loadFeatureFlags() {
   draftsEnabled.value = await getDraftsEnabled()
   focusModeEnabled.value = await getFocusModeEnabled()
   canSave.value = await canSaveDraft()
+}
+
+onMounted(async () => {
+  window.addEventListener('resize', autoResize)
+
+  if (!await loadAuth())
+    return
+
+  await loadDraftAndOptions()
+  await loadFeatureFlags()
   scheduleControls()
 
   browser.storage.onChanged.addListener(handleStorageChange)
@@ -318,14 +261,10 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', autoResize)
-  clearControlsTimers()
-  clearClearConfirm()
-  if (successTimer) {
-    clearTimeout(successTimer)
-    successTimer = null
-  }
   browser.storage.onChanged.removeListener(handleStorageChange)
 })
+
+// --- Actions ---
 
 async function submit() {
   if (!canPost.value)
@@ -344,8 +283,7 @@ async function submit() {
     })
     submitting.value = false
     postSuccess.value = true
-    successTimer = setTimeout(() => {
-      successTimer = null
+    successTimer.set(() => {
       text.value = ''
       browser.storage.local.remove('draft')
       postSuccess.value = false
@@ -368,7 +306,7 @@ async function handleSaveDraft() {
   text.value = ''
   canSave.value = await canSaveDraft()
   draftSaved.value = true
-  setTimeout(() => {
+  draftSavedTimer.set(() => {
     draftSaved.value = false
   }, 2000)
   focusTextarea()
@@ -398,7 +336,7 @@ async function handleSaveDraft() {
           <div v-if="showControls" class="ui-reveal">
             <!-- Info row: hint left, char count right -->
             <div class="info-row">
-              <button class="options-toggle" :aria-expanded="showOptions" :disabled="postSuccess" @click="showOptions = !showOptions">
+              <button class="options-toggle" :aria-expanded="showOptions" :disabled="postSuccess" @click="toggleOptions">
                 {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
               </button>
               <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }" :aria-label="`${charsLeft} characters remaining`">{{ charsLeft }}</span>
