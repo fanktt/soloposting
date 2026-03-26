@@ -25,7 +25,7 @@ const canSave = ref(true)
 const draftsEnabled = ref(true)
 const focusModeEnabled = ref(false)
 const textareaRef = ref<HTMLTextAreaElement>()
-const TEXTAREA_MAX_HEIGHT_RATIO = 0.55
+const TEXTAREA_MAX_HEIGHT_RATIO = 0.60
 const CONTROLS_IDLE_MS = 10000
 const TYPING_GRACE_MS = 700
 
@@ -482,7 +482,7 @@ async function handleSaveDraft() {
 }
 .compose {
   flex: 1;
-  padding: 20px 20px 10px;
+  padding: 20px 6px 10px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -491,7 +491,8 @@ async function handleSaveDraft() {
   width: 100%;
   resize: none;
   overflow-y: hidden;
-  max-height: 55vh;
+  scrollbar-gutter: stable;
+  max-height: 60vh;
   background: transparent;
   border: none;
   outline: none;
@@ -547,6 +548,7 @@ async function handleSaveDraft() {
   flex-direction: column;
   gap: 10px;
   margin-top: 12px;
+  padding-right: 14px;
 }
 .info-row {
   display: flex;
@@ -606,6 +608,7 @@ async function handleSaveDraft() {
   justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
+  margin-right: -6px;
 }
 .char-count {
   font-size: 15px;
