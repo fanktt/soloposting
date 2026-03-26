@@ -436,6 +436,8 @@ async function handleSaveDraft() {
                 <button class="btn-clear" :disabled="postSuccess || !text.trim()" @click="handleClear">
                   {{ confirmingClear ? 'Sure?' : 'Clear' }}
                 </button>
+                <!-- Save button hidden until Drafts feature is fully tested -->
+                <!--
                 <button
                   v-if="draftsEnabled"
                   class="btn-save"
@@ -444,6 +446,7 @@ async function handleSaveDraft() {
                 >
                   Save
                 </button>
+                -->
                 <button class="btn-post" :disabled="!canPost" @click="submit">
                   {{ submitting ? 'Posting…' : 'Post' }}
                 </button>
@@ -462,9 +465,12 @@ async function handleSaveDraft() {
     <div v-if="showBottomBar" class="bottom-bar">
       <span class="instance-label">Post to {{ instanceUrl }}</span>
       <div class="bottom-actions">
+        <!-- Drafts nav hidden until Drafts feature is fully tested -->
+        <!--
         <button v-if="draftsEnabled" class="settings-btn" @click="emit('navigate', 'draft')">
           Drafts
         </button>
+        -->
         <button class="settings-btn" @click="emit('navigate', 'settings')">
           Settings
         </button>

@@ -129,6 +129,8 @@ async function logout() {
           </button>
         </div>
       </div>
+      <!-- Drafts and Focus Mode toggles hidden until further testing -->
+      <!--
       <div class="feature-row">
         <span class="feature-label">Drafts</span>
         <div class="theme-toggle" role="group" aria-label="Drafts">
@@ -171,6 +173,7 @@ async function logout() {
           </button>
         </div>
       </div>
+      -->
 
       <button class="btn-primary" @click="$emit('navigate', 'post')">
         ♪ Start Solo
