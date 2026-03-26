@@ -76,6 +76,7 @@ function authorize() {
 .icon {
   width: 64px;
   height: 64px;
+  filter: drop-shadow(0 0 12px rgba(232, 163, 23, 0.4));
 }
 h1 {
   font-size: 24px;
