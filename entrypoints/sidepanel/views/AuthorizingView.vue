@@ -42,13 +42,13 @@ async function startAuth() {
 
   // Empty error string = user closed OAuth popup without authorizing
   if (!response.error) {
-    emit('navigate', 'connect')
+    emit('navigate', 'welcome')
     return
   }
 
-  // Instance-unreachable error → route back to ConnectView to show inline
+  // Instance-unreachable error → route back to show inline
   if (response.error === INSTANCE_ERROR) {
-    emit('navigate', { view: 'connect', error: response.error })
+    emit('navigate', { view: 'welcome', error: response.error })
     return
   }
 
@@ -59,7 +59,7 @@ async function startAuth() {
 
 function cancel() {
   browser.runtime.sendMessage({ type: 'auth:cancel' }).catch(() => {})
-  emit('navigate', 'connect')
+  emit('navigate', 'welcome')
 }
 
 onMounted(startAuth)

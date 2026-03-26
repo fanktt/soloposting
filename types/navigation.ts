@@ -1,4 +1,4 @@
-export type ViewName = 'welcome' | 'connect' | 'authorizing' | 'settings' | 'post' | 'draft'
+export type ViewName = 'welcome' | 'authorizing' | 'settings' | 'post' | 'draft'
 
 export type NavigatePayload
   = ViewName

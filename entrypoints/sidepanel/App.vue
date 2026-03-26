@@ -3,7 +3,6 @@ import type { NavigatePayload, ViewName } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
 import AuthorizingView from './views/AuthorizingView.vue'
-import ConnectView from './views/ConnectView.vue'
 import DraftView from './views/DraftView.vue'
 import PostView from './views/PostView.vue'
 import SettingsView from './views/SettingsView.vue'
@@ -22,7 +21,7 @@ onMounted(async () => {
 
 function navigate(payload: NavigatePayload) {
   if (typeof payload === 'string') {
-    if (payload !== 'connect')
+    if (payload !== 'welcome')
       connectError.value = ''
     currentView.value = payload
   }
@@ -42,10 +41,6 @@ function navigate(payload: NavigatePayload) {
   <template v-else>
     <WelcomeView
       v-if="currentView === 'welcome'"
-      @navigate="navigate"
-    />
-    <ConnectView
-      v-else-if="currentView === 'connect'"
       :instance-error="connectError"
       @navigate="navigate"
     />
