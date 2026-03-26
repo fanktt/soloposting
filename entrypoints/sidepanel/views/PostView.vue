@@ -54,6 +54,7 @@ const postSuccess = ref(false)
 const confirmingClear = ref(false)
 const CLEAR_CONFIRM_TIMEOUT = 3000
 let clearConfirmTimer: ReturnType<typeof setTimeout> | null = null
+let successTimer: ReturnType<typeof setTimeout> | null = null
 
 function focusTextarea() {
   nextTick(() => textareaRef.value?.focus())
@@ -221,7 +222,7 @@ watch(focusModeEnabled, () => {
 
 const showBottomBar = computed(() => !focusModeEnabled.value || showControls.value)
 const canPost = computed(
-  () => text.value.trim().length > 0 && !submitting.value && charsLeft.value >= 0,
+  () => text.value.trim().length > 0 && !submitting.value && !postSuccess.value && charsLeft.value >= 0,
 )
 
 // Labels for hint display
@@ -319,6 +320,10 @@ onUnmounted(() => {
   window.removeEventListener('resize', autoResize)
   clearControlsTimers()
   clearClearConfirm()
+  if (successTimer) {
+    clearTimeout(successTimer)
+    successTimer = null
+  }
   browser.storage.onChanged.removeListener(handleStorageChange)
 })
 
@@ -337,18 +342,19 @@ async function submit() {
       accessToken: accessToken.value,
       instanceUrl: instanceUrl.value,
     })
-    text.value = ''
-    browser.storage.local.remove('draft')
+    submitting.value = false
     postSuccess.value = true
-    setTimeout(() => {
+    successTimer = setTimeout(() => {
+      successTimer = null
+      text.value = ''
+      browser.storage.local.remove('draft')
       postSuccess.value = false
+      focusTextarea()
     }, 2000)
   }
   catch (e) {
     postError.value
       = e instanceof Error ? e.message : 'Something went wrong. Please try again.'
-  }
-  finally {
     submitting.value = false
     focusTextarea()
   }
@@ -378,6 +384,8 @@ async function handleSaveDraft() {
         v-model="text"
         name="status"
         class="textarea"
+        :class="{ disabled: postSuccess }"
+        :disabled="postSuccess"
         aria-label="Compose status"
         rows="1"
         @focus="handleTextareaFocus"
@@ -390,7 +398,7 @@ async function handleSaveDraft() {
           <div v-if="showControls" class="ui-reveal">
             <!-- Info row: hint left, char count right -->
             <div class="info-row">
-              <button class="options-toggle" :aria-expanded="showOptions" @click="showOptions = !showOptions">
+              <button class="options-toggle" :aria-expanded="showOptions" :disabled="postSuccess" @click="showOptions = !showOptions">
                 {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
               </button>
               <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }" :aria-label="`${charsLeft} characters remaining`">{{ charsLeft }}</span>
@@ -399,21 +407,21 @@ async function handleSaveDraft() {
             <!-- Options grid -->
             <div v-show="showOptions" class="options-grid">
               <label class="option-label">Visibility</label>
-              <select v-model="visibility" class="select">
+              <select v-model="visibility" class="select" :disabled="postSuccess">
                 <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
                   {{ vis.label }}
                 </option>
               </select>
 
               <label class="option-label">Who can quote</label>
-              <select v-model="quotePolicy" class="select" :disabled="visibility === 'private'">
+              <select v-model="quotePolicy" class="select" :disabled="postSuccess || visibility === 'private'">
                 <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
                   {{ q.label }}
                 </option>
               </select>
 
               <label class="option-label">Language</label>
-              <select v-model="langCode" class="select">
+              <select v-model="langCode" class="select" :disabled="postSuccess">
                 <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
                   {{ lang.label }}
                 </option>
@@ -425,13 +433,13 @@ async function handleSaveDraft() {
               <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
               <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
               <div class="post-actions">
-                <button class="btn-clear" :disabled="!text.trim()" @click="handleClear">
+                <button class="btn-clear" :disabled="postSuccess || !text.trim()" @click="handleClear">
                   {{ confirmingClear ? 'Sure?' : 'Clear' }}
                 </button>
                 <button
                   v-if="draftsEnabled"
                   class="btn-save"
-                  :disabled="!canSave || !text.trim()"
+                  :disabled="postSuccess || !canSave || !text.trim()"
                   @click="handleSaveDraft"
                 >
                   Save
@@ -493,6 +501,9 @@ async function handleSaveDraft() {
   font-family: inherit;
   padding: 0;
   line-height: 1.6;
+}
+.textarea.disabled {
+  opacity: 0.4;
 }
 .bottom-bar {
   position: fixed;

@@ -13,7 +13,7 @@
   --color-text-subtle: rgba(255, 255, 255, 0.15);
   --color-border-hover: rgba(255, 255, 255, 0.3);
   --color-select-bg: rgba(255, 255, 255, 0.06);
-  --radius: 4px;
+  --radius: 6px;
 }
 
 :root.light {
