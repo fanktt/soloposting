@@ -87,9 +87,7 @@ async function onLoad(draft: Draft) {
 
 <template>
   <div class="draft-view">
-    <button class="back" aria-label="Back to compose" @click="emit('navigate', 'post')">
-      ← Back
-    </button>
+    <span class="draft-title">Drafts ({{ drafts.length }}/{{ MAX_DRAFTS }})</span>
 
     <div class="draft-list" role="list">
       <p v-if="drafts.length === 0" class="empty-state">
@@ -125,7 +123,16 @@ async function onLoad(draft: Draft) {
       </div>
     </div>
 
-    <span class="draft-count">Drafts {{ drafts.length }}/{{ MAX_DRAFTS }}</span>
+    <div class="bottom-bar">
+      <div class="bottom-actions">
+        <button class="settings-btn" @click="emit('navigate', 'post')">
+          Solo
+        </button>
+        <button class="settings-btn" @click="emit('navigate', 'settings')">
+          Settings
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -135,7 +142,13 @@ async function onLoad(draft: Draft) {
   flex-direction: column;
   min-height: 100vh;
   padding: 24px;
+  padding-bottom: 48px;
   gap: 16px;
+}
+
+.draft-title {
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .empty-state {
@@ -151,11 +164,34 @@ async function onLoad(draft: Draft) {
   gap: 12px;
 }
 
-.draft-count {
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.bottom-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.settings-btn {
+  background: none;
+  border: none;
+  color: var(--color-text-subtle);
   font-size: 15px;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.15s;
+}
+
+.settings-btn:hover {
   color: var(--color-text-muted);
-  margin-top: auto;
-  text-align: center;
 }
 
 .draft-card {
@@ -180,7 +216,8 @@ async function onLoad(draft: Draft) {
 
 .draft-actions {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
+  gap: 8px;
   margin-top: 6px;
 }
 
