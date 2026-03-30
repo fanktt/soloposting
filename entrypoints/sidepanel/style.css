@@ -68,6 +68,7 @@ body {
   font-size: 18px;
   font-weight: 400;
   cursor: pointer;
+  text-align: center;
   transition:
     border-color 0.2s,
     color 0.2s;

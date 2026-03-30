@@ -315,6 +315,7 @@ h2 {
   color: var(--color-text-muted);
   font-size: 15px;
   cursor: pointer;
+  text-align: center;
   transition:
     background 0.2s,
     color 0.2s;
