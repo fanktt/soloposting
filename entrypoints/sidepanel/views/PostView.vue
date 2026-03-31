@@ -456,7 +456,7 @@ async function _handleSaveDraft() {
 }
 .controls-zone {
   min-height: 56px;
-  margin-right: var(--space-3);
+  margin-right: var(--space-2);
 }
 .ui-reveal {
   display: flex;

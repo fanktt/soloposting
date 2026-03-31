@@ -99,7 +99,7 @@
 ### 4.4 Font Rendering
 - [x] Add `-webkit-font-smoothing: antialiased`
 - [x] Add `-moz-osx-font-smoothing: grayscale`
-- [ ] Verify no visual misalignment
+- [x] Verify no visual misalignment — Firefox overlay fix committed (e7d6b78)
 - [ ] Test on Chrome (macOS, Windows, Linux if possible)
 - [ ] Test on Firefox (macOS, Windows, Linux if possible)
 
@@ -168,37 +168,37 @@
 ## Phase 7: Edge Cases
 
 ### 7.1 Special Characters
-- [ ] Test URLs with query parameters (`?`, `&`, `=`)
-- [ ] Test URLs with fragments (`#section`)
-- [ ] Test URLs with ports (`:8080`)
-- [ ] Test hashtags with underscores (`#tag_name`)
-- [ ] Test hashtags with numbers (`#vue3`)
+- [x] Test URLs with query parameters (`?`, `&`, `=`)
+- [x] Test URLs with fragments (`#section`)
+- [x] Test URLs with ports (`:8080`)
+- [x] Test hashtags with underscores (`#tag_name`)
+- [x] Test hashtags with numbers (`#vue3`)
 
 ### 7.2 Punctuation Handling
-- [ ] Test URL followed by period: `https://example.com.`
-- [ ] Test URL in parentheses: `(https://example.com)`
-- [ ] Test URL followed by comma: `https://example.com,`
-- [ ] Verify punctuation excluded from highlight
+- [x] Test URL followed by period: `https://example.com.`
+- [x] Test URL in parentheses: `(https://example.com)`
+- [x] Test URL followed by comma: `https://example.com,`
+- [x] Verify punctuation excluded from highlight
 
 ### 7.3 Edge Positions
-- [ ] Test URL at start of text
-- [ ] Test URL at end of text
-- [ ] Test hashtag at start of text
-- [ ] Test hashtag at end of text
-- [ ] Test multiple URLs in same line
-- [ ] Test multiple hashtags in same line
+- [x] Test URL at start of text
+- [x] Test URL at end of text
+- [x] Test hashtag at start of text
+- [x] Test hashtag at end of text
+- [x] Test multiple URLs in same line
+- [x] Test multiple hashtags in same line
 
 ### 7.4 Mixed Content
-- [ ] Test URL immediately followed by hashtag: `https://example.com#tag`
-- [ ] Test hashtag with URL in it: `#https` (should match just `#https`)
-- [ ] Test emoji mixed with URLs/hashtags
-- [ ] Test CJK characters mixed with URLs/hashtags
+- [x] Test URL immediately followed by hashtag: `https://example.com#tag`
+- [x] Test hashtag with URL in it: `#https` (should match just `#https`)
+- [x] Test emoji mixed with URLs/hashtags
+- [x] Test CJK characters mixed with URLs/hashtags
 
 ### 7.5 HTML Injection Prevention
-- [ ] Test input: `<script>alert(1)</script>`
-- [ ] Verify it's escaped in highlight layer
-- [ ] Test input: `<img src=x onerror=alert(1)>`
-- [ ] Verify no script execution
+- [x] Test input: `<script>alert(1)</script>`
+- [x] Verify it's escaped in highlight layer
+- [x] Test input: `<img src=x onerror=alert(1)>`
+- [x] Verify no script execution
 
 ## Phase 8: Testing & Validation
 

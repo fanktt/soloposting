@@ -160,5 +160,37 @@ describe('highlightText', () => {
       const hashtagMatches = result.match(/<span class="highlight-hashtag">/g)
       expect(hashtagMatches).toBeNull()
     })
+    it('highlights #https as a hashtag (not confused with URL scheme)', () => {
+      const result = highlightText('#https is a hashtag')
+      expect(result).toContain('<span class="highlight-hashtag">#https</span>')
+      expect(result).not.toContain('highlight-url')
+    })
+    it('highlights URL adjacent to emoji', () => {
+      const result = highlightText('🎉 https://example.com 🎉')
+      expect(result).toContain('<span class="highlight-url">https://example.com</span>')
+    })
+    it('does not highlight hashtag directly after emoji (no space)', () => {
+      const result = highlightText('🎉#tag')
+      expect(result).not.toContain('highlight-hashtag')
+    })
+    it('highlights hashtag after emoji with space', () => {
+      const result = highlightText('🎉 #tag')
+      expect(result).toContain('<span class="highlight-hashtag">#tag</span>')
+    })
+    it('highlights CJK characters mixed with URLs', () => {
+      const result = highlightText('訪問 https://example.com 很好')
+      expect(result).toContain('<span class="highlight-url">https://example.com</span>')
+    })
+  })
+
+  describe('url edge cases', () => {
+    it('highlights URL with port number', () => {
+      const result = highlightText('visit https://example.com:8080/path')
+      expect(result).toContain('<span class="highlight-url">https://example.com:8080/path</span>')
+    })
+    it('highlights URL with fragment', () => {
+      const result = highlightText('https://example.com#section is here')
+      expect(result).toContain('<span class="highlight-url">https://example.com#section</span>')
+    })
   })
 })
