@@ -67,11 +67,16 @@ const CLEAR_CONFIRM_TIMEOUT = 3000
 // --- Textarea ---
 
 function autoResize() {
-  const el = textareaRef.value?.textareaRef
-  if (!el)
+  const textarea = textareaRef.value?.textareaRef
+  const highlight = textareaRef.value?.highlightRef
+  if (!textarea || !highlight)
     return
-  el.style.height = 'auto'
-  el.style.height = `${el.scrollHeight}px`
+  // Reset first so the wrapper collapses (removes stale scrollbar when text is cleared).
+  textarea.style.height = 'auto'
+  // Use highlight div's scrollHeight (not textarea's) to avoid Firefox font-metric
+  // differences between textarea and div elements accumulating into visible misalignment.
+  if (highlight.scrollHeight > 0)
+    textarea.style.height = `${highlight.scrollHeight}px`
 }
 
 function focusTextarea() {

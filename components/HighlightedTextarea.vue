@@ -14,6 +14,7 @@ const emit = defineEmits<{
 
 // Refs
 const textareaRef = ref<HTMLTextAreaElement>()
+const highlightRef = ref<HTMLDivElement>()
 
 // Computed highlighted HTML
 const highlightedHtml = computed(() => highlightText(props.modelValue))
@@ -24,9 +25,10 @@ function handleInput(event: Event) {
   emit('update:modelValue', target.value)
 }
 
-// Expose textarea ref for parent component access
+// Expose refs for parent component access
 defineExpose({
   textareaRef,
+  highlightRef,
 })
 </script>
 
@@ -40,6 +42,7 @@ defineExpose({
       @input="handleInput"
     />
     <div
+      ref="highlightRef"
       aria-hidden="true"
       class="ht-highlight"
       v-html="highlightedHtml"
@@ -88,6 +91,7 @@ defineExpose({
   outline: none;
   color: transparent;
   caret-color: var(--color-text);
+  appearance: none;
 }
 
 .ht-textarea::selection {
