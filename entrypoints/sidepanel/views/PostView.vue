@@ -62,20 +62,16 @@ const {
 
 // --- Constants ---
 
-const TEXTAREA_MAX_HEIGHT_RATIO = 0.60
 const CLEAR_CONFIRM_TIMEOUT = 3000
 
 // --- Textarea ---
 
 function autoResize() {
-  // Access inner textarea from HighlightedTextarea component
   const el = textareaRef.value?.textareaRef
   if (!el)
     return
-  const maxHeight = Math.floor(window.innerHeight * TEXTAREA_MAX_HEIGHT_RATIO)
   el.style.height = 'auto'
-  el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`
-  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
+  el.style.height = `${el.scrollHeight}px`
 }
 
 function focusTextarea() {
@@ -426,7 +422,7 @@ async function _handleSaveDraft() {
 }
 .compose {
   flex: 1;
-  padding: 20px 12px 10px 26px;
+  padding: 20px 12px 10px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;

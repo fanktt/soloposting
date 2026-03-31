@@ -11,7 +11,6 @@ const emit = defineEmits<{
 }>()
 
 // Refs
-const highlightRef = ref<HTMLDivElement>()
 const textareaRef = ref<HTMLTextAreaElement>()
 
 // Computed highlighted HTML
@@ -23,16 +22,6 @@ function handleInput(event: Event) {
   emit('update:modelValue', target.value)
 }
 
-// Scroll synchronization
-function syncScroll() {
-  const textarea = textareaRef.value
-  const highlight = highlightRef.value
-  if (textarea && highlight) {
-    highlight.scrollTop = textarea.scrollTop
-    highlight.scrollLeft = textarea.scrollLeft
-  }
-}
-
 // Expose textarea ref for parent component access
 defineExpose({
   textareaRef,
@@ -41,19 +30,14 @@ defineExpose({
 
 <template>
   <div class="ht-wrapper">
-    <!-- Textarea layer -->
     <textarea
       ref="textareaRef"
       :value="modelValue"
       class="ht-textarea"
       v-bind="$attrs"
       @input="handleInput"
-      @scroll="syncScroll"
     />
-
-    <!-- Highlight layer (absolutely positioned behind textarea) -->
     <div
-      ref="highlightRef"
       aria-hidden="true"
       class="ht-highlight"
       v-html="highlightedHtml"
@@ -63,53 +47,48 @@ defineExpose({
 
 <style scoped>
 .ht-wrapper {
-  position: relative;
+  display: grid;
+  max-height: 60vh;
+  overflow-y: auto;
   width: 100%;
+
+  /* Custom scrollbar on wrapper */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
 }
 
-/* Textarea with transparent text - this defines the size */
-.ht-textarea {
-  /* Layout from PostView .textarea */
-  position: relative;
-  z-index: 2;
-  display: block;
-  width: 100%;
-  resize: none;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  max-height: 60vh;
+:root.light .ht-wrapper {
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
 
-  /* Reset styles */
-  background: transparent;
-  border: none;
-  outline: none;
+/* Both layers overlap in the same grid cell */
+.ht-textarea,
+.ht-highlight {
+  grid-area: 1 / 1 / 2 / 2;
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-
-  /* Text rendering */
   font-size: 19px;
   font-family: inherit;
   line-height: 1.6;
   white-space: pre-wrap;
   word-wrap: break-word;
-
-  /* Transparent text, visible caret */
-  color: transparent;
-  caret-color: var(--color-text);
-
-  /* Match highlight layer rendering */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  /* Custom scrollbar */
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
 }
 
-/* Light mode scrollbar */
-:root.light .ht-textarea {
-  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+.ht-textarea {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: transparent;
+  caret-color: var(--color-text);
 }
 
 .ht-textarea::selection {
@@ -120,38 +99,11 @@ defineExpose({
   opacity: 0.4;
 }
 
-/* Highlight layer - absolutely positioned to match textarea exactly */
 .ht-highlight {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
   z-index: 1;
-
-  /* Non-interactive */
   pointer-events: none;
   user-select: none;
-  overflow: auto;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-
-  /* Text rendering - MUST match textarea exactly */
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-size: 19px;
-  font-family: inherit;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-
-  /* Visible text */
   color: var(--color-text);
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Syntax highlighting colors */
