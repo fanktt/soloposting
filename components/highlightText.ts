@@ -2,7 +2,7 @@
 // URL: Must NOT be immediately preceded by alphanumeric (allows punctuation like "url:")
 const URL_REGEX = /(?<![a-z\d])(https?:\/\/[^\s<]+)(?<![.,;:!?)])/gi
 // Hashtag: Must be preceded by whitespace or start-of-string (covers CJK and all scripts)
-const HASHTAG_REGEX = /(?<!\S)(#[\w\u4E00-\u9FA5]+)/g
+const HASHTAG_REGEX = /(?<!\S)(#[\w\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FA5\uAC00-\uD7AF]+)/g
 const RE_AMP = /&/g
 const RE_LT = /</g
 const RE_GT = />/g

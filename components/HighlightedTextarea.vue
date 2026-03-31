@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { highlightText } from './highlightText'
 
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps<{
   modelValue: string
 }>()
@@ -93,7 +95,7 @@ defineExpose({
 }
 
 .ht-textarea::selection {
-  background: rgba(218, 165, 32, 0.35);
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
 .ht-textarea:disabled {

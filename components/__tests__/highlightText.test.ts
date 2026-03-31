@@ -8,7 +8,7 @@ describe('highlightText', () => {
     })
   })
 
-  describe('HTML escaping', () => {
+  describe('html escaping', () => {
     it('escapes ampersands', () => {
       expect(highlightText('a & b')).toBe('a &amp; b')
     })
@@ -39,7 +39,7 @@ describe('highlightText', () => {
     })
   })
 
-  describe('URL highlighting', () => {
+  describe('url highlighting', () => {
     it('highlights a basic https URL', () => {
       const result = highlightText('visit https://example.com today')
       expect(result).toBe('visit <span class="highlight-url">https://example.com</span> today')
@@ -52,10 +52,9 @@ describe('highlightText', () => {
       const result = highlightText('https://example.com/path/to/page')
       expect(result).toContain('<span class="highlight-url">https://example.com/path/to/page</span>')
     })
-    it('highlights URL with query parameters', () => {
+    it('highlights URL with query parameters including ampersand', () => {
       const result = highlightText('https://example.com?foo=bar&baz=1')
-      expect(result).toContain('<span class="highlight-url">')
-      expect(result).toContain('https://example.com?foo=bar')
+      expect(result).toBe('<span class="highlight-url">https://example.com?foo=bar&amp;baz=1</span>')
     })
     it('strips trailing period from URL', () => {
       const result = highlightText('see https://example.com.')

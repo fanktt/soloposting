@@ -376,7 +376,7 @@ async function _handleSaveDraft() {
                   v-if="draftsEnabled"
                   class="btn-save"
                   :disabled="postSuccess || !canSave || !text.trim()"
-                  @click="handleSaveDraft"
+                  @click="_handleSaveDraft"
                 >
                   Save
                 </button>

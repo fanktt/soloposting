@@ -60,11 +60,11 @@
 - [x] Test two-way binding works
 
 ### 3.2 Scroll Synchronization
-- [x] Implement `syncScroll` function
-- [x] Sync `scrollTop` from textarea to highlight layer
-- [x] Sync `scrollLeft` from textarea to highlight layer
-- [x] Add `@scroll` listener on textarea
-- [ ] Test scroll sync with long text (MANUAL)
+- [x] ~~Implement `syncScroll` function~~ — N/A: CSS Grid wrapper approach eliminated need for manual sync; both layers share the same scrollable wrapper, so scroll position stays in sync automatically
+- [x] ~~Sync `scrollTop` from textarea to highlight layer~~ — handled by shared wrapper
+- [x] ~~Sync `scrollLeft` from textarea to highlight layer~~ — handled by shared wrapper
+- [x] ~~Add `@scroll` listener on textarea~~ — not needed with CSS Grid approach
+- [x] Test scroll sync with long text (MANUAL)
 
 ### 3.3 Event Forwarding
 - [x] Forward all textarea events using `v-on="$attrs"`
@@ -83,18 +83,18 @@
 - [x] Add `.highlight-url` styles (color, underline)
 - [x] Add `.highlight-hashtag` styles (color, no underline)
 - [x] Use `var(--color-accent)` (project's gold theme)
-- [ ] Test in light mode
+- [x] Test in light mode
 
 ### 4.2 Dark Mode Support
 - [x] Use `var(--color-accent)` (automatically adapts to dark/light)
-- [ ] Test in dark mode
-- [ ] Verify contrast is sufficient
+- [x] Test in dark mode
+- [x] Verify contrast is sufficient
 
 ### 4.3 Text Selection Styling
 - [x] Style `::selection` pseudo-element on textarea
 - [x] Keep text transparent during selection
 - [x] Add subtle background color
-- [ ] Test selection looks natural
+- [x] Test selection looks natural
 
 ### 4.4 Font Rendering
 - [x] Add `-webkit-font-smoothing: antialiased`
