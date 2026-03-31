@@ -70,7 +70,9 @@ onMounted(startAuth)
     <!-- Spinner state -->
     <template v-if="!isError">
       <div class="spinner" role="status" aria-label="Loading" />
-      <h2>Connecting…</h2>
+      <h2 class="section-heading">
+        Connecting…
+      </h2>
       <p class="sub">
         A window opened for you to authorize Solo Posting on
         <strong>{{ instanceUrl }}</strong>.
@@ -85,7 +87,9 @@ onMounted(startAuth)
       <div class="error-icon">
         ✕
       </div>
-      <h2>Connection failed</h2>
+      <h2 class="section-heading">
+        Connection failed
+      </h2>
       <p class="sub">
         {{ errorMsg }}
       </p>
@@ -106,8 +110,8 @@ onMounted(startAuth)
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  padding: 32px 24px;
-  gap: 12px;
+  padding: var(--space-8) var(--space-6);
+  gap: var(--space-3);
   text-align: center;
 }
 .spinner {
@@ -117,7 +121,7 @@ onMounted(startAuth)
   border-top-color: var(--color-accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 @keyframes spin {
   to {
@@ -127,16 +131,16 @@ onMounted(startAuth)
 .error-icon {
   font-size: 36px;
   color: var(--color-danger);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
-h2 {
-  font-size: 22px;
+.section-heading {
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 .sub {
   color: var(--color-text-muted);
   line-height: 1.5;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 .btn-primary {
   max-width: 240px;
@@ -144,11 +148,11 @@ h2 {
 .btn-ghost {
   width: 100%;
   max-width: 240px;
-  padding: 12px;
+  padding: var(--space-3);
   background: transparent;
   border: none;
   color: var(--color-text-subtle);
-  font-size: 17px;
+  font-size: var(--text-base);
   cursor: pointer;
   transition: color 0.2s;
 }
