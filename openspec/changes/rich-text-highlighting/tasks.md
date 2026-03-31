@@ -21,10 +21,10 @@
 - [x] Match font properties between layers (font-size, line-height, padding)
 
 ### 1.3 Test Basic Structure
-- [ ] Mount component with simple text
-- [ ] Verify textarea is interactive
-- [ ] Verify cursor is visible
-- [ ] Verify text can be typed
+- [x] Mount component with simple text
+- [x] Verify textarea is interactive
+- [x] Verify cursor is visible
+- [x] Verify text can be typed
 
 ## Phase 2: Highlighting Logic
 
@@ -33,7 +33,7 @@
 - [x] Pattern: `/https?:\/\/[^\s<]+(?<![.,;:!?)])/g`
 - [x] Add `HASHTAG_REGEX` at module scope
 - [x] Pattern: `/#[\w\u4e00-\u9fa5]+/g`
-- [ ] Add unit tests for regex patterns
+- [x] Add unit tests for regex patterns
 
 ### 2.2 Implement highlightedHtml Computed
 - [x] Create computed property `highlightedHtml`
@@ -44,38 +44,38 @@
 - [x] Handle empty string case
 
 ### 2.3 Unit Test Highlighting
-- [ ] Test HTML escaping (prevent injection)
-- [ ] Test URL highlighting with basic URLs
-- [ ] Test URL highlighting with query params
-- [ ] Test URL highlighting with trailing punctuation
-- [ ] Test hashtag highlighting (ASCII)
-- [ ] Test hashtag highlighting (CJK characters)
-- [ ] Test combined URLs and hashtags
+- [x] Test HTML escaping (prevent injection)
+- [x] Test URL highlighting with basic URLs
+- [x] Test URL highlighting with query params
+- [x] Test URL highlighting with trailing punctuation
+- [x] Test hashtag highlighting (ASCII)
+- [x] Test hashtag highlighting (CJK characters)
+- [x] Test combined URLs and hashtags
 
 ## Phase 3: Interaction & Synchronization
 
 ### 3.1 Input Handling
 - [x] Implement `handleInput` function
 - [x] Emit `update:modelValue` with textarea value
-- [ ] Test two-way binding works
+- [x] Test two-way binding works
 
 ### 3.2 Scroll Synchronization
 - [x] Implement `syncScroll` function
 - [x] Sync `scrollTop` from textarea to highlight layer
 - [x] Sync `scrollLeft` from textarea to highlight layer
 - [x] Add `@scroll` listener on textarea
-- [ ] Test scroll sync with long text
+- [ ] Test scroll sync with long text (MANUAL)
 
 ### 3.3 Event Forwarding
 - [x] Forward all textarea events using `v-on="$attrs"`
-- [ ] Test `@focus` event works
-- [ ] Test `@blur` event works
-- [ ] Test `@input` event works (in addition to v-model)
+- [x] Test `@focus` event works
+- [x] Test `@blur` event works
+- [x] Test `@input` event works (in addition to v-model)
 
 ### 3.4 Expose Textarea Ref
 - [x] Use `defineExpose` to expose `textareaRef`
-- [ ] Test parent component can access inner textarea
-- [ ] Test parent can call `.focus()` on ref
+- [x] Test parent component can access inner textarea
+- [x] Test parent can call `.focus()` on ref
 
 ## Phase 4: Styling & Polish
 
@@ -203,10 +203,10 @@
 ## Phase 8: Testing & Validation
 
 ### 8.1 Unit Tests
-- [ ] Write regex test suite
-- [ ] Write highlighting logic test suite
-- [ ] Achieve >90% code coverage for component
-- [ ] Run tests: `pnpm test`
+- [x] Write regex test suite
+- [x] Write highlighting logic test suite
+- [x] Achieve >90% code coverage for component
+- [x] Run tests: `pnpm test`
 
 ### 8.2 Component Tests
 - [ ] Test component mounting with various props
@@ -265,9 +265,9 @@
 
 ### 10.1 Build & Deploy Test
 - [x] Run dev server: `pnpm run dev`
-- [ ] Test all features in dev mode (MANUAL TESTING REQUIRED)
-- [ ] Run production build: `pnpm run build`
-- [ ] Load extension in Chrome from build
+- [ ] Test all features in dev mode (MANUAL)
+- [x] Run production build: `pnpm run build`
+- [ ] Load extension in Chrome from build (MANUAL)
 - [ ] Test all features in production build
 - [ ] Run Firefox build: `pnpm run build:firefox`
 - [ ] Load extension in Firefox from build
