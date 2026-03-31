@@ -35,7 +35,9 @@ function authorize() {
     <div class="spacer" />
     <div class="hero">
       <img :src="saxophoneUrl" class="icon" alt="saxophone">
-      <h1>Solo Posting</h1>
+      <h1 class="page-heading">
+        Solo Posting
+      </h1>
       <p class="desc">
         I post alone. You post alone. Alone together.
       </p>
@@ -46,6 +48,7 @@ function authorize() {
       <input
         id="instance-url"
         v-model="instanceUrl"
+        class="input-url"
         type="text"
         placeholder="mastodon.social"
         @keydown.enter="authorize"
@@ -63,23 +66,23 @@ function authorize() {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 32px 24px;
-  gap: 12px;
+  padding: var(--space-8) var(--space-6);
+  gap: var(--space-3);
 }
 .hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .icon {
   width: 64px;
   height: 64px;
-  filter: drop-shadow(0 0 12px rgba(232, 163, 23, 0.4));
+  filter: drop-shadow(0 0 12px var(--color-accent-glow));
 }
-h1 {
-  font-size: 24px;
+.page-heading {
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 .desc {
@@ -89,31 +92,31 @@ h1 {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 .spacer {
   flex: 1;
 }
 .label {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-text-muted);
 }
-input {
-  padding: 10px 12px;
+.input-url {
+  padding: var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text);
-  font-size: 17px;
+  font-size: var(--text-md);
   font-family: monospace;
 }
-input:focus-visible {
+.input-url:focus-visible {
   border-color: var(--color-accent);
 }
 .error {
   color: var(--color-danger);
-  font-size: 16px;
+  font-size: var(--text-base);
 }
 .btn-primary {
   margin-top: auto;
