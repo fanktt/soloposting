@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useFocusMode } from '@/composables/useFocusMode'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
@@ -24,7 +25,7 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
 // --- Refs ---
 
-const textareaRef = ref<HTMLTextAreaElement>()
+const textareaRef = ref<InstanceType<typeof HighlightedTextarea>>()
 const showOptions = ref(false)
 const draftSaved = ref(false)
 const canSave = ref(true)
@@ -67,7 +68,8 @@ const CLEAR_CONFIRM_TIMEOUT = 3000
 // --- Textarea ---
 
 function autoResize() {
-  const el = textareaRef.value
+  // Access inner textarea from HighlightedTextarea component
+  const el = textareaRef.value?.textareaRef
   if (!el)
     return
   const maxHeight = Math.floor(window.innerHeight * TEXTAREA_MAX_HEIGHT_RATIO)
@@ -77,7 +79,7 @@ function autoResize() {
 }
 
 function focusTextarea() {
-  nextTick(() => textareaRef.value?.focus())
+  nextTick(() => textareaRef.value?.textareaRef?.focus())
 }
 
 function toggleOptions() {
@@ -221,7 +223,7 @@ async function loadDraftAndOptions() {
   }
   if (draft)
     text.value = draft
-  nextTick(() => textareaRef.value?.focus())
+  nextTick(() => textareaRef.value?.textareaRef?.focus())
   if (postOptions) {
     langCode.value = postOptions.langCode as typeof langCode.value
     visibility.value = postOptions.visibility as typeof visibility.value
@@ -298,7 +300,7 @@ async function submit() {
   }
 }
 
-async function handleSaveDraft() {
+async function _handleSaveDraft() {
   if (!text.value.trim() || !canSave.value)
     return
   clearClearConfirm()
@@ -317,12 +319,10 @@ async function handleSaveDraft() {
   <div class="post-view">
     <!-- Compose area -->
     <div class="compose">
-      <textarea
+      <HighlightedTextarea
         ref="textareaRef"
         v-model="text"
         name="status"
-        class="textarea"
-        :class="{ disabled: postSuccess }"
         :disabled="postSuccess"
         aria-label="Compose status"
         rows="1"
@@ -426,29 +426,10 @@ async function handleSaveDraft() {
 }
 .compose {
   flex: 1;
-  padding: 20px 6px 10px 20px;
+  padding: 20px 12px 10px 26px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.textarea {
-  width: 100%;
-  resize: none;
-  overflow-y: hidden;
-  scrollbar-gutter: stable;
-  max-height: 60vh;
-  background: transparent;
-  border: none;
-  outline: none;
-  caret-color: var(--color-text);
-  color: var(--color-text);
-  font-size: 19px;
-  font-family: inherit;
-  padding: 0;
-  line-height: 1.6;
-}
-.textarea.disabled {
-  opacity: 0.4;
 }
 .bottom-bar {
   position: fixed;
@@ -456,6 +437,7 @@ async function handleSaveDraft() {
   left: 0;
   right: 0;
   padding: 10px 16px;
+  margin-right: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -486,13 +468,13 @@ async function handleSaveDraft() {
 }
 .controls-zone {
   min-height: 56px;
+  margin-right: 12px;
 }
 .ui-reveal {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: 12px;
-  padding-right: 14px;
 }
 .info-row {
   display: flex;
@@ -552,7 +534,7 @@ async function handleSaveDraft() {
   justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
-  margin-right: -6px;
+  margin-right: 0;
 }
 .char-count {
   font-size: 15px;

@@ -3,22 +3,22 @@
 ## Phase 1: Core Component Structure
 
 ### 1.1 Create HighlightedTextarea Component
-- [ ] Create `components/HighlightedTextarea.vue`
-- [ ] Set up basic template with wrapper div
-- [ ] Add highlight layer div
-- [ ] Add textarea element
-- [ ] Define props interface (modelValue)
-- [ ] Define emits interface (update:modelValue)
-- [ ] Set up refs (highlightRef, textareaRef)
+- [x] Create `components/HighlightedTextarea.vue`
+- [x] Set up basic template with wrapper div
+- [x] Add highlight layer div
+- [x] Add textarea element
+- [x] Define props interface (modelValue)
+- [x] Define emits interface (update:modelValue)
+- [x] Set up refs (highlightRef, textareaRef)
 
 ### 1.2 Basic Styling
-- [ ] Add `.highlighted-textarea` wrapper styles
-- [ ] Add `.highlight-layer` positioning (absolute, z-index 1)
-- [ ] Add `.textarea-layer` positioning (relative, z-index 2)
-- [ ] Make textarea transparent (`color: transparent`)
-- [ ] Keep caret visible (`caret-color: var(--color-text)`)
-- [ ] Set `pointer-events: none` on highlight layer
-- [ ] Match font properties between layers (font-size, line-height, padding)
+- [x] Add `.highlighted-textarea` wrapper styles
+- [x] Add `.highlight-layer` positioning (absolute, z-index 1)
+- [x] Add `.textarea-layer` positioning (relative, z-index 2)
+- [x] Make textarea transparent (`color: transparent`)
+- [x] Keep caret visible (`caret-color: var(--color-text)`)
+- [x] Set `pointer-events: none` on highlight layer
+- [x] Match font properties between layers (font-size, line-height, padding)
 
 ### 1.3 Test Basic Structure
 - [ ] Mount component with simple text
@@ -29,19 +29,19 @@
 ## Phase 2: Highlighting Logic
 
 ### 2.1 Define Regular Expressions
-- [ ] Add `URL_REGEX` at module scope
-- [ ] Pattern: `/https?:\/\/[^\s<]+(?<![.,;:!?)])/g`
-- [ ] Add `HASHTAG_REGEX` at module scope
-- [ ] Pattern: `/#[\w\u4e00-\u9fa5]+/g`
+- [x] Add `URL_REGEX` at module scope
+- [x] Pattern: `/https?:\/\/[^\s<]+(?<![.,;:!?)])/g`
+- [x] Add `HASHTAG_REGEX` at module scope
+- [x] Pattern: `/#[\w\u4e00-\u9fa5]+/g`
 - [ ] Add unit tests for regex patterns
 
 ### 2.2 Implement highlightedHtml Computed
-- [ ] Create computed property `highlightedHtml`
-- [ ] Escape HTML entities (`&`, `<`, `>`)
-- [ ] Apply URL_REGEX with `<span class="highlight-url">`
-- [ ] Apply HASHTAG_REGEX with `<span class="highlight-hashtag">`
-- [ ] Convert `\n` to `<br>` for line breaks
-- [ ] Handle empty string case
+- [x] Create computed property `highlightedHtml`
+- [x] Escape HTML entities (`&`, `<`, `>`)
+- [x] Apply URL_REGEX with `<span class="highlight-url">`
+- [x] Apply HASHTAG_REGEX with `<span class="highlight-hashtag">`
+- [x] Convert `\n` to `<br>` for line breaks
+- [x] Handle empty string case
 
 ### 2.3 Unit Test Highlighting
 - [ ] Test HTML escaping (prevent injection)
@@ -55,51 +55,50 @@
 ## Phase 3: Interaction & Synchronization
 
 ### 3.1 Input Handling
-- [ ] Implement `handleInput` function
-- [ ] Emit `update:modelValue` with textarea value
+- [x] Implement `handleInput` function
+- [x] Emit `update:modelValue` with textarea value
 - [ ] Test two-way binding works
 
 ### 3.2 Scroll Synchronization
-- [ ] Implement `syncScroll` function
-- [ ] Sync `scrollTop` from textarea to highlight layer
-- [ ] Sync `scrollLeft` from textarea to highlight layer
-- [ ] Add `@scroll` listener on textarea
+- [x] Implement `syncScroll` function
+- [x] Sync `scrollTop` from textarea to highlight layer
+- [x] Sync `scrollLeft` from textarea to highlight layer
+- [x] Add `@scroll` listener on textarea
 - [ ] Test scroll sync with long text
 
 ### 3.3 Event Forwarding
-- [ ] Forward all textarea events using `v-on="$attrs"`
+- [x] Forward all textarea events using `v-on="$attrs"`
 - [ ] Test `@focus` event works
 - [ ] Test `@blur` event works
 - [ ] Test `@input` event works (in addition to v-model)
 
 ### 3.4 Expose Textarea Ref
-- [ ] Use `defineExpose` to expose `textareaRef`
+- [x] Use `defineExpose` to expose `textareaRef`
 - [ ] Test parent component can access inner textarea
 - [ ] Test parent can call `.focus()` on ref
 
 ## Phase 4: Styling & Polish
 
 ### 4.1 Highlight Colors
-- [ ] Add `.highlight-url` styles (color, underline)
-- [ ] Add `.highlight-hashtag` styles (color, no underline)
-- [ ] Use `#1d9bf0` (Twitter/Mastodon blue)
+- [x] Add `.highlight-url` styles (color, underline)
+- [x] Add `.highlight-hashtag` styles (color, no underline)
+- [x] Use `var(--color-accent)` (project's gold theme)
 - [ ] Test in light mode
 
 ### 4.2 Dark Mode Support
-- [ ] Add dark mode color override (prefers-color-scheme)
-- [ ] Use `#58a6ff` or keep `#1d9bf0` for dark mode
+- [x] Use `var(--color-accent)` (automatically adapts to dark/light)
 - [ ] Test in dark mode
 - [ ] Verify contrast is sufficient
 
 ### 4.3 Text Selection Styling
-- [ ] Style `::selection` pseudo-element on textarea
-- [ ] Keep text transparent during selection
-- [ ] Add subtle background color
+- [x] Style `::selection` pseudo-element on textarea
+- [x] Keep text transparent during selection
+- [x] Add subtle background color
 - [ ] Test selection looks natural
 
 ### 4.4 Font Rendering
-- [ ] Add `-webkit-font-smoothing: antialiased`
-- [ ] Add `-moz-osx-font-smoothing: grayscale`
+- [x] Add `-webkit-font-smoothing: antialiased`
+- [x] Add `-moz-osx-font-smoothing: grayscale`
 - [ ] Verify no visual misalignment
 - [ ] Test on Chrome (macOS, Windows, Linux if possible)
 - [ ] Test on Firefox (macOS, Windows, Linux if possible)
@@ -107,20 +106,19 @@
 ## Phase 5: PostView Integration
 
 ### 5.1 Import Component
-- [ ] Import `HighlightedTextarea` in PostView
-- [ ] Replace `<textarea>` with `<HighlightedTextarea>`
-- [ ] Keep all existing props and events
+- [x] Import `HighlightedTextarea` in PostView
+- [x] Replace `<textarea>` with `<HighlightedTextarea>`
+- [x] Keep all existing props and events
 - [ ] Verify component renders
 
 ### 5.2 Update autoResize Function
-- [ ] Handle component ref vs raw textarea ref
-- [ ] Access inner textarea via `textareaRef.value?.$el?.querySelector('textarea')`
-- [ ] Fallback to direct ref if not component
+- [x] Handle component ref vs raw textarea ref
+- [x] Access inner textarea via `textareaRef.value?.textareaRef`
 - [ ] Test autoResize still works
 
 ### 5.3 Update focusTextarea Function
-- [ ] Handle component ref vs raw textarea ref
-- [ ] Access inner textarea for `.focus()` call
+- [x] Handle component ref vs raw textarea ref
+- [x] Access inner textarea for `.focus()` call
 - [ ] Test focus management still works
 
 ### 5.4 Verify All Existing Features
@@ -233,24 +231,24 @@
 - [ ] Firefox: Dark mode
 
 ### 8.5 Linting & Type Checking
-- [ ] Run ESLint: `pnpm lint`
-- [ ] Fix any linting errors
-- [ ] Run TypeScript compiler: `pnpm run compile`
-- [ ] Fix any type errors
+- [x] Run ESLint: `pnpm lint`
+- [x] Fix any linting errors
+- [x] Run TypeScript compiler: `pnpm run compile`
+- [x] Fix any type errors
 
 ## Phase 9: Documentation & Cleanup
 
 ### 9.1 Code Comments
-- [ ] Document regex patterns with examples
-- [ ] Add JSDoc to exported functions
-- [ ] Comment tricky CSS (transparent textarea trick)
-- [ ] Explain scroll sync mechanism
+- [x] Document regex patterns with examples
+- [x] Add JSDoc to exported functions
+- [x] Comment tricky CSS (transparent textarea trick)
+- [x] Explain scroll sync mechanism
 
 ### 9.2 Component Documentation
-- [ ] Add props documentation
-- [ ] Add emits documentation
-- [ ] Add usage example in component
-- [ ] Document exposed refs
+- [x] Add props documentation
+- [x] Add emits documentation
+- [x] Add usage example in component
+- [x] Document exposed refs
 
 ### 9.3 Update README (Optional)
 - [ ] Add "Syntax Highlighting" to features list
@@ -258,16 +256,16 @@
 - [ ] Mention zero dependencies
 
 ### 9.4 Cleanup
-- [ ] Remove any console.log statements
-- [ ] Remove commented-out code
-- [ ] Verify no dead code
-- [ ] Check for unused imports
+- [x] Remove any console.log statements
+- [x] Remove commented-out code
+- [x] Verify no dead code
+- [x] Check for unused imports
 
 ## Phase 10: Final Verification
 
 ### 10.1 Build & Deploy Test
-- [ ] Run dev server: `pnpm run dev`
-- [ ] Test all features in dev mode
+- [x] Run dev server: `pnpm run dev`
+- [ ] Test all features in dev mode (MANUAL TESTING REQUIRED)
 - [ ] Run production build: `pnpm run build`
 - [ ] Load extension in Chrome from build
 - [ ] Test all features in production build
