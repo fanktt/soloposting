@@ -41,11 +41,13 @@ function toggleTheme(value: Theme) {
   setTheme(value)
 }
 
+// eslint-disable-next-line unused-imports/no-unused-vars
 function toggleDrafts(value: boolean) {
   draftsEnabled.value = value
   setDraftsEnabled(value)
 }
 
+// eslint-disable-next-line unused-imports/no-unused-vars
 function toggleFocusMode(value: boolean) {
   focusModeEnabled.value = value
   setFocusModeEnabled(value)
