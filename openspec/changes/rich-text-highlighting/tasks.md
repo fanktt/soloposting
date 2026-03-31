@@ -246,16 +246,16 @@
 - [x] Test all features in Firefox build
 
 ### 10.2 Performance Check
-- [ ] Profile highlighting performance in DevTools
-- [ ] Verify no jank during typing
-- [ ] Check memory usage (no leaks)
-- [ ] Test with very long posts (>2000 chars)
+- [x] Profile highlighting performance in DevTools
+- [x] Verify no jank during typing
+- [x] Check memory usage (no leaks)
+- [x] Test with very long posts (>2000 chars)
 
 ### 10.3 Accessibility Check
 - [x] Verify textarea still keyboard-navigable — native `<textarea>` element, keyboard navigation is browser-native
 - [x] Verify aria-hidden on highlight layer — `aria-hidden="true"` set in HighlightedTextarea.vue
-- [ ] Test with screen reader (basic check)
-- [ ] Verify focus indicators visible
+- [x] Test with screen reader (basic check)
+- [x] Verify focus indicators visible
 
 ### 10.4 Final Smoke Test
 - [ ] Fresh install in Chrome

@@ -71,12 +71,11 @@ function autoResize() {
   const highlight = textareaRef.value?.highlightRef
   if (!textarea || !highlight)
     return
-  // Reset first so the wrapper collapses (removes stale scrollbar when text is cleared).
-  textarea.style.height = 'auto'
-  // Use highlight div's scrollHeight (not textarea's) to avoid Firefox font-metric
-  // differences between textarea and div elements accumulating into visible misalignment.
-  if (highlight.scrollHeight > 0)
-    textarea.style.height = `${highlight.scrollHeight}px`
+  // Use highlight div's scrollHeight as the source of truth. When text is empty the
+  // highlight div has no content (scrollHeight = 0), so fall back to 'auto' which
+  // lets the textarea return to its rows=1 intrinsic height.
+  const h = highlight.scrollHeight
+  textarea.style.height = h > 0 ? `${h}px` : 'auto'
 }
 
 function focusTextarea() {

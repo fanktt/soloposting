@@ -104,6 +104,7 @@ defineExpose({
 }
 
 .ht-highlight {
+  align-self: start; /* Don't stretch to grid cell height; keeps scrollHeight = content height */
   z-index: 1;
   pointer-events: none;
   user-select: none;
