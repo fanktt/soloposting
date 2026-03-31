@@ -418,41 +418,28 @@ async function _handleSaveDraft() {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding-bottom: 48px;
+  padding-bottom: var(--space-12);
 }
 .compose {
   flex: 1;
-  padding: 20px 12px 10px 24px;
+  padding: var(--space-5) var(--space-3) var(--space-3) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .bottom-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 10px 16px;
-  margin-right: 6px;
+  padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 .instance-label {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-text-subtle);
-}
-.settings-btn {
-  background: none;
-  border: none;
-  color: var(--color-text-subtle);
-  font-size: 15px;
-  cursor: pointer;
-  padding: 4px;
-  transition: color 0.15s;
-}
-.settings-btn:hover {
-  color: var(--color-text-muted);
 }
 .fade-enter-active,
 .fade-leave-active {
@@ -464,25 +451,25 @@ async function _handleSaveDraft() {
 }
 .controls-zone {
   min-height: 56px;
-  margin-right: 12px;
+  margin-right: var(--space-3);
 }
 .ui-reveal {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 .info-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .options-toggle {
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-base);
   cursor: pointer;
   padding: 0;
   text-align: left;
@@ -491,11 +478,11 @@ async function _handleSaveDraft() {
 .options-grid {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 10px;
+  gap: var(--space-2) var(--space-3);
   align-items: center;
 }
 .option-label {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -504,8 +491,8 @@ async function _handleSaveDraft() {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text);
-  font-size: 16px;
-  padding: 4px 6px;
+  font-size: var(--text-md);
+  padding: var(--space-1) var(--space-2);
   cursor: pointer;
   width: 100%;
 }
@@ -514,7 +501,7 @@ async function _handleSaveDraft() {
   cursor: not-allowed;
 }
 .post-error {
-  font-size: 16px;
+  font-size: var(--text-base);
   color: var(--color-danger);
   margin: 0;
 }
@@ -522,18 +509,18 @@ async function _handleSaveDraft() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .post-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
   margin-left: auto;
   margin-right: 0;
 }
 .char-count {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-text-muted);
 }
 .char-count.warn {
@@ -543,16 +530,16 @@ async function _handleSaveDraft() {
   color: var(--color-danger);
 }
 .post-success {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-success);
   white-space: nowrap;
 }
 .btn-clear {
-  padding: 4px;
+  padding: var(--space-1);
   background: transparent;
   border: none;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: var(--text-md);
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -565,11 +552,11 @@ async function _handleSaveDraft() {
 }
 .btn-post,
 .btn-save {
-  padding: 4px;
+  padding: var(--space-1);
   background: transparent;
   border: none;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: var(--text-md);
   font-weight: 400;
   cursor: pointer;
   transition: color 0.15s;
@@ -585,6 +572,6 @@ async function _handleSaveDraft() {
 }
 .bottom-actions {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 </style>
