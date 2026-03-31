@@ -57,11 +57,7 @@ defineExpose({
 
   /* Custom scrollbar on wrapper */
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
-}
-
-:root.light .ht-wrapper {
-  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+  scrollbar-color: var(--color-scrollbar-thumb) transparent;
 }
 
 /* Both layers overlap in the same grid cell */
@@ -71,7 +67,7 @@ defineExpose({
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-size: 19px;
+  font-size: var(--text-lg);
   font-family: inherit;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -95,6 +91,7 @@ defineExpose({
 }
 
 .ht-textarea::selection {
+  background: rgba(232, 163, 23, 0.35); /* fallback for browsers without color-mix */
   background: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
