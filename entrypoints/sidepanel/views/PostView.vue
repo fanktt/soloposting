@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useFocusMode } from '@/composables/useFocusMode'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
@@ -25,7 +24,7 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
 // --- Refs ---
 
-const textareaRef = ref<InstanceType<typeof HighlightedTextarea>>()
+const textareaRef = ref<HTMLTextAreaElement>()
 const showOptions = ref(false)
 const draftSaved = ref(false)
 const canSave = ref(true)
@@ -63,23 +62,22 @@ const {
 // --- Constants ---
 
 const CLEAR_CONFIRM_TIMEOUT = 3000
+const TEXTAREA_MAX_HEIGHT_RATIO = 0.60
 
 // --- Textarea ---
 
 function autoResize() {
-  const textarea = textareaRef.value?.textareaRef
-  const highlight = textareaRef.value?.highlightRef
-  if (!textarea || !highlight)
+  const el = textareaRef.value
+  if (!el)
     return
-  // Use highlight div's scrollHeight as the source of truth. When text is empty the
-  // highlight div has no content (scrollHeight = 0), so fall back to 'auto' which
-  // lets the textarea return to its rows=1 intrinsic height.
-  const h = highlight.scrollHeight
-  textarea.style.height = h > 0 ? `${h}px` : 'auto'
+  const maxHeight = Math.floor(window.innerHeight * TEXTAREA_MAX_HEIGHT_RATIO)
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`
+  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
 }
 
 function focusTextarea() {
-  nextTick(() => textareaRef.value?.textareaRef?.focus())
+  nextTick(() => textareaRef.value?.focus())
 }
 
 function toggleOptions() {
@@ -223,7 +221,7 @@ async function loadDraftAndOptions() {
   }
   if (draft)
     text.value = draft
-  nextTick(() => textareaRef.value?.textareaRef?.focus())
+  nextTick(() => textareaRef.value?.focus())
   if (postOptions) {
     langCode.value = postOptions.langCode as typeof langCode.value
     visibility.value = postOptions.visibility as typeof visibility.value
@@ -319,10 +317,12 @@ async function _handleSaveDraft() {
   <div class="post-view">
     <!-- Compose area -->
     <div class="compose">
-      <HighlightedTextarea
+      <textarea
         ref="textareaRef"
         v-model="text"
         name="status"
+        class="textarea"
+        :class="{ disabled: postSuccess }"
         :disabled="postSuccess"
         aria-label="Compose status"
         rows="1"
@@ -430,6 +430,24 @@ async function _handleSaveDraft() {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+.textarea {
+  width: 100%;
+  resize: none;
+  overflow-y: hidden;
+  max-height: 60vh;
+  background: transparent;
+  border: none;
+  outline: none;
+  caret-color: var(--color-text);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-family: inherit;
+  padding: 0;
+  line-height: 1.6;
+}
+.textarea.disabled {
+  opacity: 0.4;
 }
 .bottom-bar {
   position: fixed;
