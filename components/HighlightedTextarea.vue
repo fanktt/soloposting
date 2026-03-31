@@ -112,6 +112,18 @@ defineExpose({
   overflow: hidden;
 }
 
+/* Forced-colors (Windows High Contrast) fallback:
+   transparent text becomes CanvasText, causing double rendering.
+   Hide the highlight layer and restore textarea text color. */
+@media (forced-colors: active) {
+  .ht-textarea {
+    color: CanvasText;
+  }
+  .ht-highlight {
+    display: none;
+  }
+}
+
 /* Syntax highlighting colors */
 .ht-highlight :deep(.highlight-url) {
   color: var(--color-accent);

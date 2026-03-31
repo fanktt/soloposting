@@ -337,30 +337,30 @@ async function _handleSaveDraft() {
           <div v-if="showControls" class="ui-reveal">
             <!-- Info row: hint left, char count right -->
             <div class="info-row">
-              <button class="options-toggle" :aria-expanded="showOptions" :disabled="postSuccess" @click="toggleOptions">
+              <button class="options-toggle" :aria-expanded="showOptions" aria-controls="options-grid" :disabled="postSuccess" @click="toggleOptions">
                 {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
               </button>
               <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }" :aria-label="`${charsLeft} characters remaining`">{{ charsLeft }}</span>
             </div>
 
             <!-- Options grid -->
-            <div v-show="showOptions" class="options-grid">
-              <label class="option-label">Visibility</label>
-              <select v-model="visibility" class="select" :disabled="postSuccess">
+            <div v-show="showOptions" id="options-grid" class="options-grid">
+              <label class="option-label" for="select-visibility">Visibility</label>
+              <select id="select-visibility" v-model="visibility" class="select" :disabled="postSuccess">
                 <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
                   {{ vis.label }}
                 </option>
               </select>
 
-              <label class="option-label">Who can quote</label>
-              <select v-model="quotePolicy" class="select" :disabled="postSuccess || visibility === 'private'">
+              <label class="option-label" for="select-quote">Who can quote</label>
+              <select id="select-quote" v-model="quotePolicy" class="select" :disabled="postSuccess || visibility === 'private'">
                 <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
                   {{ q.label }}
                 </option>
               </select>
 
-              <label class="option-label">Language</label>
-              <select v-model="langCode" class="select" :disabled="postSuccess">
+              <label class="option-label" for="select-language">Language</label>
+              <select id="select-language" v-model="langCode" class="select" :disabled="postSuccess">
                 <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
                   {{ lang.label }}
                 </option>
@@ -386,7 +386,7 @@ async function _handleSaveDraft() {
                   Save
                 </button>
                 -->
-                <button class="btn-post" :disabled="!canPost" @click="submit">
+                <button class="btn-post" :disabled="!canPost" :aria-busy="submitting" @click="submit">
                   {{ submitting ? 'Posting…' : 'Post' }}
                 </button>
               </div>
