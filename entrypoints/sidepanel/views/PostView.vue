@@ -422,7 +422,7 @@ async function _handleSaveDraft() {
 }
 .compose {
   flex: 1;
-  padding: 20px 12px 10px 20px;
+  padding: 20px 12px 10px 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;

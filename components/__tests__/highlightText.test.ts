@@ -127,6 +127,22 @@ describe('highlightText', () => {
       const result = highlightText('tag#test')
       expect(result).not.toContain('highlight-hashtag')
     })
+    it('does not highlight CJK text directly before hash (測試#test)', () => {
+      const result = highlightText('測試#test')
+      expect(result).not.toContain('highlight-hashtag')
+    })
+    it('highlights hashtag after CJK text with space (測試 #test)', () => {
+      const result = highlightText('測試 #test')
+      expect(result).toContain('<span class="highlight-hashtag">#test</span>')
+    })
+    it('does not highlight Japanese text directly before hash (テスト#test)', () => {
+      const result = highlightText('テスト#test')
+      expect(result).not.toContain('highlight-hashtag')
+    })
+    it('does not highlight Korean text directly before hash (테스트#test)', () => {
+      const result = highlightText('테스트#test')
+      expect(result).not.toContain('highlight-hashtag')
+    })
     it('does not highlight bare # with no word chars', () => {
       const result = highlightText('# not a tag')
       expect(result).not.toContain('highlight-hashtag')

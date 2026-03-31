@@ -49,6 +49,7 @@ defineExpose({
 .ht-wrapper {
   display: grid;
   max-height: 60vh;
+  overflow-x: hidden;
   overflow-y: auto;
   width: 100%;
 
@@ -104,6 +105,8 @@ defineExpose({
   pointer-events: none;
   user-select: none;
   color: var(--color-text);
+  width: 100%;
+  overflow: hidden;
 }
 
 /* Syntax highlighting colors */
