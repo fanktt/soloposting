@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useFocusMode } from '@/composables/useFocusMode'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
@@ -24,7 +25,7 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
 // --- Refs ---
 
-const textareaRef = ref<HTMLTextAreaElement>()
+const editorRef = ref<InstanceType<typeof HighlightedTextarea>>()
 const showOptions = ref(false)
 const draftSaved = ref(false)
 const canSave = ref(true)
@@ -67,7 +68,7 @@ const TEXTAREA_MAX_HEIGHT_RATIO = 0.60
 // --- Textarea ---
 
 function autoResize() {
-  const el = textareaRef.value
+  const el = editorRef.value?.editorRef
   if (!el)
     return
   const maxHeight = Math.floor(window.innerHeight * TEXTAREA_MAX_HEIGHT_RATIO)
@@ -77,7 +78,7 @@ function autoResize() {
 }
 
 function focusTextarea() {
-  nextTick(() => textareaRef.value?.focus())
+  nextTick(() => editorRef.value?.focus())
 }
 
 function toggleOptions() {
@@ -221,7 +222,7 @@ async function loadDraftAndOptions() {
   }
   if (draft)
     text.value = draft
-  nextTick(() => textareaRef.value?.focus())
+  nextTick(() => editorRef.value?.focus())
   if (postOptions) {
     langCode.value = postOptions.langCode as typeof langCode.value
     visibility.value = postOptions.visibility as typeof visibility.value
@@ -317,15 +318,10 @@ async function _handleSaveDraft() {
   <div class="post-view">
     <!-- Compose area -->
     <div class="compose">
-      <textarea
-        ref="textareaRef"
+      <HighlightedTextarea
+        ref="editorRef"
         v-model="text"
-        name="status"
-        class="textarea"
-        :class="{ disabled: postSuccess }"
         :disabled="postSuccess"
-        aria-label="Compose status"
-        rows="1"
         @focus="handleTextareaFocus"
         @blur="handleTextareaBlur"
         @input="autoResize(); scheduleControls()"
@@ -431,24 +427,7 @@ async function _handleSaveDraft() {
   flex-direction: column;
   gap: var(--space-3);
 }
-.textarea {
-  width: 100%;
-  resize: none;
-  overflow-y: hidden;
-  max-height: 60vh;
-  background: transparent;
-  border: none;
-  outline: none;
-  caret-color: var(--color-text);
-  color: var(--color-text);
-  font-size: var(--text-lg);
-  font-family: inherit;
-  padding: 0;
-  line-height: 1.6;
-}
-.textarea.disabled {
-  opacity: 0.4;
-}
+
 .bottom-bar {
   position: fixed;
   bottom: 0;
