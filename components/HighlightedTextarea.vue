@@ -1,6 +1,6 @@
 <!-- components/HighlightedTextarea.vue -->
 <script lang="ts" setup>
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onUnmounted, ref, watch } from 'vue'
 import { findRanges, HASHTAG_REGEX, URL_REGEX } from '@/services/highlightService'
 
 const props = defineProps<{ modelValue: string }>()
