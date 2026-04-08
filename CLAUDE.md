@@ -1,14 +1,14 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code when working in this repo.
 
 ## Project Overview
 
-A browser extension built with [WXT](https://wxt.dev/) + Vue 3 that lets users post statuses to Mastodon (fediverse) from a side panel inside the browser.
+Browser extension (WXT + Vue 3) — post statuses to Mastodon (fediverse) from browser side panel.
 
 ## Package Manager
 
-This project uses **pnpm**. Do not use `npm install` — it will fail with a cryptic null error due to pnpm's symlink store. Use `pnpm add` / `pnpm install` instead.
+Use **pnpm**. Never `npm install` — fails with cryptic null error (pnpm symlink store). Use `pnpm add` / `pnpm install`.
 
 ## Commands
 
@@ -24,15 +24,15 @@ pnpm test               # Run Vitest unit tests (pure logic only; browser APIs t
 pnpm lint               # Run ESLint (must pass before merging)
 ```
 
-> During development, the extension reloads with Alt+R (bound via WXT's dev command).
+> Dev: extension reloads with Alt+R (WXT dev command).
 
 ## Architecture
 
-This is a **Manifest V3** extension. WXT auto-generates the manifest from file conventions — no `manifest.json` to edit directly; configure via `wxt.config.ts`.
+**Manifest V3** extension. WXT auto-generates manifest from file conventions — no `manifest.json`; configure via `wxt.config.ts`.
 
 ### Entrypoints (`entrypoints/`)
 
-WXT uses a file-based entrypoint system:
+File-based entrypoint system:
 
 | File                        | Role                                                   |
 | --------------------------- | ------------------------------------------------------ |
@@ -40,38 +40,38 @@ WXT uses a file-based entrypoint system:
 | `entrypoints/background.ts` | MV3 service worker                                     |
 | `entrypoints/content.ts`    | Content script injected into pages                     |
 
-Each entrypoint exports a `defineBackground()`, `defineContentScript()`, etc. call, or for popup/sidepanel, contains an `index.html` + `main.ts` Vue app.
+Each entrypoint exports `defineBackground()`, `defineContentScript()`, etc., or for popup/sidepanel, contains `index.html` + `main.ts` Vue app.
 
 ## ESLint
 
-This project uses [`@antfu/eslint-config`](https://github.com/antfu/eslint-config) with Vue and formatter support. Run `pnpm lint` to check.
+Uses [`@antfu/eslint-config`](https://github.com/antfu/eslint-config) with Vue + formatter support. Run `pnpm lint`.
 
-Key rules to keep in mind:
-- Regexes must be declared at **module scope** (`e18e/prefer-static-regex`) — do not define them inline inside functions
+Key rules:
+- Regexes declared at **module scope** (`e18e/prefer-static-regex`) — not inline inside functions
 - Arrow function bodies with multiple statements must be **multi-line** (`style/max-statements-per-line`)
-- The `docs/` directory is excluded from linting (markdown plan files contain JSON code blocks that trip the parser)
+- `docs/` excluded from linting (markdown plan files have JSON code blocks that trip parser)
 
 ### Key conventions
 
-- **Path alias `@/`** resolves to the project root (set in `.wxt/tsconfig.json`)
-- Shared Vue components live in `components/`
-- Static assets in `public/` are copied as-is; `assets/` are processed by the bundler
+- **Path alias `@/`** resolves to project root (set in `.wxt/tsconfig.json`)
+- Shared Vue components in `components/`
+- Static assets in `public/` copied as-is; `assets/` processed by bundler
 - WXT generates `.wxt/` (gitignored) — run `pnpm run postinstall` (`wxt prepare`) after cloning
 
 ### Adding a side panel
 
-WXT supports side panels as an entrypoint. Create `entrypoints/sidepanel/index.html` + `main.ts` and register it in `wxt.config.ts` under the manifest options.
+WXT supports side panels as entrypoint. Create `entrypoints/sidepanel/index.html` + `main.ts`, register in `wxt.config.ts` under manifest options.
 
 ### Cross-browser compatibility
 
-All features must work on **both Chrome and Firefox**. Key differences to keep in mind:
+All features must work on **both Chrome and Firefox**:
 
-- `browser.sidePanel` is Chrome-only — use optional chaining (`browser.sidePanel?.`) and handle Firefox via `browser.sidebarAction` where needed
-- `sidePanel` permission is Chrome-only — in `wxt.config.ts`, the `manifest` option is a function that conditionally includes it only for non-Firefox builds
-- Firefox requires a stable extension ID (`browser_specific_settings.gecko.id`) for `browser.identity.launchWebAuthFlow` to produce a consistent OAuth redirect URL
-- WXT automatically converts the `sidepanel` entrypoint to `sidebar_action` for Firefox builds — no extra entrypoint needed
-- Avoid Chrome-specific APIs without guards; prefer the cross-browser `browser.*` polyfill over `chrome.*`
+- `browser.sidePanel` Chrome-only — use optional chaining (`browser.sidePanel?.`), handle Firefox via `browser.sidebarAction`
+- `sidePanel` permission Chrome-only — in `wxt.config.ts`, `manifest` is a function that conditionally includes it for non-Firefox builds
+- Firefox needs stable extension ID (`browser_specific_settings.gecko.id`) for `browser.identity.launchWebAuthFlow` to produce consistent OAuth redirect URL
+- WXT auto-converts `sidepanel` entrypoint to `sidebar_action` for Firefox — no extra entrypoint needed
+- Avoid Chrome-specific APIs without guards; prefer `browser.*` polyfill over `chrome.*`
 
 ### Mastodon API
 
-The Mastodon REST API is used for posting. Authentication uses OAuth 2.0 — the extension will need to store the instance URL and access token (use `browser.storage.local` or WXT's `storage` module). Posting a status is a `POST` to `https://<instance>/api/v1/statuses`.
+Mastodon REST API for posting. Auth via OAuth 2.0 — store instance URL + access token in `browser.storage.local` or WXT's `storage` module. Post status: `POST` to `https://<instance>/api/v1/statuses`.
