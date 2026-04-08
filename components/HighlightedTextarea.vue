@@ -1,0 +1,120 @@
+<!-- components/HighlightedTextarea.vue -->
+<script lang="ts" setup>
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { findRanges, HASHTAG_REGEX, URL_REGEX } from '@/services/highlightService'
+
+const props = defineProps<{ modelValue: string }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const editorRef = ref<HTMLDivElement>()
+
+function onInput() {
+  if (!editorRef.value)
+    return
+  const text = editorRef.value.textContent ?? ''
+  emit('update:modelValue', text)
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault()
+    document.execCommand('insertText', false, '\n')
+  }
+}
+
+function onPaste(e: ClipboardEvent) {
+  e.preventDefault()
+  const text = e.clipboardData?.getData('text/plain') ?? ''
+  document.execCommand('insertText', false, text)
+}
+
+function focus() {
+  nextTick(() => editorRef.value?.focus())
+}
+
+watch(() => props.modelValue, (newVal) => {
+  if (editorRef.value && editorRef.value.textContent !== newVal) {
+    editorRef.value.textContent = newVal
+  }
+})
+
+watch([() => props.modelValue, editorRef], () => {
+  applyHighlights()
+})
+
+function applyHighlights() {
+  if (!editorRef.value)
+    return
+  const text = props.modelValue
+  const urlRanges = findRanges(text, URL_REGEX, editorRef.value)
+  const hashtagRanges = findRanges(text, HASHTAG_REGEX, editorRef.value)
+
+  try {
+    const urlHighlight = new Highlight(...urlRanges)
+    const hashtagHighlight = new Highlight(...hashtagRanges)
+    CSS.highlights.set('highlight-url', urlHighlight)
+    CSS.highlights.set('highlight-hashtag', hashtagHighlight)
+  }
+  catch {
+    // CSS.highlights not supported — graceful no-op
+  }
+}
+
+onUnmounted(() => {
+  try {
+    CSS.highlights.clear()
+  }
+  catch {
+    // no-op
+  }
+})
+
+defineExpose({ editorRef, focus })
+</script>
+
+<template>
+  <div
+    ref="editorRef"
+    v-bind="$attrs"
+    class="highlighted-editor"
+    role="textbox"
+    aria-label="Compose status"
+    :contenteditable="!$attrs.disabled"
+    @input="onInput"
+    @keydown="onKeydown"
+    @paste="onPaste"
+  />
+</template>
+
+<style scoped>
+.highlighted-editor {
+  width: 100%;
+  resize: none;
+  overflow-y: auto;
+  max-height: 60vh;
+  background: transparent;
+  border: none;
+  outline: none;
+  caret-color: var(--color-text);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-family: inherit;
+  padding: 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.highlighted-editor[contenteditable='false'] {
+  opacity: 0.4;
+}
+</style>
+
+<style>
+::highlight(highlight-url) {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+::highlight(highlight-hashtag) {
+  color: var(--color-accent);
+}
+</style>
