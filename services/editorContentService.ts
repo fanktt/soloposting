@@ -22,8 +22,12 @@ export function editorTextFromNode(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE)
     return node.textContent ?? ''
 
-  if (node instanceof HTMLBRElement)
+  if (node instanceof HTMLBRElement) {
+    // Firefox inserts <br type="_moz"> as placeholder — not real content
+    if (node.hasAttribute('type'))
+      return ''
     return '\n'
+  }
 
   if (node.nodeType !== Node.ELEMENT_NODE)
     return ''

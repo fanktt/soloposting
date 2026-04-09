@@ -33,4 +33,18 @@ describe('editor content service', () => {
 
     expect(editorTextFromElement(div)).toBe('')
   })
+
+  it('ignores Firefox moz-br placeholder', () => {
+    const div = document.createElement('div')
+    div.innerHTML = 'hello<br type="_moz">'
+
+    expect(editorTextFromElement(div)).toBe('hello')
+  })
+
+  it('ignores Firefox moz-br placeholder at start of new line', () => {
+    const div = document.createElement('div')
+    div.innerHTML = 'hello<br><br type="_moz">world'
+
+    expect(editorTextFromElement(div)).toBe('hello\nworld')
+  })
 })

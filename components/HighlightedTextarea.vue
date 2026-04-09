@@ -8,9 +8,12 @@ const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const editorRef = ref<HTMLDivElement>()
+const isComposing = ref(false)
 
 function syncEditorFromModel() {
   if (!editorRef.value)
+    return
+  if (isComposing.value)
     return
   const current = editorTextFromElement(editorRef.value)
   if (current !== props.modelValue)
@@ -97,6 +100,8 @@ defineExpose({ editorRef, focus })
     @input="onInput"
     @keydown="onKeydown"
     @paste="onPaste"
+    @compositionstart="isComposing = true"
+    @compositionend="isComposing = false; onInput()"
   />
 </template>
 
