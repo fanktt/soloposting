@@ -140,6 +140,7 @@ defineExpose({ editorRef, focus })
 ::highlight(highlight-url) {
   color: var(--color-accent);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 ::highlight(highlight-hashtag) {
   color: var(--color-accent);
