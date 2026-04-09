@@ -114,11 +114,13 @@ defineExpose({ editorRef, focus })
   font-size: var(--text-lg);
   font-family: inherit;
   padding: 0;
+  padding-right: var(--space-2);
   line-height: 1.6;
   white-space: pre-wrap;
   word-wrap: break-word;
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar-thumb) transparent;
+  scrollbar-gutter: stable;
 }
 .highlighted-editor[contenteditable='false'] {
   opacity: 0.4;
