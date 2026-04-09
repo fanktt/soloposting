@@ -1,6 +1,7 @@
 <!-- components/HighlightedTextarea.vue -->
 <script lang="ts" setup>
 import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { editorHtmlFromText, editorTextFromElement } from '@/services/editorContentService'
 import { findRanges, HASHTAG_REGEX, URL_REGEX } from '@/services/highlightService'
 
 const props = defineProps<{ modelValue: string }>()
@@ -11,8 +12,7 @@ const editorRef = ref<HTMLDivElement>()
 function onInput() {
   if (!editorRef.value)
     return
-  const text = editorRef.value.textContent ?? ''
-  emit('update:modelValue', text)
+  emit('update:modelValue', editorTextFromElement(editorRef.value))
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -33,13 +33,16 @@ function focus() {
 }
 
 watch(() => props.modelValue, (newVal) => {
-  if (editorRef.value && editorRef.value.textContent !== newVal) {
-    editorRef.value.textContent = newVal
+  if (!editorRef.value)
+    return
+  const current = editorTextFromElement(editorRef.value)
+  if (current !== newVal) {
+    editorRef.value.innerHTML = editorHtmlFromText(newVal)
   }
 })
 
 watch([() => props.modelValue, editorRef], () => {
-  applyHighlights()
+  nextTick(applyHighlights)
 })
 
 function applyHighlights() {

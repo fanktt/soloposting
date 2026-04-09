@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { findRanges, HASHTAG_REGEX, URL_REGEX } from '../highlightService'
 
+function createEditorWithHtml(html: string): HTMLElement {
+  const div = document.createElement('div')
+  div.innerHTML = html
+  return div
+}
+
 describe('url_regex', () => {
   it('matches https://example.com', () => {
     const matches = [...'Check https://example.com out'.matchAll(URL_REGEX)]
@@ -125,5 +131,38 @@ describe('find_ranges', () => {
     div.textContent = 'https://a.com and https://b.com'
     const ranges = findRanges('https://a.com and https://b.com', URL_REGEX, div)
     expect(ranges.length).toBe(2)
+  })
+
+  it('finds URL across br elements', () => {
+    const div = createEditorWithHtml('hello<br>https://example.com')
+    const text = 'hello\nhttps://example.com'
+    const ranges = findRanges(text, URL_REGEX, div)
+    expect(ranges.length).toBe(1)
+    expect(ranges[0].startOffset).toBe(0)
+    expect(ranges[0].endOffset).toBe('https://example.com'.length)
+  })
+
+  it('finds hashtag in second text node after br', () => {
+    const div = createEditorWithHtml('hello<br>#vue3')
+    const text = 'hello\n#vue3'
+    const ranges = findRanges(text, HASHTAG_REGEX, div)
+    expect(ranges.length).toBe(1)
+    expect(ranges[0].startOffset).toBe(0)
+    expect(ranges[0].endOffset).toBe('#vue3'.length)
+  })
+
+  it('finds hashtag in second block after div wrappers', () => {
+    const div = createEditorWithHtml('<div>hello</div><div>#vue3</div>')
+    const text = 'hello\n#vue3'
+    const ranges = findRanges(text, HASHTAG_REGEX, div)
+    expect(ranges.length).toBe(1)
+    expect(ranges[0].startOffset).toBe(0)
+    expect(ranges[0].endOffset).toBe('#vue3'.length)
+  })
+
+  it('handles empty element', () => {
+    const div = document.createElement('div')
+    const ranges = findRanges('', URL_REGEX, div)
+    expect(ranges).toEqual([])
   })
 })
