@@ -114,9 +114,25 @@ defineExpose({ editorRef, focus })
   line-height: 1.6;
   white-space: pre-wrap;
   word-wrap: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) transparent;
 }
 .highlighted-editor[contenteditable='false'] {
   opacity: 0.4;
+}
+
+.highlighted-editor::-webkit-scrollbar {
+  width: 6px;
+}
+.highlighted-editor::-webkit-scrollbar-track {
+  background: transparent;
+}
+.highlighted-editor::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb);
+  border-radius: 3px;
+}
+.highlighted-editor::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-thumb);
 }
 </style>
 

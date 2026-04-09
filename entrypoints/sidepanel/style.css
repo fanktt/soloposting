@@ -12,7 +12,7 @@
   --color-danger: #f87171;
   --color-text-subtle: rgba(255, 255, 255, 0.15);
   --color-select-bg: rgba(255, 255, 255, 0.06);
-  --color-scrollbar-thumb: rgba(255, 255, 255, 0.3);
+  --color-scrollbar-thumb: rgba(255, 255, 255, 0.15);
   --radius: 6px;
 
   /* Typography scale */
@@ -48,7 +48,7 @@
   --color-danger: #dc2626;
   --color-text-subtle: rgba(0, 0, 0, 0.15);
   --color-select-bg: rgba(0, 0, 0, 0.05);
-  --color-scrollbar-thumb: rgba(0, 0, 0, 0.2);
+  --color-scrollbar-thumb: rgba(0, 0, 0, 0.12);
 }
 
 *,
