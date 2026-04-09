@@ -42,6 +42,7 @@ const postError = ref('')
 const postSuccess = ref(false)
 const confirmingClear = ref(false)
 const charLimit = ref(500)
+const pendingInsertHandled = ref(false)
 const charsLeft = computed(() => charLimit.value - text.value.length)
 
 // --- Timers ---
@@ -164,9 +165,12 @@ function insertPageLink(title: string, url: string) {
 
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (changes.pendingInsert?.newValue) {
-    const { title, url } = changes.pendingInsert.newValue as { title: string, url: string }
-    insertPageLink(title, url)
-    browser.storage.local.remove('pendingInsert')
+    const pending = changes.pendingInsert.newValue as { title: string, url: string } | null
+    if (pending && !pendingInsertHandled.value) {
+      pendingInsertHandled.value = true
+      insertPageLink(pending.title, pending.url)
+      browser.storage.local.remove('pendingInsert')
+    }
   }
   if (changes.loadDraftText?.newValue) {
     text.value = changes.loadDraftText.newValue as string
@@ -230,6 +234,7 @@ async function loadDraftAndOptions() {
     showOptions.value = postOptions.showOptions
   }
   if (pendingInsert) {
+    pendingInsertHandled.value = true
     insertPageLink(pendingInsert.title, pendingInsert.url)
     browser.storage.local.remove('pendingInsert')
   }
