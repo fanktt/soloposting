@@ -32,7 +32,10 @@ export function editorTextFromNode(node: Node): string {
 }
 
 export function editorTextFromElement(element: HTMLElement): string {
-  return editorTextFromChildren(element)
+  const text = editorTextFromChildren(element)
+  // A lone <br> in empty contenteditable should be treated as empty
+  // Browsers add <br> to empty contenteditables for cursor visibility
+  return text === '\n' ? '' : text
 }
 
 function editorTextFromChildren(parent: Node): string {

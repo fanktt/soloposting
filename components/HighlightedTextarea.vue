@@ -24,6 +24,8 @@ function onInput() {
 }
 
 function onKeydown(e: KeyboardEvent) {
+  if (e.isComposing)
+    return
   if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
     e.preventDefault()
     document.execCommand('insertText', false, '\n')

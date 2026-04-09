@@ -19,4 +19,18 @@ describe('editor content service', () => {
   it('renders text with trailing newline back to editor html', () => {
     expect(editorHtmlFromText('hello\n')).toBe('hello<br>')
   })
+
+  it('treats lone br as empty text', () => {
+    const div = document.createElement('div')
+    div.innerHTML = '<br>'
+
+    expect(editorTextFromElement(div)).toBe('')
+  })
+
+  it('treats empty editor as empty text', () => {
+    const div = document.createElement('div')
+    div.innerHTML = ''
+
+    expect(editorTextFromElement(div)).toBe('')
+  })
 })
