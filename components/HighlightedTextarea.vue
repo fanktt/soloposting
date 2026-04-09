@@ -7,6 +7,24 @@ const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const editorRef = ref<HTMLDivElement>()
+const isFocused = ref(false)
+
+const URL_DISPLAY_HIGHLIGHT = 'highlight-url-display'
+const URL_EDITING_HIGHLIGHT = 'highlight-url-editing'
+const HASHTAG_DISPLAY_HIGHLIGHT = 'highlight-hashtag-display'
+const HASHTAG_EDITING_HIGHLIGHT = 'highlight-hashtag-editing'
+
+function clearHighlightRegistrations() {
+  try {
+    CSS.highlights.delete(URL_DISPLAY_HIGHLIGHT)
+    CSS.highlights.delete(URL_EDITING_HIGHLIGHT)
+    CSS.highlights.delete(HASHTAG_DISPLAY_HIGHLIGHT)
+    CSS.highlights.delete(HASHTAG_EDITING_HIGHLIGHT)
+  }
+  catch {
+    // no-op
+  }
+}
 
 // --- Composition (IME) state ---
 // During active composition the browser owns the DOM — we must not write to
@@ -68,6 +86,16 @@ function focusAtEnd() {
   })
 }
 
+function onFocus() {
+  isFocused.value = true
+  applyHighlights()
+}
+
+function onBlur() {
+  isFocused.value = false
+  applyHighlights()
+}
+
 watch(() => props.modelValue, () => {
   syncEditorFromModel()
 })
@@ -81,15 +109,17 @@ watch([() => props.modelValue, editorRef], () => {
 function applyHighlights() {
   if (!editorRef.value)
     return
+
   const text = props.modelValue
   const urlRanges = findRanges(text, URL_REGEX, editorRef.value)
   const hashtagRanges = findRanges(text, HASHTAG_REGEX, editorRef.value)
+  const urlHighlightName = isFocused.value ? URL_EDITING_HIGHLIGHT : URL_DISPLAY_HIGHLIGHT
+  const hashtagHighlightName = isFocused.value ? HASHTAG_EDITING_HIGHLIGHT : HASHTAG_DISPLAY_HIGHLIGHT
 
   try {
-    const urlHighlight = new Highlight(...urlRanges)
-    const hashtagHighlight = new Highlight(...hashtagRanges)
-    CSS.highlights.set('highlight-url', urlHighlight)
-    CSS.highlights.set('highlight-hashtag', hashtagHighlight)
+    clearHighlightRegistrations()
+    CSS.highlights.set(urlHighlightName, new Highlight(...urlRanges))
+    CSS.highlights.set(hashtagHighlightName, new Highlight(...hashtagRanges))
   }
   catch {
     // CSS.highlights not supported — graceful no-op
@@ -102,6 +132,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearHighlightRegistrations()
   try {
     CSS.highlights.clear()
   }
@@ -122,6 +153,8 @@ defineExpose({ editorRef, focus, focusAtEnd })
     aria-multiline="true"
     aria-label="Compose status"
     :contenteditable="$attrs.disabled ? false : 'plaintext-only'"
+    @focus="onFocus"
+    @blur="onBlur"
     @input="onInput"
     @compositionstart="onCompositionStart"
     @compositionend="onCompositionEnd"
@@ -145,7 +178,7 @@ defineExpose({ editorRef, focus, focusAtEnd })
   padding-right: var(--space-2);
   line-height: 1.6;
   white-space: pre-wrap;
-  word-wrap: break-word;
+  overflow-wrap: anywhere;
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar-thumb) transparent;
   scrollbar-gutter: stable;
@@ -170,12 +203,21 @@ defineExpose({ editorRef, focus, focusAtEnd })
 </style>
 
 <style>
-::highlight(highlight-url) {
+::highlight(highlight-url-display) {
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-::highlight(highlight-hashtag) {
+
+::highlight(highlight-url-editing) {
+  color: var(--color-accent);
+}
+
+::highlight(highlight-hashtag-display) {
+  color: var(--color-accent);
+}
+
+::highlight(highlight-hashtag-editing) {
   color: var(--color-accent);
 }
 </style>
