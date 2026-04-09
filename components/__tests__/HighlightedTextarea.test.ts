@@ -74,7 +74,50 @@ describe('highlighted textarea', () => {
     await nextTick()
 
     expect(highlightSet).toHaveBeenCalledTimes(2)
-    expect(highlightSet).toHaveBeenNthCalledWith(1, 'highlight-url', expect.any(HighlightMock))
-    expect(highlightSet).toHaveBeenNthCalledWith(2, 'highlight-hashtag', expect.any(HighlightMock))
+    expect(highlightSet).toHaveBeenNthCalledWith(1, 'highlight-url-display', expect.any(HighlightMock))
+    expect(highlightSet).toHaveBeenNthCalledWith(2, 'highlight-hashtag-display', expect.any(HighlightMock))
+  })
+
+  it('uses display highlight names by default and editing names while focused', async () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: 'hello https://example.com #vue3' },
+    })
+
+    highlightSet.mockClear()
+
+    const editor = wrapper.get('[role="textbox"]')
+    await editor.trigger('focus')
+    await nextTick()
+
+    expect(highlightSet).toHaveBeenNthCalledWith(1, 'highlight-url-editing', expect.any(HighlightMock))
+    expect(highlightSet).toHaveBeenNthCalledWith(2, 'highlight-hashtag-editing', expect.any(HighlightMock))
+
+    highlightSet.mockClear()
+
+    await editor.trigger('blur')
+    await nextTick()
+
+    expect(highlightSet).toHaveBeenNthCalledWith(1, 'highlight-url-display', expect.any(HighlightMock))
+    expect(highlightSet).toHaveBeenNthCalledWith(2, 'highlight-hashtag-display', expect.any(HighlightMock))
+  })
+
+  it('preserves parent focus and blur listeners while toggling highlight mode', async () => {
+    const onFocus = vi.fn()
+    const onBlur = vi.fn()
+
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: 'https://example.com #vue3' },
+      attrs: {
+        onFocus,
+        onBlur,
+      },
+    })
+
+    const editor = wrapper.get('[role="textbox"]')
+    await editor.trigger('focus')
+    await editor.trigger('blur')
+
+    expect(onFocus).toHaveBeenCalledTimes(1)
+    expect(onBlur).toHaveBeenCalledTimes(1)
   })
 })
