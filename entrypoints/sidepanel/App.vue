@@ -61,28 +61,28 @@ function navigate(payload: NavigatePayload) {
       {{ viewAnnouncement }}
     </div>
     <main>
-    <WelcomeView
-      v-if="currentView === 'welcome'"
-      :instance-error="connectError"
-      @navigate="navigate"
-    />
-    <AuthorizingView
-      v-else-if="currentView === 'authorizing'"
-      :instance-url="instanceUrl"
-      @navigate="navigate"
-    />
-    <SettingsView
-      v-else-if="currentView === 'settings'"
-      @navigate="navigate"
-    />
-    <PostView
-      v-else-if="currentView === 'post'"
-      @navigate="navigate"
-    />
-    <DraftView
-      v-else-if="currentView === 'draft'"
-      @navigate="navigate"
-    />
+      <WelcomeView
+        v-if="currentView === 'welcome'"
+        :instance-error="connectError"
+        @navigate="navigate"
+      />
+      <AuthorizingView
+        v-else-if="currentView === 'authorizing'"
+        :instance-url="instanceUrl"
+        @navigate="navigate"
+      />
+      <SettingsView
+        v-else-if="currentView === 'settings'"
+        @navigate="navigate"
+      />
+      <PostView
+        v-else-if="currentView === 'post'"
+        @navigate="navigate"
+      />
+      <DraftView
+        v-else-if="currentView === 'draft'"
+        @navigate="navigate"
+      />
     </main>
   </template>
 </template>

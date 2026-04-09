@@ -161,13 +161,28 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
 function insertPageLink(title: string, url: string) {
   const snippet = title ? `${title}\n${url}` : url
   text.value = text.value ? `${text.value}\n\n${snippet}` : snippet
+  // Move cursor to end of contenteditable after insertion
+  nextTick(() => {
+    const el = editorRef.value?.editorRef
+    if (!el)
+      return
+    el.focus()
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    range.collapse(false)
+    const sel = window.getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(range)
+  })
 }
 
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (changes.pendingInsert?.newValue) {
     const pending = changes.pendingInsert.newValue as { title: string, url: string } | null
-    if (pending && !pendingInsertHandled.value) {
-      pendingInsertHandled.value = true
+    if (pending) {
+      // Reset flag for fresh context menu clicks (new pendingInsert)
+      // This allows the user to clear textarea and share again
+      pendingInsertHandled.value = false
       insertPageLink(pending.title, pending.url)
       browser.storage.local.remove('pendingInsert')
     }
