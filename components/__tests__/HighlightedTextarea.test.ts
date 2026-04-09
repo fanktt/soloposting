@@ -31,37 +31,34 @@ describe('highlighted textarea', () => {
     vi.unstubAllGlobals()
   })
 
-  it('emits pasted multiline text from the rendered editor DOM', async () => {
+  it('emits text content from the editor DOM on input', async () => {
     const wrapper = mount(HighlightedTextarea, {
       props: { modelValue: '' },
     })
 
     const editor = wrapper.get('[role="textbox"]')
-    editor.element.innerHTML = 'hello<br>https://example.com\n#vue3'
+    editor.element.textContent = 'hello\nhttps://example.com\n#vue3'
     await editor.trigger('input')
 
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['hello\nhttps://example.com\n#vue3'])
   })
 
-  it('preserves a trailing newline when reading from editor content', async () => {
-    const wrapper = mount(HighlightedTextarea, {
-      props: { modelValue: '' },
-    })
-
-    const editor = wrapper.get('[role="textbox"]')
-    editor.element.innerHTML = 'hello<br>'
-    await editor.trigger('input')
-
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['hello\n'])
-  })
-
-  it('renders external multiline model values back into editor html', async () => {
+  it('renders external multiline model values into editor textContent', async () => {
     const wrapper = mount(HighlightedTextarea, {
       props: { modelValue: 'hello\n#vue3\n' },
     })
 
     const editor = wrapper.get('[role="textbox"]')
-    expect(editor.element.innerHTML).toBe('hello<br>#vue3<br>')
+    expect(editor.element.textContent).toBe('hello\n#vue3\n')
+  })
+
+  it('sets contenteditable to plaintext-only', () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: '' },
+    })
+
+    const editor = wrapper.get('[role="textbox"]')
+    expect(editor.element.getAttribute('contenteditable')).toBe('plaintext-only')
   })
 
   it('reapplies url and hashtag highlights after prop changes', async () => {

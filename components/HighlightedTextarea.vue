@@ -1,23 +1,42 @@
 <!-- components/HighlightedTextarea.vue -->
 <script lang="ts" setup>
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { editorHtmlFromText, editorTextFromElement } from '@/services/editorContentService'
 import { findRanges, HASHTAG_REGEX, URL_REGEX } from '@/services/highlightService'
 
 const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const editorRef = ref<HTMLDivElement>()
+
+// --- Composition (IME) state ---
+// During active composition the browser owns the DOM — we must not write to
+// it or emit model updates. Values are only synced on compositionend.
 const isComposing = ref(false)
+
+function onCompositionStart() {
+  isComposing.value = true
+}
+
+function onCompositionEnd() {
+  // Safari can fire compositionend without a prior compositionstart (OS-level
+  // autocomplete). Guard to avoid a spurious onInput.
+  if (!isComposing.value)
+    return
+  isComposing.value = false
+  onInput()
+}
+
+// --- DOM ↔ model helpers ---
+// With contenteditable="plaintext-only" + white-space: pre-wrap, newlines are
+// stored as \n in text nodes (not <br>). textContent is the canonical read.
 
 function syncEditorFromModel() {
   if (!editorRef.value)
     return
   if (isComposing.value)
     return
-  const current = editorTextFromElement(editorRef.value)
-  if (current !== props.modelValue)
-    editorRef.value.innerHTML = editorHtmlFromText(props.modelValue)
+  if (editorRef.value.textContent !== props.modelValue)
+    editorRef.value.textContent = props.modelValue
 }
 
 function onInput() {
@@ -25,26 +44,28 @@ function onInput() {
     return
   if (isComposing.value)
     return
-  emit('update:modelValue', editorTextFromElement(editorRef.value))
-}
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.isComposing)
-    return
-  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-    e.preventDefault()
-    document.execCommand('insertText', false, '\n')
-  }
-}
-
-function onPaste(e: ClipboardEvent) {
-  e.preventDefault()
-  const text = e.clipboardData?.getData('text/plain') ?? ''
-  document.execCommand('insertText', false, text)
+  const newVal = editorRef.value.textContent ?? ''
+  if (newVal !== props.modelValue)
+    emit('update:modelValue', newVal)
 }
 
 function focus() {
   nextTick(() => editorRef.value?.focus())
+}
+
+function focusAtEnd() {
+  nextTick(() => {
+    const el = editorRef.value
+    if (!el)
+      return
+    el.focus()
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    range.collapse(false)
+    const sel = window.getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(range)
+  })
 }
 
 watch(() => props.modelValue, () => {
@@ -52,6 +73,8 @@ watch(() => props.modelValue, () => {
 })
 
 watch([() => props.modelValue, editorRef], () => {
+  if (isComposing.value)
+    return
   nextTick(applyHighlights)
 })
 
@@ -87,7 +110,7 @@ onUnmounted(() => {
   }
 })
 
-defineExpose({ editorRef, focus })
+defineExpose({ editorRef, focus, focusAtEnd })
 </script>
 
 <template>
@@ -98,12 +121,10 @@ defineExpose({ editorRef, focus })
     role="textbox"
     aria-multiline="true"
     aria-label="Compose status"
-    :contenteditable="!$attrs.disabled"
+    :contenteditable="$attrs.disabled ? false : 'plaintext-only'"
     @input="onInput"
-    @keydown="onKeydown"
-    @paste="onPaste"
-    @compositionstart="isComposing = true"
-    @compositionend="isComposing = false; onInput()"
+    @compositionstart="onCompositionStart"
+    @compositionend="onCompositionEnd"
   />
 </template>
 

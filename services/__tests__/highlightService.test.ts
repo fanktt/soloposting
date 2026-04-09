@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findRanges, HASHTAG_REGEX, URL_REGEX } from '../highlightService'
 
-function createEditorWithHtml(html: string): HTMLElement {
-  const div = document.createElement('div')
-  div.innerHTML = html
-  return div
-}
-
 describe('url_regex', () => {
   it('matches https://example.com', () => {
     const matches = [...'Check https://example.com out'.matchAll(URL_REGEX)]
@@ -124,7 +118,7 @@ describe('hashtag_regex', () => {
 })
 
 describe('find_ranges', () => {
-  it('returns empty array for empty element', () => {
+  it('returns empty array for null element', () => {
     const ranges = findRanges('', URL_REGEX, null)
     expect(ranges).toEqual([])
   })
@@ -141,7 +135,6 @@ describe('find_ranges', () => {
     div.textContent = 'Visit https://example.com now'
     const ranges = findRanges('Visit https://example.com now', URL_REGEX, div)
     expect(ranges.length).toBe(1)
-    const _textNode = div.firstChild as Text
     expect(ranges[0].startOffset).toBe(6)
     expect(ranges[0].endOffset).toBe(6 + 'https://example.com'.length)
   })
@@ -162,8 +155,11 @@ describe('find_ranges', () => {
     expect(ranges.length).toBe(2)
   })
 
-  it('finds URL across br elements', () => {
-    const div = createEditorWithHtml('hello<br>https://example.com')
+  it('finds URL in second text node after newline split', () => {
+    // Simulates browser splitting text nodes on Enter
+    const div = document.createElement('div')
+    div.appendChild(document.createTextNode('hello\n'))
+    div.appendChild(document.createTextNode('https://example.com'))
     const text = 'hello\nhttps://example.com'
     const ranges = findRanges(text, URL_REGEX, div)
     expect(ranges.length).toBe(1)
@@ -171,17 +167,10 @@ describe('find_ranges', () => {
     expect(ranges[0].endOffset).toBe('https://example.com'.length)
   })
 
-  it('finds hashtag in second text node after br', () => {
-    const div = createEditorWithHtml('hello<br>#vue3')
-    const text = 'hello\n#vue3'
-    const ranges = findRanges(text, HASHTAG_REGEX, div)
-    expect(ranges.length).toBe(1)
-    expect(ranges[0].startOffset).toBe(0)
-    expect(ranges[0].endOffset).toBe('#vue3'.length)
-  })
-
-  it('finds hashtag in second block after div wrappers', () => {
-    const div = createEditorWithHtml('<div>hello</div><div>#vue3</div>')
+  it('finds hashtag in second text node after newline split', () => {
+    const div = document.createElement('div')
+    div.appendChild(document.createTextNode('hello\n'))
+    div.appendChild(document.createTextNode('#vue3'))
     const text = 'hello\n#vue3'
     const ranges = findRanges(text, HASHTAG_REGEX, div)
     expect(ranges.length).toBe(1)

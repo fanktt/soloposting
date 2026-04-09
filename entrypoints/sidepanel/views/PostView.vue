@@ -42,7 +42,6 @@ const postError = ref('')
 const postSuccess = ref(false)
 const confirmingClear = ref(false)
 const charLimit = ref(500)
-const pendingInsertHandled = ref(false)
 const charsLeft = computed(() => charLimit.value - text.value.length)
 
 // --- Timers ---
@@ -161,28 +160,15 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
 function insertPageLink(title: string, url: string) {
   const snippet = title ? `${title}\n${url}` : url
   text.value = text.value ? `${text.value}\n\n${snippet}` : snippet
-  // Move cursor to end of contenteditable after insertion
-  nextTick(() => {
-    const el = editorRef.value?.editorRef
-    if (!el)
-      return
-    el.focus()
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    range.collapse(false)
-    const sel = window.getSelection()
-    sel?.removeAllRanges()
-    sel?.addRange(range)
-  })
+  // Delegate cursor placement to the component — it runs after
+  // syncEditorFromModel has flushed innerHTML, avoiding a race condition.
+  editorRef.value?.focusAtEnd()
 }
 
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (changes.pendingInsert?.newValue) {
     const pending = changes.pendingInsert.newValue as { title: string, url: string } | null
     if (pending) {
-      // Reset flag for fresh context menu clicks (new pendingInsert)
-      // This allows the user to clear textarea and share again
-      pendingInsertHandled.value = false
       insertPageLink(pending.title, pending.url)
       browser.storage.local.remove('pendingInsert')
     }
@@ -249,7 +235,6 @@ async function loadDraftAndOptions() {
     showOptions.value = postOptions.showOptions
   }
   if (pendingInsert) {
-    pendingInsertHandled.value = true
     insertPageLink(pendingInsert.title, pendingInsert.url)
     browser.storage.local.remove('pendingInsert')
   }
