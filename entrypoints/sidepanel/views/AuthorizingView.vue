@@ -66,7 +66,7 @@ onMounted(startAuth)
 </script>
 
 <template>
-  <div class="authorizing">
+  <div class="authorizing" aria-live="polite">
     <!-- Spinner state -->
     <template v-if="!isError">
       <div class="spinner" role="status" aria-label="Loading" />

@@ -51,9 +51,10 @@ function authorize() {
         class="input-url"
         type="text"
         placeholder="mastodon.social"
+        aria-describedby="instance-url-error"
         @keydown.enter="authorize"
       >
-      <span v-if="displayError" class="error" role="alert">{{ displayError }}</span>
+      <span v-if="displayError" id="instance-url-error" class="error" role="alert">{{ displayError }}</span>
     </div>
     <button class="btn-primary" aria-label="Authorize" @click="authorize">
       Authorize <span aria-hidden="true">→</span>

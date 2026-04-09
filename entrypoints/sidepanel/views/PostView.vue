@@ -340,11 +340,20 @@ async function _handleSaveDraft() {
               <button class="options-toggle" :aria-expanded="showOptions" aria-controls="options-grid" :disabled="postSuccess" @click="toggleOptions">
                 {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
               </button>
-              <span class="char-count" :class="{ warn: charsLeft < 20, over: charsLeft < 0 }" :aria-label="`${charsLeft} characters remaining`">{{ charsLeft }}</span>
+              <span
+                class="char-count"
+                :class="{ warn: charsLeft < 20, over: charsLeft < 0 }"
+                aria-live="polite"
+              >{{ charsLeft }}<span class="sr-only"> characters remaining</span></span>
             </div>
 
             <!-- Options grid -->
-            <div v-show="showOptions" id="options-grid" class="options-grid">
+            <div
+              v-show="showOptions"
+              id="options-grid"
+              class="options-grid"
+              :aria-hidden="!showOptions"
+            >
               <label class="option-label" for="select-visibility">Visibility</label>
               <select id="select-visibility" v-model="visibility" class="select" :disabled="postSuccess">
                 <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
@@ -410,7 +419,7 @@ async function _handleSaveDraft() {
           Drafts
         </button>
         -->
-        <button class="settings-btn" @click="emit('navigate', 'settings')">
+        <button class="settings-btn" aria-label="Go to settings" @click="emit('navigate', 'settings')">
           Settings
         </button>
       </div>

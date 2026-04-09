@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { NavigatePayload, ViewName } from '@/types/navigation'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { getStoredAuth } from '@/services/authService'
 import AuthorizingView from './views/AuthorizingView.vue'
 import DraftView from './views/DraftView.vue'
@@ -12,11 +12,29 @@ const currentView = ref<ViewName>('welcome')
 const instanceUrl = ref('')
 const connectError = ref('')
 const ready = ref(false)
+const viewAnnouncement = ref('')
+
+const viewLabels: Record<ViewName, string> = {
+  welcome: 'Welcome',
+  authorizing: 'Connecting',
+  settings: 'Settings',
+  post: 'Compose',
+  draft: 'Drafts',
+}
 
 onMounted(async () => {
   const stored = await getStoredAuth()
   currentView.value = stored ? 'post' : 'welcome'
   ready.value = true
+  announceView(currentView.value)
+})
+
+function announceView(view: ViewName) {
+  viewAnnouncement.value = viewLabels[view] || view
+}
+
+watch(currentView, (view) => {
+  announceView(view)
 })
 
 function navigate(payload: NavigatePayload) {
@@ -36,9 +54,13 @@ function navigate(payload: NavigatePayload) {
 
 <template>
   <div v-if="!ready" class="loading">
-    <div class="loading-spinner" />
+    <div class="loading-spinner" role="status" aria-label="Loading" />
   </div>
   <template v-else>
+    <div aria-live="polite" aria-atomic="true" class="sr-only">
+      {{ viewAnnouncement }}
+    </div>
+    <main>
     <WelcomeView
       v-if="currentView === 'welcome'"
       :instance-error="connectError"
@@ -61,6 +83,7 @@ function navigate(payload: NavigatePayload) {
       v-else-if="currentView === 'draft'"
       @navigate="navigate"
     />
+    </main>
   </template>
 </template>
 

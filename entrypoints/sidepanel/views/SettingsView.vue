@@ -75,7 +75,7 @@ async function logout() {
             class="avatar"
             :alt="`${account.displayName}'s avatar`"
           >
-          <div v-else class="avatar-placeholder">
+          <div v-else class="avatar-placeholder" aria-hidden="true">
             🐘
           </div>
           <div class="info">
@@ -182,7 +182,7 @@ async function logout() {
       -->
 
       <button class="btn-primary" @click="$emit('navigate', 'post')">
-        ♪ Start Solo
+        <span aria-hidden="true">♪</span> Start Solo
       </button>
     </div>
   </div>

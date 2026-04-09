@@ -106,7 +106,7 @@ async function onLoad(draft: Draft) {
           <button
             class="btn-delete"
             :class="{ confirming: confirmingDelete === draft.id }"
-            aria-live="polite"
+            :aria-label="confirmingDelete === draft.id ? 'Confirm delete' : 'Delete draft'"
             @click="onDelete(draft.id)"
           >
             {{ confirmingDelete === draft.id ? 'Sure?' : 'Delete' }}
@@ -114,7 +114,7 @@ async function onLoad(draft: Draft) {
           <button
             class="btn-load"
             :class="{ confirming: confirmingLoad === draft.id }"
-            aria-live="polite"
+            :aria-label="confirmingLoad === draft.id ? 'Confirm replace current draft' : 'Edit draft'"
             @click="onLoad(draft)"
           >
             {{ confirmingLoad === draft.id ? 'Replace?' : 'Edit' }}
@@ -125,10 +125,10 @@ async function onLoad(draft: Draft) {
 
     <div class="bottom-bar">
       <div class="bottom-actions">
-        <button class="settings-btn" @click="emit('navigate', 'post')">
+        <button class="settings-btn" aria-label="Go to compose" @click="emit('navigate', 'post')">
           Solo
         </button>
-        <button class="settings-btn" @click="emit('navigate', 'settings')">
+        <button class="settings-btn" aria-label="Go to settings" @click="emit('navigate', 'settings')">
           Settings
         </button>
       </div>

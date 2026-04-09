@@ -89,6 +89,7 @@ defineExpose({ editorRef, focus })
     v-bind="$attrs"
     class="highlighted-editor"
     role="textbox"
+    aria-multiline="true"
     aria-label="Compose status"
     :contenteditable="!$attrs.disabled"
     @input="onInput"
