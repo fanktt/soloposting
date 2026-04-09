@@ -23,6 +23,8 @@ function syncEditorFromModel() {
 function onInput() {
   if (!editorRef.value)
     return
+  if (isComposing.value)
+    return
   emit('update:modelValue', editorTextFromElement(editorRef.value))
 }
 
