@@ -1,49 +1,83 @@
-import { describe, expect, it } from 'vitest'
-import { findRanges, HASHTAG_REGEX, URL_REGEX } from '../../services/highlightService'
+import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import HighlightedTextarea from '../HighlightedTextarea.vue'
 
-describe('highlighted textarea integration', () => {
-  it('url regex matches basic urls', () => {
-    const text = 'Visit https://example.com for info'
-    const matches = [...text.matchAll(URL_REGEX)]
-    expect(matches.length).toBe(1)
-    expect(matches[0][0]).toBe('https://example.com')
+const highlightSet = vi.fn()
+const highlightClear = vi.fn()
+
+class HighlightMock {
+  ranges: Range[]
+
+  constructor(...ranges: Range[]) {
+    this.ranges = ranges
+  }
+}
+
+describe('highlighted textarea', () => {
+  beforeEach(() => {
+    highlightSet.mockReset()
+    highlightClear.mockReset()
+    vi.stubGlobal('Highlight', HighlightMock)
+    vi.stubGlobal('CSS', {
+      highlights: {
+        set: highlightSet,
+        clear: highlightClear,
+      },
+    })
   })
 
-  it('hashtag regex matches hashtags', () => {
-    const text = 'Hello #vue3 and #日本語'
-    const matches = [...text.matchAll(HASHTAG_REGEX)]
-    expect(matches.length).toBe(2)
-    expect(matches[0][0]).toBe('#vue3')
-    expect(matches[1][0]).toBe('#日本語')
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
-  it('find ranges returns correct offsets for url', () => {
-    const div = document.createElement('div')
-    const text = 'Visit https://example.com now'
-    div.textContent = text
-    const ranges = findRanges(text, URL_REGEX, div)
-    expect(ranges.length).toBe(1)
-    expect(ranges[0].startOffset).toBe(6)
-    expect(ranges[0].endOffset).toBe(6 + 'https://example.com'.length)
+  it('emits pasted multiline text from the rendered editor DOM', async () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: '' },
+    })
+
+    const editor = wrapper.get('[role="textbox"]')
+    editor.element.innerHTML = 'hello<br>https://example.com\n#vue3'
+    await editor.trigger('input')
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['hello\nhttps://example.com\n#vue3'])
   })
 
-  it('url with fragment and hashtag both detected', () => {
-    const text = 'https://example.com#section'
-    const urlMatches = [...text.matchAll(URL_REGEX)]
-    expect(urlMatches.length).toBe(1)
-    expect(urlMatches[0][0]).toBe('https://example.com#section')
-    // Note: hashtag regex also matches the fragment as a hashtag
-    const hashtags = [...text.matchAll(HASHTAG_REGEX)]
-    expect(hashtags.length).toBe(1)
-    expect(hashtags[0][0]).toBe('#section')
+  it('preserves a trailing newline when reading from editor content', async () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: '' },
+    })
+
+    const editor = wrapper.get('[role="textbox"]')
+    editor.element.innerHTML = 'hello<br>'
+    await editor.trigger('input')
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['hello\n'])
   })
 
-  it('mixed url and hashtag', () => {
-    const text = 'Visit https://vuejs.org for #vue3 tips!'
-    const urls = [...text.matchAll(URL_REGEX)]
-    const tags = [...text.matchAll(HASHTAG_REGEX)]
-    expect(urls.length).toBe(1)
-    expect(tags.length).toBe(1)
-    expect(tags[0][0]).toBe('#vue3')
+  it('renders external multiline model values back into editor html', async () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: 'hello\n#vue3\n' },
+    })
+
+    const editor = wrapper.get('[role="textbox"]')
+    expect(editor.element.innerHTML).toBe('hello<br>#vue3<br>')
+  })
+
+  it('reapplies url and hashtag highlights after prop changes', async () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: '' },
+    })
+
+    highlightSet.mockClear()
+
+    await wrapper.setProps({
+      modelValue: 'hello\nhttps://example.com\n#vue3',
+    })
+    await nextTick()
+
+    expect(highlightSet).toHaveBeenCalledTimes(2)
+    expect(highlightSet).toHaveBeenNthCalledWith(1, 'highlight-url', expect.any(HighlightMock))
+    expect(highlightSet).toHaveBeenNthCalledWith(2, 'highlight-hashtag', expect.any(HighlightMock))
   })
 })

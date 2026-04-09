@@ -1,6 +1,6 @@
 <!-- components/HighlightedTextarea.vue -->
 <script lang="ts" setup>
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { editorHtmlFromText, editorTextFromElement } from '@/services/editorContentService'
 import { findRanges, HASHTAG_REGEX, URL_REGEX } from '@/services/highlightService'
 
@@ -8,6 +8,14 @@ const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const editorRef = ref<HTMLDivElement>()
+
+function syncEditorFromModel() {
+  if (!editorRef.value)
+    return
+  const current = editorTextFromElement(editorRef.value)
+  if (current !== props.modelValue)
+    editorRef.value.innerHTML = editorHtmlFromText(props.modelValue)
+}
 
 function onInput() {
   if (!editorRef.value)
@@ -32,13 +40,8 @@ function focus() {
   nextTick(() => editorRef.value?.focus())
 }
 
-watch(() => props.modelValue, (newVal) => {
-  if (!editorRef.value)
-    return
-  const current = editorTextFromElement(editorRef.value)
-  if (current !== newVal) {
-    editorRef.value.innerHTML = editorHtmlFromText(newVal)
-  }
+watch(() => props.modelValue, () => {
+  syncEditorFromModel()
 })
 
 watch([() => props.modelValue, editorRef], () => {
@@ -62,6 +65,11 @@ function applyHighlights() {
     // CSS.highlights not supported — graceful no-op
   }
 }
+
+onMounted(() => {
+  syncEditorFromModel()
+  applyHighlights()
+})
 
 onUnmounted(() => {
   try {

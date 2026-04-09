@@ -22,6 +22,8 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^7.7.3",
+    "@vitejs/plugin-vue": "^6.0.5",
+    "@vue/test-utils": "^2.4.6",
     "@wxt-dev/module-vue": "^1.0.3",
     "eslint": "^10.0.3",
     "eslint-plugin-format": "^2.0.1",
