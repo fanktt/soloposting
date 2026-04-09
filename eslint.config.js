@@ -14,8 +14,10 @@ export default antfu({
     '.gemini/skills/**',
     '.opencode/command/**',
     '.opencode/skills/**',
+    '.opencode/package.json',
     'openspec/**',
     'CLAUDE.md',
+    'CLAUDE.original.md',
     'AGENTS.md',
   ],
 })
