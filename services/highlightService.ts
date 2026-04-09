@@ -1,7 +1,7 @@
 import { editorTextFromNode, isEditorBlockElement } from './editorContentService'
 
 export const URL_REGEX = /https?:\/\/[^\s<]+(?<![.,;:!?)])/g
-export const HASHTAG_REGEX = /#[\w\u4E00-\u9FFF]+/g
+export const HASHTAG_REGEX = /(?<![\w\u4E00-\u9FFF])#[\w\u4E00-\u9FFF]+/g
 
 function buildTextNodeMap(element: HTMLElement): { node: Text, start: number }[] {
   const map: { node: Text, start: number }[] = []

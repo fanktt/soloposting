@@ -92,6 +92,35 @@ describe('hashtag_regex', () => {
     expect(matches.length).toBe(1)
     expect(matches[0][0]).toBe('#my_tag')
   })
+
+  it('does not match # preceded by word char (Clear#Clear)', () => {
+    const matches = [...'Clear#Clear'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(0)
+  })
+
+  it('does not match # preceded by CJK word (測試#測試)', () => {
+    const matches = [...'測試#測試'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(0)
+  })
+
+  it('matches valid hashtag after space', () => {
+    const matches = [...'Hello #vue3 and #typescript'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(2)
+    expect(matches[0][0]).toBe('#vue3')
+    expect(matches[1][0]).toBe('#typescript')
+  })
+
+  it('matches hashtag at start of string', () => {
+    const matches = [...'#hello world'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(1)
+    expect(matches[0][0]).toBe('#hello')
+  })
+
+  it('matches hashtag after newline', () => {
+    const matches = [...'hello\n#world'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(1)
+    expect(matches[0][0]).toBe('#world')
+  })
 })
 
 describe('find_ranges', () => {
