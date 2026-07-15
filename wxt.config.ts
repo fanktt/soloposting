@@ -2,6 +2,14 @@ import { defineConfig } from 'wxt'
 
 export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
+  vite: () => ({
+    build: {
+      // Vite 8 defaults CSS minification to lightningcss, which doesn't
+      // recognize ::highlight() yet and warns on every build. esbuild
+      // minifies it silently and correctly.
+      cssMinify: 'esbuild',
+    },
+  }),
   manifest: ({ browser }) => ({
     name: 'Solo Posting',
     permissions: [
@@ -15,7 +23,10 @@ export default defineConfig({
       browser_specific_settings: {
         gecko: {
           id: 'soloposting@extension',
-          strict_min_version: '109.0',
+          strict_min_version: '140.0',
+          data_collection_permissions: {
+            required: ['none'],
+          },
         },
       },
     }),

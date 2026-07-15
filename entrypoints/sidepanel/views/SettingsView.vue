@@ -41,11 +41,13 @@ function toggleTheme(value: Theme) {
   setTheme(value)
 }
 
+// eslint-disable-next-line unused-imports/no-unused-vars
 function toggleDrafts(value: boolean) {
   draftsEnabled.value = value
   setDraftsEnabled(value)
 }
 
+// eslint-disable-next-line unused-imports/no-unused-vars
 function toggleFocusMode(value: boolean) {
   focusModeEnabled.value = value
   setFocusModeEnabled(value)
@@ -59,7 +61,9 @@ async function logout() {
 
 <template>
   <div v-if="ready" class="settings">
-    <h2>Account</h2>
+    <h2 class="section-heading">
+      Account
+    </h2>
 
     <div v-if="account" class="account-section">
       <!-- Account card -->
@@ -71,7 +75,7 @@ async function logout() {
             class="avatar"
             :alt="`${account.displayName}'s avatar`"
           >
-          <div v-else class="avatar-placeholder">
+          <div v-else class="avatar-placeholder" aria-hidden="true">
             🐘
           </div>
           <div class="info">
@@ -107,7 +111,9 @@ async function logout() {
     </div>
 
     <div class="settings-bottom">
-      <h2>Settings</h2>
+      <h2 class="section-heading">
+        Settings
+      </h2>
       <div class="feature-row">
         <span class="feature-label">Appearance</span>
         <div class="theme-toggle" role="group" aria-label="Appearance">
@@ -176,7 +182,7 @@ async function logout() {
       -->
 
       <button class="btn-primary" @click="$emit('navigate', 'post')">
-        ♪ Start Solo
+        <span aria-hidden="true">♪</span> Start Solo
       </button>
     </div>
   </div>
@@ -187,17 +193,17 @@ async function logout() {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 24px;
-  gap: 16px;
+  padding: var(--space-6);
+  gap: var(--space-4);
 }
-h2 {
-  font-size: 20px;
+.section-heading {
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 .account-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .card {
   background: var(--color-surface);
@@ -208,8 +214,8 @@ h2 {
 .card-main {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px;
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 .avatar {
   width: 40px;
@@ -226,21 +232,21 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: var(--text-xl);
   flex-shrink: 0;
 }
 .info {
   min-width: 0;
 }
 .name {
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .handle {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -249,8 +255,8 @@ h2 {
 .profile-link {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
+  gap: var(--space-2);
+  font-size: var(--text-base);
   color: var(--color-accent);
   text-decoration: none;
 }
@@ -258,43 +264,42 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-border);
 }
 .logout-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 0;
   background: none;
   border: none;
   color: var(--color-danger);
-  font-size: 15px;
+  font-size: var(--text-base);
   cursor: pointer;
   text-align: right;
 }
 .loading {
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-base);
 }
 .settings-bottom {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 .btn-primary {
-  margin-top: 24px;
-  font-size: 16px;
+  margin-top: var(--space-6);
 }
 .feature-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .feature-label {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-text);
 }
 .feature-row .theme-toggle {
@@ -309,12 +314,13 @@ h2 {
 }
 .theme-btn {
   flex: 1;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-base);
   cursor: pointer;
+  text-align: center;
   transition:
     background 0.2s,
     color 0.2s;

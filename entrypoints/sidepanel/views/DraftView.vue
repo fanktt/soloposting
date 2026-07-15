@@ -106,7 +106,7 @@ async function onLoad(draft: Draft) {
           <button
             class="btn-delete"
             :class="{ confirming: confirmingDelete === draft.id }"
-            aria-live="polite"
+            :aria-label="confirmingDelete === draft.id ? 'Confirm delete' : 'Delete draft'"
             @click="onDelete(draft.id)"
           >
             {{ confirmingDelete === draft.id ? 'Sure?' : 'Delete' }}
@@ -114,7 +114,7 @@ async function onLoad(draft: Draft) {
           <button
             class="btn-load"
             :class="{ confirming: confirmingLoad === draft.id }"
-            aria-live="polite"
+            :aria-label="confirmingLoad === draft.id ? 'Confirm replace current draft' : 'Edit draft'"
             @click="onLoad(draft)"
           >
             {{ confirmingLoad === draft.id ? 'Replace?' : 'Edit' }}
@@ -125,10 +125,10 @@ async function onLoad(draft: Draft) {
 
     <div class="bottom-bar">
       <div class="bottom-actions">
-        <button class="settings-btn" @click="emit('navigate', 'post')">
+        <button class="settings-btn" aria-label="Go to compose" @click="emit('navigate', 'post')">
           Solo
         </button>
-        <button class="settings-btn" @click="emit('navigate', 'settings')">
+        <button class="settings-btn" aria-label="Go to settings" @click="emit('navigate', 'settings')">
           Settings
         </button>
       </div>
@@ -141,27 +141,27 @@ async function onLoad(draft: Draft) {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 24px;
-  padding-bottom: 48px;
-  gap: 16px;
+  padding: var(--space-6);
+  padding-bottom: var(--space-12);
+  gap: var(--space-4);
 }
 
 .draft-title {
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 
 .empty-state {
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: var(--text-base);
   text-align: center;
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .draft-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .bottom-bar {
@@ -169,7 +169,7 @@ async function onLoad(draft: Draft) {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 10px 16px;
+  padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -177,57 +177,43 @@ async function onLoad(draft: Draft) {
 
 .bottom-actions {
   display: flex;
-  gap: 4px;
-}
-
-.settings-btn {
-  background: none;
-  border: none;
-  color: var(--color-text-subtle);
-  font-size: 15px;
-  cursor: pointer;
-  padding: 4px;
-  transition: color 0.15s;
-}
-
-.settings-btn:hover {
-  color: var(--color-text-muted);
+  gap: var(--space-1);
 }
 
 .draft-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 .draft-preview {
-  font-size: 17px;
+  font-size: var(--text-md);
   color: var(--color-text);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   line-height: 1.4;
 }
 
 .draft-meta {
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--color-text-muted);
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 
 .draft-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .btn-load {
-  padding: 3px 5px;
+  padding: var(--space-1);
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: var(--text-md);
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -237,12 +223,12 @@ async function onLoad(draft: Draft) {
 }
 
 .btn-delete {
-  padding: 3px 5px;
+  padding: var(--space-1);
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: var(--text-md);
   cursor: pointer;
   transition: color 0.15s;
 }
