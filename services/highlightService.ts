@@ -1,7 +1,33 @@
-import { buildTextNodeMap } from './editorContentService'
+import type { buildTextNodeMap } from './editorContentService'
 
-export const URL_REGEX = /https?:\/\/[^\s<]+(?<![.,;:!?)])/g
+export const URL_REGEX = /https?:\/\/[^\s<]+(?<![.,;:!?)>"'\]}])/g
 export const HASHTAG_REGEX = /(?<![\w\u4E00-\u9FFF])#[\w\u4E00-\u9FFF]+/g
+
+export interface Span {
+  start: number
+  end: number
+}
+
+function overlapsAny(span: Span, others: Span[]): boolean {
+  return others.some(other => span.start < other.end && other.start < span.end)
+}
+
+export function findMatchSpans(text: string, regex: RegExp): Span[] {
+  const spans: Span[] = []
+  regex.lastIndex = 0
+  let match = regex.exec(text)
+  while (match !== null) {
+    spans.push({ start: match.index, end: match.index + match[0].length })
+    match = regex.exec(text)
+  }
+  return spans
+}
+
+export function findHighlightSpans(text: string): { url: Span[], hashtag: Span[] } {
+  const url = findMatchSpans(text, URL_REGEX)
+  const hashtag = findMatchSpans(text, HASHTAG_REGEX).filter(span => !overlapsAny(span, url))
+  return { url, hashtag }
+}
 
 function charOffsetToRange(
   map: { node: Text, start: number }[],
@@ -35,26 +61,15 @@ function charOffsetToRange(
   return range
 }
 
-export function findRanges(
-  text: string,
-  regex: RegExp,
-  element: HTMLElement | null,
+export function spansToRanges(
+  spans: Span[],
+  map: ReturnType<typeof buildTextNodeMap>,
 ): Range[] {
-  if (!element)
-    return []
-
-  const map = buildTextNodeMap(element)
-  if (map.length === 0)
-    return []
-
   const ranges: Range[] = []
-  regex.lastIndex = 0
-  let match = regex.exec(text)
-  while (match !== null) {
-    const range = charOffsetToRange(map, match.index, match.index + match[0].length)
+  for (const span of spans) {
+    const range = charOffsetToRange(map, span.start, span.end)
     if (range)
       ranges.push(range)
-    match = regex.exec(text)
   }
   return ranges
 }

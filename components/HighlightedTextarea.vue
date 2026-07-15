@@ -1,9 +1,18 @@
 <!-- components/HighlightedTextarea.vue -->
 <script lang="ts" setup>
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { findRanges, HASHTAG_REGEX, URL_REGEX } from '@/services/highlightService'
+import { buildTextNodeMap } from '@/services/editorContentService'
+import { findHighlightSpans, spansToRanges } from '@/services/highlightService'
 
-const props = defineProps<{ modelValue: string }>()
+const props = withDefaults(defineProps<{
+  modelValue: string
+  disabled?: boolean
+  ariaLabel?: string
+}>(), {
+  disabled: false,
+  ariaLabel: 'Compose status',
+})
+
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const editorRef = ref<HTMLDivElement>()
@@ -28,8 +37,13 @@ function clearHighlightRegistrations() {
 
 // --- Composition (IME) state ---
 // During active composition the browser owns the DOM — we must not write to
-// it or emit model updates. Values are only synced on compositionend.
+// it or emit model updates. Values are only reconciled on compositionend.
 const isComposing = ref(false)
+// External modelValue writes that arrive mid-composition are deferred; the
+// model wins over in-progress composition text when composition ends.
+let hasPendingExternalModel = false
+// Blocks queued via appendBlock() while composing (or awaiting a fresh model).
+const pendingBlocks: string[] = []
 
 function onCompositionStart() {
   isComposing.value = true
@@ -41,20 +55,46 @@ function onCompositionEnd() {
   if (!isComposing.value)
     return
   isComposing.value = false
-  onInput()
+  if (hasPendingExternalModel) {
+    hasPendingExternalModel = false
+    syncEditorFromModel()
+    nextTick(applyHighlights)
+  }
+  else {
+    onInput()
+  }
+  if (pendingBlocks.length)
+    nextTick(flushPendingBlocks)
 }
 
 // --- DOM ↔ model helpers ---
 // With contenteditable="plaintext-only" + white-space: pre-wrap, newlines are
 // stored as \n in text nodes (not <br>). textContent is the canonical read.
 
+function setCaretToEnd() {
+  const el = editorRef.value
+  if (!el)
+    return
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  range.collapse(false)
+  const sel = window.getSelection()
+  sel?.removeAllRanges()
+  sel?.addRange(range)
+}
+
 function syncEditorFromModel() {
-  if (!editorRef.value)
+  const el = editorRef.value
+  if (!el)
     return
-  if (isComposing.value)
+  if (el.textContent === props.modelValue)
     return
-  if (editorRef.value.textContent !== props.modelValue)
-    editorRef.value.textContent = props.modelValue
+  const hadFocus = document.activeElement === el
+  el.textContent = props.modelValue
+  // A full textContent rewrite collapses the selection to the start; keep the
+  // caret usable when the editor was being edited.
+  if (hadFocus)
+    setCaretToEnd()
 }
 
 function onInput() {
@@ -77,49 +117,65 @@ function focusAtEnd() {
     if (!el)
       return
     el.focus()
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    range.collapse(false)
-    const sel = window.getSelection()
-    sel?.removeAllRanges()
-    sel?.addRange(range)
+    setCaretToEnd()
   })
+}
+
+// Append a block of text after the current content (blank line between).
+// Safe against IME composition and same-tick model writes: the append is
+// resolved on the next tick, when props.modelValue is guaranteed fresh.
+function appendBlock(snippet: string) {
+  pendingBlocks.push(snippet)
+  if (!isComposing.value)
+    nextTick(flushPendingBlocks)
+}
+
+function flushPendingBlocks() {
+  if (isComposing.value || pendingBlocks.length === 0)
+    return
+  const blocks = pendingBlocks.splice(0)
+  let next = props.modelValue
+  for (const snippet of blocks)
+    next = next ? `${next}\n\n${snippet}` : snippet
+  emit('update:modelValue', next)
+  focusAtEnd()
 }
 
 function onFocus() {
   isFocused.value = true
-  applyHighlights()
+  if (!isComposing.value)
+    applyHighlights()
 }
 
 function onBlur() {
   isFocused.value = false
-  applyHighlights()
+  if (!isComposing.value)
+    applyHighlights()
 }
 
 watch(() => props.modelValue, () => {
-  syncEditorFromModel()
-})
-
-watch([() => props.modelValue, editorRef], () => {
-  if (isComposing.value)
+  if (isComposing.value) {
+    hasPendingExternalModel = true
     return
+  }
+  syncEditorFromModel()
   nextTick(applyHighlights)
 })
 
 function applyHighlights() {
-  if (!editorRef.value)
+  const el = editorRef.value
+  if (!el)
     return
 
-  const text = props.modelValue
-  const urlRanges = findRanges(text, URL_REGEX, editorRef.value)
-  const hashtagRanges = findRanges(text, HASHTAG_REGEX, editorRef.value)
+  const spans = findHighlightSpans(props.modelValue)
+  const map = buildTextNodeMap(el)
   const urlHighlightName = isFocused.value ? URL_EDITING_HIGHLIGHT : URL_DISPLAY_HIGHLIGHT
   const hashtagHighlightName = isFocused.value ? HASHTAG_EDITING_HIGHLIGHT : HASHTAG_DISPLAY_HIGHLIGHT
 
   try {
     clearHighlightRegistrations()
-    CSS.highlights.set(urlHighlightName, new Highlight(...urlRanges))
-    CSS.highlights.set(hashtagHighlightName, new Highlight(...hashtagRanges))
+    CSS.highlights.set(urlHighlightName, new Highlight(...spansToRanges(spans.url, map)))
+    CSS.highlights.set(hashtagHighlightName, new Highlight(...spansToRanges(spans.hashtag, map)))
   }
   catch {
     // CSS.highlights not supported — graceful no-op
@@ -133,15 +189,9 @@ onMounted(() => {
 
 onUnmounted(() => {
   clearHighlightRegistrations()
-  try {
-    CSS.highlights.clear()
-  }
-  catch {
-    // no-op
-  }
 })
 
-defineExpose({ editorRef, focus, focusAtEnd })
+defineExpose({ focus, focusAtEnd, appendBlock })
 </script>
 
 <template>
@@ -151,8 +201,9 @@ defineExpose({ editorRef, focus, focusAtEnd })
     class="highlighted-editor"
     role="textbox"
     aria-multiline="true"
-    aria-label="Compose status"
-    :contenteditable="$attrs.disabled ? false : 'plaintext-only'"
+    :aria-label="ariaLabel"
+    :aria-disabled="disabled || undefined"
+    :contenteditable="disabled ? 'false' : 'plaintext-only'"
     @focus="onFocus"
     @blur="onBlur"
     @input="onInput"
@@ -166,6 +217,7 @@ defineExpose({ editorRef, focus, focusAtEnd })
   width: 100%;
   resize: none;
   overflow-y: auto;
+  min-height: 1.6em;
   max-height: 60vh;
   background: transparent;
   border: none;

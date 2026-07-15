@@ -6,11 +6,8 @@ import { useFocusMode } from '@/composables/useFocusMode'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
 import {
-  canSaveDraft,
   getDraftsEnabled,
   getFocusModeEnabled,
-  MAX_DRAFTS,
-  saveDraft,
 } from '@/services/draftService'
 import {
   defaultLanguage,
@@ -27,8 +24,6 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
 const editorRef = ref<InstanceType<typeof HighlightedTextarea>>()
 const showOptions = ref(false)
-const draftSaved = ref(false)
-const canSave = ref(true)
 const draftsEnabled = ref(true)
 const focusModeEnabled = ref(false)
 const accessToken = ref('')
@@ -48,7 +43,6 @@ const charsLeft = computed(() => charLimit.value - text.value.length)
 
 const clearConfirmTimer = useTimer()
 const successTimer = useTimer()
-const draftSavedTimer = useTimer()
 
 // --- Focus mode ---
 
@@ -63,19 +57,8 @@ const {
 // --- Constants ---
 
 const CLEAR_CONFIRM_TIMEOUT = 3000
-const TEXTAREA_MAX_HEIGHT_RATIO = 0.60
 
 // --- Textarea ---
-
-function autoResize() {
-  const el = editorRef.value?.editorRef
-  if (!el)
-    return
-  const maxHeight = Math.floor(window.innerHeight * TEXTAREA_MAX_HEIGHT_RATIO)
-  el.style.height = 'auto'
-  el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`
-  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
-}
 
 function focusTextarea() {
   nextTick(() => editorRef.value?.focus())
@@ -131,16 +114,13 @@ watch(visibility, (val) => {
     quotePolicy.value = 'nobody'
 })
 
-// Draft auto-save; also sync autoResize + scheduleControls for programmatic changes
+// Draft auto-save; also sync scheduleControls for programmatic changes
 // (clear button, post success, insertPageLink). @input handles the same during user typing.
 watch(text, (val, oldVal) => {
   if (confirmingClear.value && val !== oldVal)
     clearClearConfirm()
   browser.storage.local.set({ draft: val })
-  nextTick(() => {
-    autoResize()
-    scheduleControls()
-  })
+  scheduleControls()
 })
 
 // Persist options on change
@@ -159,28 +139,20 @@ watch([langCode, visibility, quotePolicy, showOptions], () => {
 
 function insertPageLink(title: string, url: string) {
   const snippet = title ? `${title}\n${url}` : url
-  text.value = text.value ? `${text.value}\n\n${snippet}` : snippet
-  // Delegate cursor placement to the component — it runs after
-  // syncEditorFromModel has flushed innerHTML, avoiding a race condition.
-  editorRef.value?.focusAtEnd()
+  // Delegate the append to the component — it is IME-composition-safe and
+  // handles cursor placement after the model/DOM sync.
+  editorRef.value?.appendBlock(snippet)
 }
 
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
-  if (changes.pendingInsert?.newValue) {
-    const pending = changes.pendingInsert.newValue as { title: string, url: string } | null
-    if (pending) {
-      insertPageLink(pending.title, pending.url)
-      browser.storage.local.remove('pendingInsert')
-    }
+  const pending = changes.pendingInsert?.newValue as { title: string, url: string } | undefined
+  if (pending) {
+    insertPageLink(pending.title, pending.url)
+    browser.storage.local.remove('pendingInsert')
   }
   if (changes.loadDraftText?.newValue) {
     text.value = changes.loadDraftText.newValue as string
     browser.storage.local.remove('loadDraftText')
-  }
-  if (changes.drafts) {
-    canSave.value = changes.drafts.newValue
-      ? (changes.drafts.newValue as unknown[]).length < MAX_DRAFTS
-      : true
   }
   if (changes.draftsEnabled !== undefined) {
     draftsEnabled.value = changes.draftsEnabled.newValue as boolean ?? true
@@ -249,12 +221,9 @@ async function loadDraftAndOptions() {
 async function loadFeatureFlags() {
   draftsEnabled.value = await getDraftsEnabled()
   focusModeEnabled.value = await getFocusModeEnabled()
-  canSave.value = await canSaveDraft()
 }
 
 onMounted(async () => {
-  window.addEventListener('resize', autoResize)
-
   if (!await loadAuth())
     return
 
@@ -266,7 +235,6 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', autoResize)
   browser.storage.onChanged.removeListener(handleStorageChange)
 })
 
@@ -303,20 +271,6 @@ async function submit() {
     focusTextarea()
   }
 }
-
-async function _handleSaveDraft() {
-  if (!text.value.trim() || !canSave.value)
-    return
-  clearClearConfirm()
-  await saveDraft(text.value)
-  text.value = ''
-  canSave.value = await canSaveDraft()
-  draftSaved.value = true
-  draftSavedTimer.set(() => {
-    draftSaved.value = false
-  }, 2000)
-  focusTextarea()
-}
 </script>
 
 <template>
@@ -329,7 +283,7 @@ async function _handleSaveDraft() {
         :disabled="postSuccess"
         @focus="handleTextareaFocus"
         @blur="handleTextareaBlur"
-        @input="autoResize(); scheduleControls()"
+        @input="scheduleControls()"
       />
 
       <div class="controls-zone">
@@ -343,8 +297,8 @@ async function _handleSaveDraft() {
               <span
                 class="char-count"
                 :class="{ warn: charsLeft < 20, over: charsLeft < 0 }"
-                aria-live="polite"
-              >{{ charsLeft }}<span class="sr-only"> characters remaining</span></span>
+                :aria-label="`${charsLeft} characters remaining`"
+              >{{ charsLeft }}</span>
             </div>
 
             <!-- Options grid -->
@@ -379,22 +333,10 @@ async function _handleSaveDraft() {
             <!-- Post row -->
             <div class="post-row">
               <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
-              <span v-else-if="draftSaved" class="post-success" role="status">Draft saved ✓</span>
               <div class="post-actions">
                 <button class="btn-clear" :disabled="postSuccess || !text.trim()" @click="handleClear">
                   {{ confirmingClear ? 'Sure?' : 'Clear' }}
                 </button>
-                <!-- Save button hidden until Drafts feature is fully tested -->
-                <!--
-                <button
-                  v-if="draftsEnabled"
-                  class="btn-save"
-                  :disabled="postSuccess || !canSave || !text.trim()"
-                  @click="_handleSaveDraft"
-                >
-                  Save
-                </button>
-                -->
                 <button class="btn-post" :disabled="!canPost" :aria-busy="submitting" @click="submit">
                   {{ submitting ? 'Posting…' : 'Post' }}
                 </button>
@@ -565,8 +507,7 @@ async function _handleSaveDraft() {
   opacity: 0.25;
   cursor: not-allowed;
 }
-.btn-post,
-.btn-save {
+.btn-post {
   padding: var(--space-1);
   background: transparent;
   border: none;
@@ -576,12 +517,10 @@ async function _handleSaveDraft() {
   cursor: pointer;
   transition: color 0.15s;
 }
-.btn-post:not(:disabled):hover,
-.btn-save:not(:disabled):hover {
+.btn-post:not(:disabled):hover {
   color: var(--color-accent);
 }
-.btn-post:disabled,
-.btn-save:disabled {
+.btn-post:disabled {
   opacity: 0.25;
   cursor: not-allowed;
 }
