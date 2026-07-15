@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchCharLimit, matchLanguage, stripHtml } from '../postingService'
+import { fetchCharLimit, matchLanguage, postStatus, stripHtml } from '../postingService'
 
 describe('stripHtml', () => {
   it('removes HTML tags', () => {
@@ -44,6 +44,107 @@ describe('matchLanguage', () => {
   })
   it('returns en when language list is empty', () => {
     expect(matchLanguage('fr', [])).toBe('en')
+  })
+})
+
+describe('postStatus', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  function mockFetchJson(response: object, ok = true) {
+    return vi.fn().mockResolvedValue({
+      ok,
+      json: async () => response,
+    })
+  }
+
+  function parseBody(callIndex: number, mockFetch: ReturnType<typeof vi.fn>) {
+    return JSON.parse(mockFetch.mock.calls[callIndex][1].body)
+  }
+
+  it('sends quote_approval_policy with correct API values', async () => {
+    const mockFetch = mockFetchJson({ url: 'https://example.social/@user/1' })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'nobody',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })
+
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    const body = parseBody(0, mockFetch)
+    expect(body).toMatchObject({
+      status: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quote_approval_policy: 'nobody',
+    })
+  })
+
+  it('maps quote policies to Mastodon API values', async () => {
+    const cases: Array<{ quotePolicy: 'anyone' | 'followers' | 'nobody', expected: string }> = [
+      { quotePolicy: 'anyone', expected: 'public' },
+      { quotePolicy: 'followers', expected: 'followers' },
+      { quotePolicy: 'nobody', expected: 'nobody' },
+    ]
+
+    for (const { quotePolicy, expected } of cases) {
+      vi.restoreAllMocks()
+      const mockFetch = mockFetchJson({ url: 'https://example.social/@user/1' })
+      vi.stubGlobal('fetch', mockFetch)
+
+      await postStatus({
+        text: 'hello',
+        language: 'en',
+        visibility: 'public',
+        quotePolicy,
+        accessToken: 'token',
+        instanceUrl: 'example.social',
+      })
+
+      expect(parseBody(0, mockFetch).quote_approval_policy).toBe(expected)
+    }
+  })
+
+  it('retries without quote policy when first request fails', async () => {
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Unprocessable entity' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ url: 'https://example.social/@user/1' }) })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'nobody',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })
+
+    expect(mockFetch).toHaveBeenCalledTimes(2)
+    expect(parseBody(0, mockFetch)).toHaveProperty('quote_approval_policy')
+    expect(parseBody(1, mockFetch)).not.toHaveProperty('quote_approval_policy')
+  })
+
+  it('throws on second failure', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'Unauthorized' }) })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await expect(postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'nobody',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })).rejects.toThrow('Unauthorized')
+
+    expect(mockFetch).toHaveBeenCalledTimes(2)
   })
 })
 

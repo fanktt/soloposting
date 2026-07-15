@@ -93,15 +93,15 @@ export function defaultLanguage(): string {
 
 // ── API functions ────────────────────────────────────────────────────────────
 
-// NOTE: Verify the exact quote-policy parameter name and accepted values at:
+// NOTE: Parameter name and values verified at:
 // https://docs.joinmastodon.org/methods/statuses/#create
-// This is a Mastodon 4.3+ feature. The name below is a best-guess placeholder.
-const QUOTE_POLICY_PARAM = 'allow_quote'
+// Added in Mastodon 4.5.0 (API version 7).
+const QUOTE_POLICY_PARAM = 'quote_approval_policy'
 
 const QUOTE_API_VALUES: Record<PostParams['quotePolicy'], string> = {
   anyone: 'public',
   followers: 'followers',
-  nobody: 'none',
+  nobody: 'nobody',
 }
 
 export async function fetchCharLimit(instanceUrl: string): Promise<number> {
