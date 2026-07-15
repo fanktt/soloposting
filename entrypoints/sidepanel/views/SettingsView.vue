@@ -4,12 +4,7 @@ import type { Account } from '@/types/auth'
 import type { ViewName } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
-import {
-  getDraftsEnabled,
-  getFocusModeEnabled,
-  setDraftsEnabled,
-  setFocusModeEnabled,
-} from '@/services/draftService'
+import { getFocusModeEnabled, setFocusModeEnabled } from '@/services/focusModeService'
 import { getTheme, setTheme } from '@/services/themeService'
 
 const emit = defineEmits<{ navigate: [view: ViewName] }>()
@@ -18,20 +13,17 @@ const ready = ref(false)
 const account = ref<Account | null>(null)
 const instanceUrl = ref('')
 const theme = ref<Theme>('dark')
-const draftsEnabled = ref(true)
 const focusModeEnabled = ref(false)
 
 onMounted(async () => {
-  const [stored, storedTheme, storedDrafts, storedFocusMode] = await Promise.all([
+  const [stored, storedTheme, storedFocusMode] = await Promise.all([
     getStoredAuth(),
     getTheme(),
-    getDraftsEnabled(),
     getFocusModeEnabled(),
   ])
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
   theme.value = storedTheme
-  draftsEnabled.value = storedDrafts
   focusModeEnabled.value = storedFocusMode
   ready.value = true
 })
@@ -39,12 +31,6 @@ onMounted(async () => {
 function toggleTheme(value: Theme) {
   theme.value = value
   setTheme(value)
-}
-
-// eslint-disable-next-line unused-imports/no-unused-vars
-function toggleDrafts(value: boolean) {
-  draftsEnabled.value = value
-  setDraftsEnabled(value)
 }
 
 // eslint-disable-next-line unused-imports/no-unused-vars
@@ -135,29 +121,8 @@ async function logout() {
           </button>
         </div>
       </div>
-      <!-- Drafts and Focus Mode toggles hidden until further testing -->
+      <!-- Focus Mode toggle hidden until further testing -->
       <!--
-      <div class="feature-row">
-        <span class="feature-label">Drafts</span>
-        <div class="theme-toggle" role="group" aria-label="Drafts">
-          <button
-            class="theme-btn"
-            :class="{ active: draftsEnabled }"
-            :aria-pressed="draftsEnabled"
-            @click="toggleDrafts(true)"
-          >
-            On
-          </button>
-          <button
-            class="theme-btn"
-            :class="{ active: !draftsEnabled }"
-            :aria-pressed="!draftsEnabled"
-            @click="toggleDrafts(false)"
-          >
-            Off
-          </button>
-        </div>
-      </div>
       <div class="feature-row">
         <span class="feature-label">Focus mode</span>
         <div class="theme-toggle" role="group" aria-label="Focus mode">

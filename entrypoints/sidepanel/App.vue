@@ -3,7 +3,6 @@ import type { NavigatePayload, ViewName } from '@/types/navigation'
 import { onMounted, ref, watch } from 'vue'
 import { getStoredAuth } from '@/services/authService'
 import AuthorizingView from './views/AuthorizingView.vue'
-import DraftView from './views/DraftView.vue'
 import PostView from './views/PostView.vue'
 import SettingsView from './views/SettingsView.vue'
 import WelcomeView from './views/WelcomeView.vue'
@@ -19,7 +18,6 @@ const viewLabels: Record<ViewName, string> = {
   authorizing: 'Connecting',
   settings: 'Settings',
   post: 'Compose',
-  draft: 'Drafts',
 }
 
 onMounted(async () => {
@@ -77,10 +75,6 @@ function navigate(payload: NavigatePayload) {
       />
       <PostView
         v-else-if="currentView === 'post'"
-        @navigate="navigate"
-      />
-      <DraftView
-        v-else-if="currentView === 'draft'"
         @navigate="navigate"
       />
     </main>

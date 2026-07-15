@@ -39,12 +39,6 @@ export function matchLanguage(
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
-export interface MastodonStatus {
-  url: string
-  content: string // HTML — strip before display
-  in_reply_to_id: string | null
-}
-
 export interface PostParams {
   text: string
   language: string
@@ -128,7 +122,7 @@ export async function fetchCharLimit(instanceUrl: string): Promise<number> {
   return DEFAULT
 }
 
-export async function postStatus(params: PostParams): Promise<MastodonStatus> {
+export async function postStatus(params: PostParams): Promise<{ url: string }> {
   const { text, language, visibility, quotePolicy, accessToken, instanceUrl } = params
 
   const headers = {
@@ -164,5 +158,6 @@ export async function postStatus(params: PostParams): Promise<MastodonStatus> {
     }
   }
 
-  return res.json() as Promise<MastodonStatus>
+  const data = await res.json() as { url?: string }
+  return { url: data.url ?? '' }
 }
