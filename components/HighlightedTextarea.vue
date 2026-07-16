@@ -16,19 +16,14 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const editorRef = ref<HTMLDivElement>()
-const isFocused = ref(false)
 
-const URL_DISPLAY_HIGHLIGHT = 'highlight-url-display'
-const URL_EDITING_HIGHLIGHT = 'highlight-url-editing'
-const HASHTAG_DISPLAY_HIGHLIGHT = 'highlight-hashtag-display'
-const HASHTAG_EDITING_HIGHLIGHT = 'highlight-hashtag-editing'
+const URL_HIGHLIGHT = 'highlight-url'
+const HASHTAG_HIGHLIGHT = 'highlight-hashtag'
 
 function clearHighlightRegistrations() {
   try {
-    CSS.highlights.delete(URL_DISPLAY_HIGHLIGHT)
-    CSS.highlights.delete(URL_EDITING_HIGHLIGHT)
-    CSS.highlights.delete(HASHTAG_DISPLAY_HIGHLIGHT)
-    CSS.highlights.delete(HASHTAG_EDITING_HIGHLIGHT)
+    CSS.highlights.delete(URL_HIGHLIGHT)
+    CSS.highlights.delete(HASHTAG_HIGHLIGHT)
   }
   catch {
     // no-op
@@ -141,18 +136,6 @@ function flushPendingBlocks() {
   focusAtEnd()
 }
 
-function onFocus() {
-  isFocused.value = true
-  if (!isComposing.value)
-    applyHighlights()
-}
-
-function onBlur() {
-  isFocused.value = false
-  if (!isComposing.value)
-    applyHighlights()
-}
-
 watch(() => props.modelValue, () => {
   if (isComposing.value) {
     hasPendingExternalModel = true
@@ -169,8 +152,8 @@ function applyHighlights() {
 
   const spans = findHighlightSpans(props.modelValue)
   const map = buildTextNodeMap(el)
-  const urlHighlightName = isFocused.value ? URL_EDITING_HIGHLIGHT : URL_DISPLAY_HIGHLIGHT
-  const hashtagHighlightName = isFocused.value ? HASHTAG_EDITING_HIGHLIGHT : HASHTAG_DISPLAY_HIGHLIGHT
+  const urlHighlightName = URL_HIGHLIGHT
+  const hashtagHighlightName = HASHTAG_HIGHLIGHT
 
   try {
     clearHighlightRegistrations()
@@ -204,8 +187,6 @@ defineExpose({ focus, focusAtEnd, appendBlock })
     :aria-label="ariaLabel"
     :aria-disabled="disabled || undefined"
     :contenteditable="disabled ? 'false' : 'plaintext-only'"
-    @focus="onFocus"
-    @blur="onBlur"
     @input="onInput"
     @compositionstart="onCompositionStart"
     @compositionend="onCompositionEnd"
@@ -255,21 +236,13 @@ defineExpose({ focus, focusAtEnd, appendBlock })
 </style>
 
 <style>
-::highlight(highlight-url-display) {
+::highlight(highlight-url) {
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-::highlight(highlight-url-editing) {
-  color: var(--color-accent);
-}
-
-::highlight(highlight-hashtag-display) {
-  color: var(--color-accent);
-}
-
-::highlight(highlight-hashtag-editing) {
+::highlight(highlight-hashtag) {
   color: var(--color-accent);
 }
 </style>
