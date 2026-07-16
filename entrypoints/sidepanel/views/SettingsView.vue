@@ -12,7 +12,7 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 const ready = ref(false)
 const account = ref<Account | null>(null)
 const instanceUrl = ref('')
-const theme = ref<Theme>('dark')
+const theme = ref<Theme>('system')
 const focusModeEnabled = ref(false)
 
 onMounted(async () => {
@@ -103,6 +103,14 @@ async function logout() {
       <div class="feature-row">
         <span class="feature-label">Appearance</span>
         <div class="theme-toggle" role="group" aria-label="Appearance">
+          <button
+            class="theme-btn"
+            :class="{ active: theme === 'system' }"
+            :aria-pressed="theme === 'system'"
+            @click="toggleTheme('system')"
+          >
+            System
+          </button>
           <button
             class="theme-btn"
             :class="{ active: theme === 'light' }"
@@ -269,7 +277,7 @@ async function logout() {
 }
 .feature-row .theme-toggle {
   flex: 0 0 auto;
-  width: 120px;
+  width: 180px;
 }
 .theme-toggle {
   display: flex;
