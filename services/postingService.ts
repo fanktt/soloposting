@@ -39,12 +39,6 @@ export function matchLanguage(
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
-export interface MastodonStatus {
-  url: string
-  content: string // HTML — strip before display
-  in_reply_to_id: string | null
-}
-
 export interface PostParams {
   text: string
   language: string
@@ -93,15 +87,15 @@ export function defaultLanguage(): string {
 
 // ── API functions ────────────────────────────────────────────────────────────
 
-// NOTE: Verify the exact quote-policy parameter name and accepted values at:
+// NOTE: Parameter name and values verified at:
 // https://docs.joinmastodon.org/methods/statuses/#create
-// This is a Mastodon 4.3+ feature. The name below is a best-guess placeholder.
-const QUOTE_POLICY_PARAM = 'allow_quote'
+// Added in Mastodon 4.5.0 (API version 7).
+const QUOTE_POLICY_PARAM = 'quote_approval_policy'
 
 const QUOTE_API_VALUES: Record<PostParams['quotePolicy'], string> = {
   anyone: 'public',
   followers: 'followers',
-  nobody: 'none',
+  nobody: 'nobody',
 }
 
 export async function fetchCharLimit(instanceUrl: string): Promise<number> {
@@ -128,7 +122,12 @@ export async function fetchCharLimit(instanceUrl: string): Promise<number> {
   return DEFAULT
 }
 
-export async function postStatus(params: PostParams): Promise<MastodonStatus> {
+async function throwPostError(res: Response): Promise<never> {
+  const data = await res.json().catch(() => ({})) as { error?: string }
+  throw new Error(data.error ?? 'Something went wrong. Please try again.')
+}
+
+export async function postStatus(params: PostParams): Promise<void> {
   const { text, language, visibility, quotePolicy, accessToken, instanceUrl } = params
 
   const headers = {
@@ -144,25 +143,27 @@ export async function postStatus(params: PostParams): Promise<MastodonStatus> {
   }
 
   // First attempt: include quote-policy field
-  let res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
+  const res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
     method: 'POST',
     headers,
     body: JSON.stringify(bodyWithQuote),
   })
+  if (res.ok)
+    return
 
-  if (!res.ok) {
-    // Retry without quote-policy (instance may not support Mastodon 4.3+)
-    const { [QUOTE_POLICY_PARAM]: _removed, ...bodyWithoutQuote } = bodyWithQuote
-    res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(bodyWithoutQuote),
-    })
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({})) as { error?: string }
-      throw new Error(data.error ?? 'Something went wrong. Please try again.')
-    }
-  }
+  // Retry without quote-policy only when the server rejected the request body
+  // (an instance without Mastodon 4.5+ quote support). Any other failure
+  // (auth, rate limit, server error) must not retry: the status may already
+  // have been created, and retrying would drop the user's quote restriction.
+  if (res.status !== 400 && res.status !== 422)
+    return throwPostError(res)
 
-  return res.json() as Promise<MastodonStatus>
+  const { [QUOTE_POLICY_PARAM]: _removed, ...bodyWithoutQuote } = bodyWithQuote
+  const retryRes = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(bodyWithoutQuote),
+  })
+  if (!retryRes.ok)
+    return throwPostError(retryRes)
 }

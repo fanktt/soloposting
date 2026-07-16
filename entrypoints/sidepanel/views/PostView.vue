@@ -5,10 +5,7 @@ import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useFocusMode } from '@/composables/useFocusMode'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
-import {
-  getDraftsEnabled,
-  getFocusModeEnabled,
-} from '@/services/draftService'
+import { getFocusModeEnabled } from '@/services/focusModeService'
 import {
   defaultLanguage,
   fetchCharLimit,
@@ -24,7 +21,6 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
 const editorRef = ref<InstanceType<typeof HighlightedTextarea>>()
 const showOptions = ref(false)
-const draftsEnabled = ref(true)
 const focusModeEnabled = ref(false)
 const accessToken = ref('')
 const instanceUrl = ref('')
@@ -114,12 +110,11 @@ watch(visibility, (val) => {
     quotePolicy.value = 'nobody'
 })
 
-// Draft auto-save; also sync scheduleControls for programmatic changes
-// (clear button, post success, insertPageLink). @input handles the same during user typing.
+// Sync scheduleControls for programmatic changes (clear button, post success,
+// insertPageLink). @input handles the same during user typing.
 watch(text, (val, oldVal) => {
   if (confirmingClear.value && val !== oldVal)
     clearClearConfirm()
-  browser.storage.local.set({ draft: val })
   scheduleControls()
 })
 
@@ -149,13 +144,6 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (pending) {
     insertPageLink(pending.title, pending.url)
     browser.storage.local.remove('pendingInsert')
-  }
-  if (changes.loadDraftText?.newValue) {
-    text.value = changes.loadDraftText.newValue as string
-    browser.storage.local.remove('loadDraftText')
-  }
-  if (changes.draftsEnabled !== undefined) {
-    draftsEnabled.value = changes.draftsEnabled.newValue as boolean ?? true
   }
   if (changes.focusModeEnabled !== undefined) {
     focusModeEnabled.value = changes.focusModeEnabled.newValue as boolean ?? false
@@ -191,14 +179,11 @@ async function loadAuth() {
   return true
 }
 
-async function loadDraftAndOptions() {
-  const { draft, postOptions, pendingInsert } = await browser.storage.local.get(['draft', 'postOptions', 'pendingInsert']) as {
-    draft?: string
+async function loadOptions() {
+  const { postOptions, pendingInsert } = await browser.storage.local.get(['postOptions', 'pendingInsert']) as {
     postOptions?: StoredOptions
     pendingInsert?: { title: string, url: string }
   }
-  if (draft)
-    text.value = draft
   nextTick(() => editorRef.value?.focus())
   if (postOptions) {
     langCode.value = postOptions.langCode as typeof langCode.value
@@ -210,16 +195,9 @@ async function loadDraftAndOptions() {
     insertPageLink(pendingInsert.title, pendingInsert.url)
     browser.storage.local.remove('pendingInsert')
   }
-
-  const { loadDraftText } = await browser.storage.local.get('loadDraftText') as { loadDraftText?: string }
-  if (loadDraftText) {
-    text.value = loadDraftText
-    browser.storage.local.remove('loadDraftText')
-  }
 }
 
 async function loadFeatureFlags() {
-  draftsEnabled.value = await getDraftsEnabled()
   focusModeEnabled.value = await getFocusModeEnabled()
 }
 
@@ -227,8 +205,7 @@ onMounted(async () => {
   if (!await loadAuth())
     return
 
-  await loadDraftAndOptions()
-  await loadFeatureFlags()
+  await Promise.all([loadOptions(), loadFeatureFlags()])
   scheduleControls()
 
   browser.storage.onChanged.addListener(handleStorageChange)
@@ -259,7 +236,6 @@ async function submit() {
     postSuccess.value = true
     successTimer.set(() => {
       text.value = ''
-      browser.storage.local.remove('draft')
       postSuccess.value = false
       focusTextarea()
     }, 2000)
@@ -355,12 +331,6 @@ async function submit() {
     <div v-if="showBottomBar" class="bottom-bar">
       <span class="instance-label">Post to {{ instanceUrl }}</span>
       <div class="bottom-actions">
-        <!-- Drafts nav hidden until Drafts feature is fully tested -->
-        <!--
-        <button v-if="draftsEnabled" class="settings-btn" @click="emit('navigate', 'draft')">
-          Drafts
-        </button>
-        -->
         <button class="settings-btn" aria-label="Go to settings" @click="emit('navigate', 'settings')">
           Settings
         </button>
