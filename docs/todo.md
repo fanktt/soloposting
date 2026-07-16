@@ -107,16 +107,16 @@
 
 ## 已知問題 / 技術債
 
-1. **quote policy 剛修復** — 在 `fix/quote-approval-policy` 分支，尚未 merge。
+1. **quote policy 剛修復** — 在 `fix/1.1.2` 分支，尚未 merge。
 2. **Beta flags 已擱置** — 因功能不多，不打算做 build-time flag。
-4. **UI 與 plan 不一致** — chip 循環選項被改成 dropdown，若日後要回歸 spec 需重設計。
-5. **contenteditable 的跨瀏覽器換行** — Firefox 與 Chrome 行高/斷行仍有細微差異，目前接受範圍內。
+3. **UI 與 plan 不一致** — chip 循環選項被改成 dropdown，若日後要回歸 spec 需重設計。
+4. **contenteditable 的跨瀏覽器換行** — Firefox 與 Chrome 行高/斷行仍有細微差異，目前接受範圍內。
 
 ---
 
 ## 建議後續順序（v1.1.2 發佈前）
 
-1. **確認 `fix/quote-approval-policy` 內容**（已包含 quote policy 修復 + 移除 Drafts/Recent posts）
+1. **確認 `fix/1.1.2` 內容**（已包含 quote policy 修復 + 移除 Drafts/Recent posts）
 2. 跑 `pnpm test`、`pnpm lint`、`pnpm compile` 驗證
 3. 手動測試貼文流程
 4. merge 回 main 並發佈

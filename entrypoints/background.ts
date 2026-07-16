@@ -12,6 +12,8 @@ export default defineBackground(() => {
       title: 'Share with Solo Posting',
       contexts: ['page'],
     })
+    // Drafts feature removed in v1.1.2 — clear its leftover storage keys
+    browser.storage.local.remove(['draft', 'drafts', 'draftsEnabled', 'loadDraftText'])
   })
 
   browser.contextMenus.onClicked.addListener((info, tab) => {

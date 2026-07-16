@@ -111,9 +111,9 @@ describe('postStatus', () => {
     }
   })
 
-  it('retries without quote policy when first request fails', async () => {
+  it('retries without quote policy when the request body is rejected', async () => {
     const mockFetch = vi.fn()
-      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Unprocessable entity' }) })
+      .mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ error: 'Unprocessable entity' }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ url: 'https://example.social/@user/1' }) })
     vi.stubGlobal('fetch', mockFetch)
 
@@ -131,8 +131,8 @@ describe('postStatus', () => {
     expect(parseBody(1, mockFetch)).not.toHaveProperty('quote_approval_policy')
   })
 
-  it('throws on second failure', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'Unauthorized' }) })
+  it('does not retry on non-validation failures', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({ error: 'Unauthorized' }) })
     vi.stubGlobal('fetch', mockFetch)
 
     await expect(postStatus({
@@ -143,6 +143,24 @@ describe('postStatus', () => {
       accessToken: 'token',
       instanceUrl: 'example.social',
     })).rejects.toThrow('Unauthorized')
+
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws on second failure', async () => {
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ error: 'Unprocessable entity' }) })
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ error: 'Server error' }) })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await expect(postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'nobody',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })).rejects.toThrow('Server error')
 
     expect(mockFetch).toHaveBeenCalledTimes(2)
   })

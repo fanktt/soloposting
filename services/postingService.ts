@@ -122,7 +122,12 @@ export async function fetchCharLimit(instanceUrl: string): Promise<number> {
   return DEFAULT
 }
 
-export async function postStatus(params: PostParams): Promise<{ url: string }> {
+async function throwPostError(res: Response): Promise<never> {
+  const data = await res.json().catch(() => ({})) as { error?: string }
+  throw new Error(data.error ?? 'Something went wrong. Please try again.')
+}
+
+export async function postStatus(params: PostParams): Promise<void> {
   const { text, language, visibility, quotePolicy, accessToken, instanceUrl } = params
 
   const headers = {
@@ -138,26 +143,27 @@ export async function postStatus(params: PostParams): Promise<{ url: string }> {
   }
 
   // First attempt: include quote-policy field
-  let res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
+  const res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
     method: 'POST',
     headers,
     body: JSON.stringify(bodyWithQuote),
   })
+  if (res.ok)
+    return
 
-  if (!res.ok) {
-    // Retry without quote-policy (instance may not support Mastodon 4.3+)
-    const { [QUOTE_POLICY_PARAM]: _removed, ...bodyWithoutQuote } = bodyWithQuote
-    res = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(bodyWithoutQuote),
-    })
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({})) as { error?: string }
-      throw new Error(data.error ?? 'Something went wrong. Please try again.')
-    }
-  }
+  // Retry without quote-policy only when the server rejected the request body
+  // (an instance without Mastodon 4.5+ quote support). Any other failure
+  // (auth, rate limit, server error) must not retry: the status may already
+  // have been created, and retrying would drop the user's quote restriction.
+  if (res.status !== 400 && res.status !== 422)
+    return throwPostError(res)
 
-  const data = await res.json() as { url?: string }
-  return { url: data.url ?? '' }
+  const { [QUOTE_POLICY_PARAM]: _removed, ...bodyWithoutQuote } = bodyWithQuote
+  const retryRes = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(bodyWithoutQuote),
+  })
+  if (!retryRes.ok)
+    return throwPostError(retryRes)
 }

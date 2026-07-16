@@ -205,8 +205,7 @@ onMounted(async () => {
   if (!await loadAuth())
     return
 
-  await loadOptions()
-  await loadFeatureFlags()
+  await Promise.all([loadOptions(), loadFeatureFlags()])
   scheduleControls()
 
   browser.storage.onChanged.addListener(handleStorageChange)
