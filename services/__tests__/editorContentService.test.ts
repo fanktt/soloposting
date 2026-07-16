@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTextNodeMap } from '../editorContentService'
+import { buildTextNodeMap, isVisibilityToggleShortcut } from '../editorContentService'
 
 describe('buildTextNodeMap', () => {
   it('maps a single text node', () => {
@@ -42,5 +42,34 @@ describe('buildTextNodeMap', () => {
     expect(map.length).toBe(2)
     expect(map[0].start).toBe(0)
     expect(map[1].start).toBe(6)
+  })
+})
+
+describe('isVisibilityToggleShortcut', () => {
+  const baseEvent = {
+    altKey: false,
+    code: 'KeyL',
+    ctrlKey: false,
+    isComposing: false,
+    metaKey: false,
+    repeat: false,
+    shiftKey: true,
+  }
+
+  it('accepts Ctrl+Shift+L and Command+Shift+L', () => {
+    expect(isVisibilityToggleShortcut({ ...baseEvent, ctrlKey: true })).toBe(true)
+    expect(isVisibilityToggleShortcut({ ...baseEvent, metaKey: true })).toBe(true)
+  })
+
+  it('ignores incomplete or conflicting shortcuts', () => {
+    expect(isVisibilityToggleShortcut(baseEvent)).toBe(false)
+    expect(isVisibilityToggleShortcut({ ...baseEvent, ctrlKey: true, shiftKey: false })).toBe(false)
+    expect(isVisibilityToggleShortcut({ ...baseEvent, ctrlKey: true, altKey: true })).toBe(false)
+    expect(isVisibilityToggleShortcut({ ...baseEvent, ctrlKey: true, code: 'KeyK' })).toBe(false)
+  })
+
+  it('ignores IME composition and key repeat', () => {
+    expect(isVisibilityToggleShortcut({ ...baseEvent, ctrlKey: true, isComposing: true })).toBe(false)
+    expect(isVisibilityToggleShortcut({ ...baseEvent, ctrlKey: true, repeat: true })).toBe(false)
   })
 })

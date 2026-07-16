@@ -5,6 +5,7 @@ import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useFocusMode } from '@/composables/useFocusMode'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
+import { isVisibilityToggleShortcut } from '@/services/editorContentService'
 import { getFocusModeEnabled } from '@/services/focusModeService'
 import {
   defaultLanguage,
@@ -75,6 +76,13 @@ function toggleFollowersVisibility() {
     : 'private'
 }
 
+function handleEditorShortcut(event: KeyboardEvent) {
+  if (postSuccess.value || !isVisibilityToggleShortcut(event))
+    return
+  event.preventDefault()
+  toggleFollowersVisibility()
+}
+
 // --- Clear confirmation ---
 
 function clearClearConfirm() {
@@ -111,6 +119,7 @@ const previousVisibilityLabel = computed(() =>
 const visibilityToggleLabel = computed(() => visibility.value === 'private'
   ? `Restore visibility to ${previousVisibilityLabel.value}`
   : 'Set visibility to Followers')
+const visibilityToggleTitle = computed(() => `${visibilityToggleLabel.value} (Ctrl/⌘+Shift+L)`)
 const optionsToggleLabel = computed(() => showOptions.value ? 'Hide post options' : 'Show post options')
 
 // --- Watchers ---
@@ -274,6 +283,7 @@ async function submit() {
         @focus="handleTextareaFocus"
         @blur="handleTextareaBlur"
         @input="scheduleControls()"
+        @keydown="handleEditorShortcut"
       />
 
       <div class="controls-zone">
@@ -287,8 +297,9 @@ async function submit() {
                   class="visibility-lock"
                   :class="{ active: visibility === 'private' }"
                   :aria-label="visibilityToggleLabel"
+                  aria-keyshortcuts="Control+Shift+L Meta+Shift+L"
                   :aria-pressed="visibility === 'private'"
-                  :title="visibilityToggleLabel"
+                  :title="visibilityToggleTitle"
                   :disabled="postSuccess"
                   @click="toggleFollowersVisibility"
                 >

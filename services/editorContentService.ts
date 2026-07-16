@@ -22,3 +22,22 @@ export function buildTextNodeMap(element: HTMLElement): { node: Text, start: num
   walk(element)
   return map
 }
+
+interface ShortcutKeyboardEvent {
+  altKey: boolean
+  code: string
+  ctrlKey: boolean
+  isComposing: boolean
+  metaKey: boolean
+  repeat: boolean
+  shiftKey: boolean
+}
+
+export function isVisibilityToggleShortcut(event: ShortcutKeyboardEvent): boolean {
+  return (event.ctrlKey || event.metaKey)
+    && event.shiftKey
+    && !event.altKey
+    && event.code === 'KeyL'
+    && !event.isComposing
+    && !event.repeat
+}
