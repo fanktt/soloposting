@@ -17,6 +17,8 @@ import {
 
 const emit = defineEmits<{ navigate: [view: ViewName] }>()
 
+type Visibility = 'public' | 'unlisted' | 'private' | 'direct'
+
 // --- Refs ---
 
 const editorRef = ref<InstanceType<typeof HighlightedTextarea>>()
@@ -26,7 +28,8 @@ const accessToken = ref('')
 const instanceUrl = ref('')
 const text = ref('')
 const langCode = ref(defaultLanguage())
-const visibility = ref<'public' | 'unlisted' | 'private' | 'direct'>('public')
+const visibility = ref<Visibility>('public')
+const previousVisibility = ref<Exclude<Visibility, 'private'>>('public')
 const quotePolicy = ref<'anyone' | 'followers' | 'nobody'>('anyone')
 const submitting = ref(false)
 const postError = ref('')
@@ -66,6 +69,12 @@ function toggleOptions() {
     focusTextarea()
 }
 
+function toggleFollowersVisibility() {
+  visibility.value = visibility.value === 'private'
+    ? previousVisibility.value
+    : 'private'
+}
+
 // --- Clear confirmation ---
 
 function clearClearConfirm() {
@@ -98,6 +107,12 @@ const canPost = computed(
 
 const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!)
 const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!)
+const previousVisibilityLabel = computed(() =>
+  VISIBILITY_OPTIONS.find(v => v.value === previousVisibility.value)!.label,
+)
+const visibilityToggleLabel = computed(() => visibility.value === 'private'
+  ? `Restore visibility to ${previousVisibilityLabel.value}`
+  : 'Set visibility to Followers')
 const optionsHint = computed(() =>
   `${currentVisibility.value.label} · ${currentQuote.value.label} · ${langCode.value}`,
 )
@@ -106,8 +121,11 @@ const optionsHint = computed(() =>
 
 // Force nobody when visibility is followers-only
 watch(visibility, (val) => {
-  if (val === 'private')
+  if (val === 'private') {
     quotePolicy.value = 'nobody'
+    return
+  }
+  previousVisibility.value = val
 })
 
 // Sync scheduleControls for programmatic changes (clear button, post success,
@@ -267,9 +285,30 @@ async function submit() {
           <div v-if="showControls" class="ui-reveal">
             <!-- Info row: hint left, char count right -->
             <div class="info-row">
-              <button class="options-toggle" :aria-expanded="showOptions" aria-controls="options-grid" :disabled="postSuccess" @click="toggleOptions">
-                {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
-              </button>
+              <div class="info-actions">
+                <button
+                  type="button"
+                  class="visibility-lock"
+                  :class="{ active: visibility === 'private' }"
+                  :aria-label="visibilityToggleLabel"
+                  :aria-pressed="visibility === 'private'"
+                  :title="visibilityToggleLabel"
+                  :disabled="postSuccess"
+                  @click="toggleFollowersVisibility"
+                >
+                  <svg v-if="visibility === 'private'" aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  <svg v-else aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 7.6-1.7" />
+                  </svg>
+                </button>
+                <button class="options-toggle" :aria-expanded="showOptions" aria-controls="options-grid" :disabled="postSuccess" @click="toggleOptions">
+                  {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
+                </button>
+              </div>
               <span
                 class="char-count"
                 :class="{ warn: charsLeft < 20, over: charsLeft < 0 }"
@@ -353,6 +392,42 @@ async function submit() {
   flex-direction: column;
   gap: var(--space-3);
 }
+.visibility-lock {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0.6;
+  transition:
+    color 0.15s,
+    opacity 0.15s;
+}
+.visibility-lock svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.visibility-lock.active {
+  color: var(--color-accent);
+  opacity: 1;
+}
+.visibility-lock:not(:disabled):hover {
+  opacity: 1;
+}
+.visibility-lock:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
 
 .bottom-bar {
   position: fixed;
@@ -391,6 +466,12 @@ async function submit() {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+.info-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 .options-toggle {
   background: none;
