@@ -105,17 +105,13 @@ const canPost = computed(
   () => text.value.trim().length > 0 && !submitting.value && !postSuccess.value && charsLeft.value >= 0,
 )
 
-const currentVisibility = computed(() => VISIBILITY_OPTIONS.find(v => v.value === visibility.value)!)
-const currentQuote = computed(() => QUOTE_OPTIONS.find(q => q.value === quotePolicy.value)!)
 const previousVisibilityLabel = computed(() =>
   VISIBILITY_OPTIONS.find(v => v.value === previousVisibility.value)!.label,
 )
 const visibilityToggleLabel = computed(() => visibility.value === 'private'
   ? `Restore visibility to ${previousVisibilityLabel.value}`
   : 'Set visibility to Followers')
-const optionsHint = computed(() =>
-  `${currentVisibility.value.label} · ${currentQuote.value.label} · ${langCode.value}`,
-)
+const optionsToggleLabel = computed(() => showOptions.value ? 'Hide post options' : 'Show post options')
 
 // --- Watchers ---
 
@@ -174,7 +170,7 @@ interface StoredOptions {
   langCode: string
   visibility: string
   quotePolicy: string
-  showOptions: boolean
+  showOptions?: boolean
 }
 
 async function loadAuth() {
@@ -207,7 +203,7 @@ async function loadOptions() {
     langCode.value = postOptions.langCode as typeof langCode.value
     visibility.value = postOptions.visibility as typeof visibility.value
     quotePolicy.value = postOptions.quotePolicy as typeof quotePolicy.value
-    showOptions.value = postOptions.showOptions
+    showOptions.value = postOptions.showOptions ?? false
   }
   if (pendingInsert) {
     insertPageLink(pendingInsert.title, pendingInsert.url)
@@ -305,8 +301,19 @@ async function submit() {
                     <path d="M8 10V7a4 4 0 0 1 7.6-1.7" />
                   </svg>
                 </button>
-                <button class="options-toggle" :aria-expanded="showOptions" aria-controls="options-grid" :disabled="postSuccess" @click="toggleOptions">
-                  {{ showOptions ? '▲' : '▼' }} {{ optionsHint }}
+                <button
+                  class="options-toggle"
+                  :aria-label="optionsToggleLabel"
+                  :aria-expanded="showOptions"
+                  aria-controls="options-grid"
+                  :title="optionsToggleLabel"
+                  :disabled="postSuccess"
+                  @click="toggleOptions"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 32 24">
+                    <path v-if="showOptions" d="m9 8 7 7 7-7" />
+                    <path v-else d="m12 5 7 7-7 7" />
+                  </svg>
                 </button>
               </div>
               <span
@@ -408,14 +415,21 @@ async function submit() {
     color 0.15s,
     opacity 0.15s;
 }
-.visibility-lock svg {
-  width: 17px;
+.visibility-lock svg,
+.options-toggle svg {
   height: 17px;
+  flex: none;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
+}
+.visibility-lock svg {
+  width: 17px;
+}
+.options-toggle svg {
+  width: 24px;
 }
 .visibility-lock.active {
   color: var(--color-accent);
@@ -474,6 +488,9 @@ async function submit() {
   min-width: 0;
 }
 .options-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -482,6 +499,14 @@ async function submit() {
   padding: 0;
   text-align: left;
   opacity: 0.6;
+  transition: opacity 0.15s;
+}
+.options-toggle:not(:disabled):hover {
+  opacity: 1;
+}
+.options-toggle:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
 }
 .options-grid {
   display: grid;
