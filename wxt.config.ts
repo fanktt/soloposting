@@ -28,6 +28,11 @@ export default defineConfig({
             required: ['none'],
           },
         },
+        // data_collection_permissions on Android requires Firefox 142
+        // (desktop supports it from 140)
+        gecko_android: {
+          strict_min_version: '142.0',
+        },
       },
     }),
   }),
