@@ -9,6 +9,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
+import { isPendingInsert } from '@/services/pendingInsertService'
 import {
   defaultLanguage,
   fetchCharLimit,
@@ -19,9 +20,8 @@ import {
 } from '@/services/postingService'
 import {
   applyVisibilityChange,
-  isOpenVisibility,
-  isQuotePolicy,
   isVisibilityToggleShortcut,
+  normalizePostOptions,
 } from '@/services/visibilityLockService'
 
 const emit = defineEmits<{ navigate: [view: ViewName] }>()
@@ -163,11 +163,12 @@ function insertPageLink(title: string, url: string) {
 }
 
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
-  const pending = changes.pendingInsert?.newValue as { title: string, url: string } | undefined
-  if (pending) {
+  if (changes.pendingInsert === undefined)
+    return
+  const pending = changes.pendingInsert.newValue
+  if (isPendingInsert(pending))
     insertPageLink(pending.title, pending.url)
-    browser.storage.local.remove('pendingInsert')
-  }
+  browser.storage.local.remove('pendingInsert')
 }
 
 // --- Initialization ---
@@ -203,38 +204,24 @@ async function loadAuth() {
 async function loadOptions() {
   const { postOptions, pendingInsert } = await browser.storage.local.get(['postOptions', 'pendingInsert']) as {
     postOptions?: StoredOptions
-    pendingInsert?: { title: string, url: string }
+    pendingInsert?: unknown
   }
   nextTick(() => editorRef.value?.focus())
   if (postOptions) {
-    const storedVisibility = (
-      ['public', 'unlisted', 'private', 'direct'] as Visibility[]
-    ).includes(postOptions.visibility as Visibility)
-      ? postOptions.visibility as Visibility
-      : 'public'
-    const storedQuote = isQuotePolicy(postOptions.quotePolicy)
-      ? postOptions.quotePolicy
-      : 'anyone'
-    const storedPreviousVisibility = postOptions.previousVisibility
-      && isOpenVisibility(postOptions.previousVisibility)
-      ? postOptions.previousVisibility
-      : (isOpenVisibility(storedVisibility) ? storedVisibility : 'public')
-    const storedPreviousQuote = postOptions.previousQuotePolicy
-      && isQuotePolicy(postOptions.previousQuotePolicy)
-      ? postOptions.previousQuotePolicy
-      : (storedVisibility === 'private' ? 'anyone' : storedQuote)
+    const normalized = normalizePostOptions(postOptions, defaultLanguage())
 
     suppressVisibilitySideEffects.value = true
-    langCode.value = postOptions.langCode as typeof langCode.value
-    previousVisibility.value = storedPreviousVisibility
-    previousQuotePolicy.value = storedPreviousQuote
-    quotePolicy.value = storedQuote
-    visibility.value = storedVisibility
+    langCode.value = normalized.langCode as typeof langCode.value
+    previousVisibility.value = normalized.previousVisibility
+    previousQuotePolicy.value = normalized.previousQuotePolicy
+    quotePolicy.value = normalized.quotePolicy
+    visibility.value = normalized.visibility
     await nextTick()
     suppressVisibilitySideEffects.value = false
   }
-  if (pendingInsert) {
-    insertPageLink(pendingInsert.title, pendingInsert.url)
+  if (pendingInsert !== undefined) {
+    if (isPendingInsert(pendingInsert))
+      insertPageLink(pendingInsert.title, pendingInsert.url)
     browser.storage.local.remove('pendingInsert')
   }
 }

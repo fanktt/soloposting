@@ -20,6 +20,53 @@ export function isQuotePolicy(value: string): value is QuotePolicy {
   return QUOTE_POLICIES.has(value as QuotePolicy)
 }
 
+function isVisibility(value: string): value is Visibility {
+  return value === 'private' || isOpenVisibility(value)
+}
+
+export interface StoredPostOptions {
+  langCode?: string
+  visibility?: string
+  quotePolicy?: string
+  previousVisibility?: string
+  previousQuotePolicy?: string
+}
+
+export interface NormalizedPostOptions {
+  langCode: string
+  visibility: Visibility
+  quotePolicy: QuotePolicy
+  previousVisibility: OpenVisibility
+  previousQuotePolicy: QuotePolicy
+}
+
+/** Coerce persisted post options into a safe, complete lock state. */
+export function normalizePostOptions(
+  raw: StoredPostOptions,
+  defaultLangCode: string,
+): NormalizedPostOptions {
+  const visibility = raw.visibility && isVisibility(raw.visibility)
+    ? raw.visibility
+    : 'public'
+  const quotePolicy = raw.quotePolicy && isQuotePolicy(raw.quotePolicy)
+    ? raw.quotePolicy
+    : 'anyone'
+  const previousVisibility = raw.previousVisibility && isOpenVisibility(raw.previousVisibility)
+    ? raw.previousVisibility
+    : (isOpenVisibility(visibility) ? visibility : 'public')
+  const previousQuotePolicy = raw.previousQuotePolicy && isQuotePolicy(raw.previousQuotePolicy)
+    ? raw.previousQuotePolicy
+    : (visibility === 'private' ? 'anyone' : quotePolicy)
+
+  return {
+    langCode: raw.langCode || defaultLangCode,
+    visibility,
+    quotePolicy,
+    previousVisibility,
+    previousQuotePolicy,
+  }
+}
+
 /** Apply a visibility change, saving/restoring quote when entering/leaving followers-only. */
 export function applyVisibilityChange(
   state: VisibilityLockState,
