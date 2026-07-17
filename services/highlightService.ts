@@ -1,7 +1,9 @@
 import type { buildTextNodeMap } from './editorContentService'
 
 export const URL_REGEX = /https?:\/\/[^\s<]+(?<![.,;:!?)>"'\]}])/g
-export const HASHTAG_REGEX = /(?<![\w\u4E00-\u9FFF])#[\w\u4E00-\u9FFF]+/g
+// Mastodon/Twitter rule: hashtag must contain at least one Unicode letter
+// (not digits-only). Marks are included so decomposed accents stay intact.
+export const HASHTAG_REGEX = /(?<![\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*/gu
 
 export interface Span {
   start: number

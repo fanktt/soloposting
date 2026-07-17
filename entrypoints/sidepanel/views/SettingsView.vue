@@ -4,7 +4,6 @@ import type { Account } from '@/types/auth'
 import type { ViewName } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth } from '@/services/authService'
-import { getFocusModeEnabled, setFocusModeEnabled } from '@/services/focusModeService'
 import { getTheme, setTheme } from '@/services/themeService'
 
 const emit = defineEmits<{ navigate: [view: ViewName] }>()
@@ -12,31 +11,22 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 const ready = ref(false)
 const account = ref<Account | null>(null)
 const instanceUrl = ref('')
-const theme = ref<Theme>('dark')
-const focusModeEnabled = ref(false)
+const theme = ref<Theme>('system')
 
 onMounted(async () => {
-  const [stored, storedTheme, storedFocusMode] = await Promise.all([
+  const [stored, storedTheme] = await Promise.all([
     getStoredAuth(),
     getTheme(),
-    getFocusModeEnabled(),
   ])
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
   theme.value = storedTheme
-  focusModeEnabled.value = storedFocusMode
   ready.value = true
 })
 
 function toggleTheme(value: Theme) {
   theme.value = value
   setTheme(value)
-}
-
-// eslint-disable-next-line unused-imports/no-unused-vars
-function toggleFocusMode(value: boolean) {
-  focusModeEnabled.value = value
-  setFocusModeEnabled(value)
 }
 
 async function logout() {
@@ -105,6 +95,14 @@ async function logout() {
         <div class="theme-toggle" role="group" aria-label="Appearance">
           <button
             class="theme-btn"
+            :class="{ active: theme === 'system' }"
+            :aria-pressed="theme === 'system'"
+            @click="toggleTheme('system')"
+          >
+            System
+          </button>
+          <button
+            class="theme-btn"
             :class="{ active: theme === 'light' }"
             :aria-pressed="theme === 'light'"
             @click="toggleTheme('light')"
@@ -121,30 +119,6 @@ async function logout() {
           </button>
         </div>
       </div>
-      <!-- Focus Mode toggle hidden until further testing -->
-      <!--
-      <div class="feature-row">
-        <span class="feature-label">Focus mode</span>
-        <div class="theme-toggle" role="group" aria-label="Focus mode">
-          <button
-            class="theme-btn"
-            :class="{ active: focusModeEnabled }"
-            :aria-pressed="focusModeEnabled"
-            @click="toggleFocusMode(true)"
-          >
-            On
-          </button>
-          <button
-            class="theme-btn"
-            :class="{ active: !focusModeEnabled }"
-            :aria-pressed="!focusModeEnabled"
-            @click="toggleFocusMode(false)"
-          >
-            Off
-          </button>
-        </div>
-      </div>
-      -->
 
       <button class="btn-primary" @click="$emit('navigate', 'post')">
         <span aria-hidden="true">♪</span> Start Solo
@@ -269,7 +243,7 @@ async function logout() {
 }
 .feature-row .theme-toggle {
   flex: 0 0 auto;
-  width: 120px;
+  width: 180px;
 }
 .theme-toggle {
   display: flex;

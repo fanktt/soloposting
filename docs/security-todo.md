@@ -4,7 +4,7 @@ Remaining items from the 2026-03-25 security assessment.
 
 ## Medium
 
-- **Storage change handler lacks type validation** — `handleStorageChange` in PostView casts `pendingInsert` as `{ title, url }` without runtime validation. Add a guard to verify the shape before using.
+- ~~**Storage change handler lacks type validation**~~ — Done: `isPendingInsert()` in `services/pendingInsertService.ts` guards load + storage-change paths.
 - **Avatar SVG XSS** — Avatar URL from Mastodon instance loaded via `<img>` tag (mitigated, scripts won't execute). Consider adding `crossorigin="anonymous"` to the `<img>` tag as an extra layer.
 
 ## Low
