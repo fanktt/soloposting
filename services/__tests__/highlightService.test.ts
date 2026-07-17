@@ -146,6 +146,27 @@ describe('hashtag_regex', () => {
     expect(matches.length).toBe(1)
     expect(matches[0][0]).toBe('#world')
   })
+
+  it('does not match digits-only hashtag (#588)', () => {
+    const matches = [...'issue #588 closed'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(0)
+  })
+
+  it('does not match digits-only hashtag at start (#2019)', () => {
+    const matches = [...'#2019 already'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(0)
+  })
+
+  it('matches hashtag that starts with digits but has a letter (#3a)', () => {
+    const matches = [...'Hello #3a'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(1)
+    expect(matches[0][0]).toBe('#3a')
+  })
+
+  it('does not match underscore-only hashtag', () => {
+    const matches = [...'Hello #_'.matchAll(HASHTAG_REGEX)]
+    expect(matches.length).toBe(0)
+  })
 })
 
 describe('find_match_spans', () => {
