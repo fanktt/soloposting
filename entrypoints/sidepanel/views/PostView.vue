@@ -2,11 +2,9 @@
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
-import { useFocusMode } from '@/composables/useFocusMode'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
 import { isVisibilityToggleShortcut } from '@/services/editorContentService'
-import { getFocusModeEnabled } from '@/services/focusModeService'
 import {
   defaultLanguage,
   fetchCharLimit,
@@ -24,7 +22,6 @@ type Visibility = 'public' | 'unlisted' | 'private' | 'direct'
 
 const editorRef = ref<InstanceType<typeof HighlightedTextarea>>()
 const showOptions = ref(false)
-const focusModeEnabled = ref(false)
 const accessToken = ref('')
 const instanceUrl = ref('')
 const text = ref('')
@@ -44,16 +41,6 @@ const charsLeft = computed(() => charLimit.value - text.value.length)
 const clearConfirmTimer = useTimer()
 const successTimer = useTimer()
 
-// --- Focus mode ---
-
-const {
-  showControls,
-  showBottomBar,
-  scheduleControls,
-  handleTextareaFocus,
-  handleTextareaBlur,
-} = useFocusMode({ text, charsLeft, focusModeEnabled, showOptions })
-
 // --- Constants ---
 
 const CLEAR_CONFIRM_TIMEOUT = 3000
@@ -68,6 +55,10 @@ function toggleOptions() {
   showOptions.value = !showOptions.value
   if (!showOptions.value)
     focusTextarea()
+}
+
+function handleTextareaFocus() {
+  showOptions.value = false
 }
 
 function toggleFollowersVisibility() {
@@ -133,12 +124,9 @@ watch(visibility, (val) => {
   previousVisibility.value = val
 })
 
-// Sync scheduleControls for programmatic changes (clear button, post success,
-// insertPageLink). @input handles the same during user typing.
 watch(text, (val, oldVal) => {
   if (confirmingClear.value && val !== oldVal)
     clearClearConfirm()
-  scheduleControls()
 })
 
 // Persist options on change
@@ -167,9 +155,6 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (pending) {
     insertPageLink(pending.title, pending.url)
     browser.storage.local.remove('pendingInsert')
-  }
-  if (changes.focusModeEnabled !== undefined) {
-    focusModeEnabled.value = changes.focusModeEnabled.newValue as boolean ?? false
   }
 }
 
@@ -220,16 +205,13 @@ async function loadOptions() {
   }
 }
 
-async function loadFeatureFlags() {
-  focusModeEnabled.value = await getFocusModeEnabled()
-}
-
 onMounted(async () => {
   if (!await loadAuth())
     return
 
-  await Promise.all([loadOptions(), loadFeatureFlags()])
-  scheduleControls()
+  await loadOptions()
+  // Drop legacy focus-mode preference if present
+  browser.storage.local.remove('focusModeEnabled')
 
   browser.storage.onChanged.addListener(handleStorageChange)
 })
@@ -281,102 +263,98 @@ async function submit() {
         v-model="text"
         :disabled="postSuccess"
         @focus="handleTextareaFocus"
-        @blur="handleTextareaBlur"
-        @input="scheduleControls()"
         @keydown="handleEditorShortcut"
       />
 
       <div class="controls-zone">
-        <Transition name="fade">
-          <div v-if="showControls" class="ui-reveal">
-            <!-- Info row: hint left, char count right -->
-            <div class="info-row">
-              <div class="info-actions">
-                <button
-                  type="button"
-                  class="visibility-lock"
-                  :class="{ active: visibility === 'private' }"
-                  :aria-label="visibilityToggleLabel"
-                  aria-keyshortcuts="Control+Shift+L Meta+Shift+L"
-                  :aria-pressed="visibility === 'private'"
-                  :title="visibilityToggleTitle"
-                  :disabled="postSuccess"
-                  @click="toggleFollowersVisibility"
-                >
-                  <svg v-if="visibility === 'private'" aria-hidden="true" viewBox="0 0 24 24">
-                    <rect x="4" y="10" width="16" height="11" rx="2" />
-                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                  </svg>
-                  <svg v-else aria-hidden="true" viewBox="0 0 24 24">
-                    <rect x="4" y="10" width="16" height="11" rx="2" />
-                    <path d="M8 10V7a4 4 0 0 1 7.6-1.7" />
-                  </svg>
-                </button>
-                <button
-                  class="options-toggle"
-                  :aria-label="optionsToggleLabel"
-                  :aria-expanded="showOptions"
-                  aria-controls="options-grid"
-                  :title="optionsToggleLabel"
-                  :disabled="postSuccess"
-                  @click="toggleOptions"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 32 24">
-                    <path v-if="showOptions" d="m9 8 7 7 7-7" />
-                    <path v-else d="m12 5 7 7-7 7" />
-                  </svg>
-                </button>
-              </div>
-              <span
-                class="char-count"
-                :class="{ warn: charsLeft < 20, over: charsLeft < 0 }"
-                :aria-label="`${charsLeft} characters remaining`"
-              >{{ charsLeft }}</span>
+        <div class="ui-reveal">
+          <!-- Info row: hint left, char count right -->
+          <div class="info-row">
+            <div class="info-actions">
+              <button
+                type="button"
+                class="visibility-lock"
+                :class="{ active: visibility === 'private' }"
+                :aria-label="visibilityToggleLabel"
+                aria-keyshortcuts="Control+Shift+L Meta+Shift+L"
+                :aria-pressed="visibility === 'private'"
+                :title="visibilityToggleTitle"
+                :disabled="postSuccess"
+                @click="toggleFollowersVisibility"
+              >
+                <svg v-if="visibility === 'private'" aria-hidden="true" viewBox="0 0 24 24">
+                  <rect x="4" y="10" width="16" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                </svg>
+                <svg v-else aria-hidden="true" viewBox="0 0 24 24">
+                  <rect x="4" y="10" width="16" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 7.6-1.7" />
+                </svg>
+              </button>
+              <button
+                class="options-toggle"
+                :aria-label="optionsToggleLabel"
+                :aria-expanded="showOptions"
+                aria-controls="options-grid"
+                :title="optionsToggleLabel"
+                :disabled="postSuccess"
+                @click="toggleOptions"
+              >
+                <svg aria-hidden="true" viewBox="0 0 32 24">
+                  <path v-if="showOptions" d="m9 8 7 7 7-7" />
+                  <path v-else d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
             </div>
+            <span
+              class="char-count"
+              :class="{ warn: charsLeft < 20, over: charsLeft < 0 }"
+              :aria-label="`${charsLeft} characters remaining`"
+            >{{ charsLeft }}</span>
+          </div>
 
-            <!-- Options grid -->
-            <div
-              v-show="showOptions"
-              id="options-grid"
-              class="options-grid"
-              :aria-hidden="!showOptions"
-            >
-              <label class="option-label" for="select-visibility">Visibility</label>
-              <select id="select-visibility" v-model="visibility" class="select" :disabled="postSuccess">
-                <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
-                  {{ vis.label }}
-                </option>
-              </select>
+          <!-- Options grid -->
+          <div
+            v-show="showOptions"
+            id="options-grid"
+            class="options-grid"
+            :aria-hidden="!showOptions"
+          >
+            <label class="option-label" for="select-visibility">Visibility</label>
+            <select id="select-visibility" v-model="visibility" class="select" :disabled="postSuccess">
+              <option v-for="vis in VISIBILITY_OPTIONS" :key="vis.value" :value="vis.value">
+                {{ vis.label }}
+              </option>
+            </select>
 
-              <label class="option-label" for="select-quote">Who can quote</label>
-              <select id="select-quote" v-model="quotePolicy" class="select" :disabled="postSuccess || visibility === 'private'">
-                <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
-                  {{ q.label }}
-                </option>
-              </select>
+            <label class="option-label" for="select-quote">Who can quote</label>
+            <select id="select-quote" v-model="quotePolicy" class="select" :disabled="postSuccess || visibility === 'private'">
+              <option v-for="q in QUOTE_OPTIONS" :key="q.value" :value="q.value">
+                {{ q.label }}
+              </option>
+            </select>
 
-              <label class="option-label" for="select-language">Language</label>
-              <select id="select-language" v-model="langCode" class="select" :disabled="postSuccess">
-                <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
-                  {{ lang.label }}
-                </option>
-              </select>
-            </div>
+            <label class="option-label" for="select-language">Language</label>
+            <select id="select-language" v-model="langCode" class="select" :disabled="postSuccess">
+              <option v-for="lang in SUPPORTED_LANGUAGES" :key="lang.code" :value="lang.code">
+                {{ lang.label }}
+              </option>
+            </select>
+          </div>
 
-            <!-- Post row -->
-            <div class="post-row">
-              <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
-              <div class="post-actions">
-                <button class="btn-clear" :disabled="postSuccess || !text.trim()" @click="handleClear">
-                  {{ confirmingClear ? 'Sure?' : 'Clear' }}
-                </button>
-                <button class="btn-post" :disabled="!canPost" :aria-busy="submitting" @click="submit">
-                  {{ submitting ? 'Posting…' : 'Post' }}
-                </button>
-              </div>
+          <!-- Post row -->
+          <div class="post-row">
+            <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
+            <div class="post-actions">
+              <button class="btn-clear" :disabled="postSuccess || !text.trim()" @click="handleClear">
+                {{ confirmingClear ? 'Sure?' : 'Clear' }}
+              </button>
+              <button class="btn-post" :disabled="!canPost" :aria-busy="submitting" @click="submit">
+                {{ submitting ? 'Posting…' : 'Post' }}
+              </button>
             </div>
           </div>
-        </Transition>
+        </div>
       </div>
 
       <p v-if="postError" class="post-error" role="alert">
@@ -385,7 +363,7 @@ async function submit() {
     </div>
 
     <!-- Bottom bar -->
-    <div v-if="showBottomBar" class="bottom-bar">
+    <div class="bottom-bar">
       <span class="instance-label">Post to {{ instanceUrl }}</span>
       <div class="bottom-actions">
         <button class="settings-btn" aria-label="Go to settings" @click="emit('navigate', 'settings')">
@@ -467,14 +445,6 @@ async function submit() {
 .instance-label {
   font-size: var(--text-base);
   color: var(--color-text-subtle);
-}
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.6s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 .controls-zone {
   min-height: 56px;
