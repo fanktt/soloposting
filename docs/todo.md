@@ -126,7 +126,6 @@
 1. **Beta flags 已擱置** — 因功能不多，不打算做 build-time flag。
 2. **UI 與 plan 不一致** — chip 循環選項被改成 dropdown，若日後要回歸 spec 需重設計。
 3. **contenteditable 的跨瀏覽器換行** — Firefox 與 Chrome 行高/斷行仍有細微差異，目前接受範圍內。
-4. **`highlightService` lint** — `regexp/use-ignore-case` 對 hashtag regex 有警告（v1.2.0 digits-only 規則引入），待清。
 
 ---
 
@@ -139,7 +138,7 @@
 ## 建議後續順序（v1.2.0）
 
 1. 確認 `release/1.2.0`：visibility lock、system theme、hashtag 規則、砍 focus mode / slash 提案
-2. 跑 `pnpm test`、`pnpm lint`、`pnpm compile` 驗證（清 hashtag regex lint）
+2. 跑 `pnpm test`、`pnpm lint`、`pnpm compile` 驗證
 3. 手動測試貼文 + lock 快捷鍵 + 主題切換
 4. merge / 發佈
 5. CW：想清楚再提案；暫不實作
