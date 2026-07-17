@@ -1,9 +1,9 @@
 import type { buildTextNodeMap } from './editorContentService'
 
 export const URL_REGEX = /https?:\/\/[^\s<]+(?<![.,;:!?)>"'\]}])/g
-// Mastodon/Twitter rule: hashtag must contain at least one letter (not digits-only).
-// See mastodon/mastodon app/models/tag.rb HASHTAG_NAME_PAT (requires [[:alpha:]]).
-export const HASHTAG_REGEX = /(?<![\w\u4E00-\u9FFF])#[\w\u4E00-\u9FFF]*[a-z\u4E00-\u9FFF][\w\u4E00-\u9FFF]*/gi
+// Mastodon/Twitter rule: hashtag must contain at least one Unicode letter
+// (not digits-only). Marks are included so decomposed accents stay intact.
+export const HASHTAG_REGEX = /(?<![\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*/gu
 
 export interface Span {
   start: number

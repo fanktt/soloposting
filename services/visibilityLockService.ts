@@ -48,15 +48,16 @@ export function normalizePostOptions(
   const visibility = raw.visibility && isVisibility(raw.visibility)
     ? raw.visibility
     : 'public'
-  const quotePolicy = raw.quotePolicy && isQuotePolicy(raw.quotePolicy)
+  const storedQuotePolicy = raw.quotePolicy && isQuotePolicy(raw.quotePolicy)
     ? raw.quotePolicy
     : 'anyone'
+  const quotePolicy = visibility === 'private' ? 'nobody' : storedQuotePolicy
   const previousVisibility = raw.previousVisibility && isOpenVisibility(raw.previousVisibility)
     ? raw.previousVisibility
     : (isOpenVisibility(visibility) ? visibility : 'public')
   const previousQuotePolicy = raw.previousQuotePolicy && isQuotePolicy(raw.previousQuotePolicy)
     ? raw.previousQuotePolicy
-    : (visibility === 'private' ? 'anyone' : quotePolicy)
+    : (visibility === 'private' ? 'anyone' : storedQuotePolicy)
 
   return {
     langCode: raw.langCode || defaultLangCode,

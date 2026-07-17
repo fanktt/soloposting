@@ -175,6 +175,22 @@ describe('normalizePostOptions', () => {
     })
   })
 
+  it('forces nobody when a locked payload stores an incompatible quote policy', () => {
+    expect(normalizePostOptions({
+      langCode: 'en',
+      visibility: 'private',
+      quotePolicy: 'anyone',
+      previousVisibility: 'unlisted',
+      previousQuotePolicy: 'followers',
+    }, 'en')).toEqual({
+      langCode: 'en',
+      visibility: 'private',
+      quotePolicy: 'nobody',
+      previousVisibility: 'unlisted',
+      previousQuotePolicy: 'followers',
+    })
+  })
+
   it('uses current open visibility as previous when not locked', () => {
     expect(normalizePostOptions({
       langCode: 'ja',
