@@ -30,7 +30,7 @@ describe('uploadMedia', () => {
     vi.restoreAllMocks()
   })
 
-  it('POSTs multipart form with file and description, returns id', async () => {
+  it('pOSTs multipart form with file and description, returns id', async () => {
     const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: '42' }) })
     vi.stubGlobal('fetch', mockFetch)
 
@@ -95,7 +95,7 @@ describe('updateMediaDescription', () => {
     vi.restoreAllMocks()
   })
 
-  it('PUTs the description', async () => {
+  it('pUTs the description', async () => {
     const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
     vi.stubGlobal('fetch', mockFetch)
 

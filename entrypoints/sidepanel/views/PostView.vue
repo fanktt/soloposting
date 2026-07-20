@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { InstanceLimits } from '@/services/postingService'
 import type {
   OpenVisibility,
   QuotePolicy,
@@ -6,11 +7,12 @@ import type {
 } from '@/services/visibilityLockService'
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import AttachmentStrip from '@/components/AttachmentStrip.vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
+import { useMediaAttachments } from '@/composables/useMediaAttachments'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
 import { isPendingInsert } from '@/services/pendingInsertService'
-import type { InstanceLimits } from '@/services/postingService'
 import {
   DEFAULT_INSTANCE_LIMITS,
   defaultLanguage,
@@ -31,6 +33,18 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 // --- Refs ---
 
 const editorRef = ref<InstanceType<typeof HighlightedTextarea>>()
+const stripRef = ref<InstanceType<typeof AttachmentStrip>>()
+const {
+  attachments,
+  hasAttachments,
+  allHaveAlt,
+  addFiles,
+  removeAttachment,
+  setAlt,
+  clearAll,
+  uploadAll,
+} = useMediaAttachments()
+const attachNotice = ref('')
 const showOptions = ref(false)
 const accessToken = ref('')
 const instanceUrl = ref('')
@@ -52,6 +66,7 @@ const suppressVisibilitySideEffects = ref(false)
 
 const clearConfirmTimer = useTimer()
 const successTimer = useTimer()
+const attachNoticeTimer = useTimer()
 
 // --- Constants ---
 
@@ -90,12 +105,13 @@ function clearClearConfirm() {
 }
 
 function handleClear() {
-  if (!text.value.trim()) {
+  if (!text.value.trim() && !hasAttachments.value) {
     focusTextarea()
     return
   }
   if (confirmingClear.value) {
     text.value = ''
+    clearAll()
     clearClearConfirm()
     focusTextarea()
     return
@@ -108,9 +124,11 @@ function handleClear() {
 
 // --- Computed ---
 
-const canPost = computed(
-  () => text.value.trim().length > 0 && !submitting.value && !postSuccess.value && charsLeft.value >= 0,
-)
+const canPost = computed(() => {
+  const hasContent = text.value.trim().length > 0 || hasAttachments.value
+  const attachmentsOk = !hasAttachments.value || allHaveAlt.value
+  return hasContent && attachmentsOk && !submitting.value && !postSuccess.value && charsLeft.value >= 0
+})
 
 const previousVisibilityLabel = computed(() =>
   VISIBILITY_OPTIONS.find(v => v.value === previousVisibility.value)!.label,
@@ -162,6 +180,21 @@ function insertPageLink(title: string, url: string) {
   // Delegate the append to the component — it is IME-composition-safe and
   // handles cursor placement after the model/DOM sync.
   editorRef.value?.appendBlock(snippet)
+}
+
+function handlePasteFiles(files: File[]) {
+  const notice = addFiles(files, instanceLimits.value)
+  if (notice) {
+    attachNotice.value = notice
+    attachNoticeTimer.set(() => {
+      attachNotice.value = ''
+    }, 4000)
+  }
+}
+
+function handleEditorFocus() {
+  showOptions.value = false
+  stripRef.value?.collapse()
 }
 
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
@@ -252,6 +285,16 @@ async function submit() {
   postError.value = ''
   submitting.value = true
   try {
+    let mediaIds: string[] | undefined
+    if (hasAttachments.value) {
+      const ids = await uploadAll({ instanceUrl: instanceUrl.value, accessToken: accessToken.value })
+      if (!ids) {
+        submitting.value = false
+        postError.value = 'Some images failed to upload. Check them and try again.'
+        return
+      }
+      mediaIds = ids
+    }
     await postStatus({
       text: text.value,
       language: langCode.value,
@@ -259,11 +302,13 @@ async function submit() {
       quotePolicy: quotePolicy.value,
       accessToken: accessToken.value,
       instanceUrl: instanceUrl.value,
+      mediaIds,
     })
     submitting.value = false
     postSuccess.value = true
     successTimer.set(() => {
       text.value = ''
+      clearAll()
       postSuccess.value = false
       focusTextarea()
     }, 2000)
@@ -285,9 +330,22 @@ async function submit() {
         ref="editorRef"
         v-model="text"
         :disabled="postSuccess"
-        @focus="showOptions = false"
+        @focus="handleEditorFocus"
         @keydown="handleEditorShortcut"
+        @paste-files="handlePasteFiles"
       />
+      <AttachmentStrip
+        v-if="attachments.length > 0"
+        ref="stripRef"
+        :attachments="attachments"
+        :disabled="postSuccess || submitting"
+        :description-limit="instanceLimits.descriptionLimit"
+        @remove-attachment="removeAttachment"
+        @update-alt="setAlt"
+      />
+      <p v-if="attachNotice" class="attach-notice" role="status">
+        {{ attachNotice }}
+      </p>
 
       <div class="controls-zone">
         <!-- Info row: actions left, char count right -->
@@ -368,7 +426,7 @@ async function submit() {
         <div class="post-row">
           <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
           <div class="post-actions">
-            <button class="btn-clear" :disabled="postSuccess || !text.trim()" @click="handleClear">
+            <button class="btn-clear" :disabled="postSuccess || (!text.trim() && !hasAttachments)" @click="handleClear">
               {{ confirmingClear ? 'Sure?' : 'Clear' }}
             </button>
             <button class="btn-post" :disabled="!canPost" :aria-busy="submitting" @click="submit">
@@ -599,5 +657,10 @@ async function submit() {
 .bottom-actions {
   display: flex;
   gap: var(--space-1);
+}
+.attach-notice {
+  font-size: var(--text-base);
+  color: var(--color-warning);
+  margin: 0;
 }
 </style>
