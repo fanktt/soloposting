@@ -15,7 +15,7 @@ Let users attach images to a Mastodon post from the side panel, without compromi
 - **Validate on paste.** File type and size are checked at paste time against the instance's limits (`image_size_limit`, `supported_mime_types` from `/api/v2/instance`, cached like `charLimit`; fallback 16 MB). Oversized or unsupported files are rejected with a brief notice and never become attachments.
 - **Upload at post time.** Nothing is sent to the server until the user presses Post; this avoids orphaned media on the server. During submit, each thumbnail shows an upload spinner, then a ✓ badge once uploaded.
 - **Media-only posts allowed.** With at least one attached image, the text may be empty.
-- Images do not count toward the character limit. Alt text is capped at 1500 characters — this is Mastodon's hard-coded default, *not* exposed by the instance API, so the client enforces 1500 and any stricter/looser instance behavior surfaces as a server error at submit.
+- Images do not count toward the character limit. Alt text limit comes from `configuration.media_attachments.description_limit` when the instance API exposes it (newer Mastodon; e.g. mastodon.social reports 10000), with a fallback of 1500 (the older hard-coded default) when absent.
 - **No persistence.** Attachments are lost when the side panel closes (files cannot be stored in `browser.storage`). Draft text keeps its existing behavior.
 
 ## UI (Approach A — thumbnail strip + expandable editor)
@@ -46,7 +46,7 @@ Let users attach images to a Mastodon post from the side panel, without compromi
 | `composables/useMediaAttachments.ts` (new) | Owns the attachment array: `{ localId, file, previewUrl, status: 'pending' \| 'uploading' \| 'uploaded' \| 'error', mediaId?, alt, error? }`. Handles add-with-cap-4, paste-time validation, submit-time upload orchestration, remove, objectURL revocation, and derived validity (`allHaveAlt`, `noErrors`). |
 | `components/AttachmentStrip.vue` (new) | Thumbnail row + expandable alt editor. Keeps `PostView.vue` small. |
 | `components/HighlightedTextarea.vue` (edit) | Intercept `paste` events containing image files; emit `paste-files: [File[]]` to the parent. Text-only pastes unchanged. |
-| `services/postingService.ts` (edit) | `PostParams` gains `mediaIds?: string[]`; `postStatus` includes `media_ids` in the request body when present. `fetchCharLimit` generalizes to also return `image_size_limit` and `supported_mime_types` (cached in `browser.storage.local` alongside `charLimit`, same fetch). |
+| `services/postingService.ts` (edit) | `PostParams` gains `mediaIds?: string[]`; `postStatus` includes `media_ids` in the request body when present. `fetchCharLimit` generalizes to also return `image_size_limit`, `supported_mime_types` (image/* subset used for paste filtering), and `description_limit` (fallback 1500 when absent) — cached in `browser.storage.local` alongside `charLimit`, same fetch. |
 | `entrypoints/sidepanel/views/PostView.vue` (edit) | Wires paste → composable → strip; extends `canPost`; submit flow. |
 
 ## Data flow
