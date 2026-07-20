@@ -23,7 +23,7 @@ export function buildShareSnippet(title: string, url: string, quote?: string): s
     return block
   const quotedBlock = trimmed
     .split('\n')
-    .map(line => (line.trim() ? `> ${line}` : '>'))
+    .map(line => (line.trim() ? `> ${line}` : ''))
     .join('\n')
   return `${block}\n\n${quotedBlock}`
 }

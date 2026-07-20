@@ -57,9 +57,9 @@ describe('buildShareSnippet', () => {
       .toBe('Page Title\nhttps://example.com\n\n> line one\n> line two')
   })
 
-  it('keeps blank lines inside the quote as bare >', () => {
+  it('keeps blank lines inside the quote as truly blank (no `>`)', () => {
     expect(buildShareSnippet('Page Title', 'https://example.com', 'para one\n\npara two\n   \npara three'))
-      .toBe('Page Title\nhttps://example.com\n\n> para one\n>\n> para two\n>\n> para three')
+      .toBe('Page Title\nhttps://example.com\n\n> para one\n\n> para two\n\n> para three')
   })
 
   it('trims leading and trailing whitespace from the quote', () => {

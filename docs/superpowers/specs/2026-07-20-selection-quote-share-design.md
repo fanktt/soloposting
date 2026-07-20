@@ -21,7 +21,7 @@ Extend the existing "Share with Solo Posting" context menu so that right-clickin
   ```
 
   - The selected text as a whole is trimmed of leading/trailing whitespace; individual lines are kept as-is (not trimmed) to preserve the selection's content.
-  - Each non-empty line is prefixed with `> `; lines that are empty (whitespace-only) inside the selection are kept as a bare `>` so the markdown blockquote stays unbroken.
+  - Each non-empty line is prefixed with `> `; lines that are empty (whitespace-only) inside the selection stay as a **truly blank line** (no `>`) so paragraph breaks between selected paragraphs render as a blank line in the textarea.
   - A selection that trims to empty falls back to the current title + URL behavior.
   - No title (edge case) keeps the current behavior: the first block is just the URL.
 - **No length cap on the selection.** Over-long quotes are caught by the existing character-limit mechanism (post button disabled when over).
@@ -30,7 +30,7 @@ Extend the existing "Share with Solo Posting" context menu so that right-clickin
 
 | Unit | Role |
 | --- | --- |
-| `services/pendingInsertService.ts` (edit) | `PendingInsert` gains `quote?: string` (raw, unformatted selection text). `isPendingInsert()` updated: `title`/`url` must be strings; `quote`, when present, must be a string (old stored data without `quote` still passes). New pure function `buildShareSnippet(title, url, quote?): string` — trims the quote, formats non-empty lines as `> line` and empty lines as `>`, and joins the quote block after `title\nurl` with a blank line. Empty-after-trim quote returns the current `title\nurl` (or bare `url`) format. |
+| `services/pendingInsertService.ts` (edit) | `PendingInsert` gains `quote?: string` (raw, unformatted selection text). `isPendingInsert()` updated: `title`/`url` must be strings; `quote`, when present, must be a string (old stored data without `quote` still passes). New pure function `buildShareSnippet(title, url, quote?): string` — trims the quote, formats non-empty lines as `> line` and empty/whitespace-only lines as a truly blank line (no `>`), and joins the quote block after `title\nurl` with a blank line. Empty-after-trim quote returns the current `title\nurl` (or bare `url`) format. |
 | `entrypoints/background.ts` (edit) | Context menu `contexts` becomes `['page', 'selection']` (`page` alone does not cover selection right-clicks; same semantics on Firefox). `onClicked` stores `quote: info.selectionText ?? ''` alongside `title`/`url` in `pendingInsert`. Side-panel/sidebar opening unchanged. |
 | `entrypoints/sidepanel/views/PostView.vue` (edit) | `insertPageLink(title, url, quote?)` delegates snippet assembly to `buildShareSnippet` and keeps delegating the append to `HighlightedTextarea.appendBlock` (IME-safe, cursor placement). Both consumption paths (storage change handler, `loadOptions`) pass `pending.quote` through. |
 
@@ -53,5 +53,5 @@ Per repo convention: pure logic in Vitest, browser APIs manual.
 
 - `services/__tests__/pendingInsertService.test.ts` (extend):
   - `isPendingInsert`: passes without `quote`; passes with string `quote`; rejects non-string `quote`.
-  - `buildShareSnippet`: title + url; missing title → bare url; single-line quote; multi-line quote; quote containing blank lines (bare `>`); whitespace-only quote → falls back; quote trimming.
+  - `buildShareSnippet`: title + url; missing title → bare url; single-line quote; multi-line quote; quote containing blank lines (truly blank, no `>`); whitespace-only quote → falls back; quote trimming.
 - Manual (Chrome + Firefox): select text → right-click share → quote inserted after title/url with blank line; plain page right-click unchanged; panel already open vs. freshly opened.
