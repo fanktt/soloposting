@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   removeAttachment: [localId: number]
   updateAlt: [localId: number, alt: string]
+  toggled: [expanded: boolean]
 }>()
 
 const expandedId = ref<number | null>(null)
@@ -20,7 +21,9 @@ const expanded = computed(() =>
   props.attachments.find(a => a.localId === expandedId.value) ?? null)
 
 function toggleExpanded(localId: number) {
-  expandedId.value = expandedId.value === localId ? null : localId
+  const wasExpanded = expandedId.value === localId
+  expandedId.value = wasExpanded ? null : localId
+  emit('toggled', !wasExpanded)
 }
 
 function collapse() {
@@ -40,7 +43,12 @@ function thumbLabel(a: Attachment): string {
   return a.alt.trim() ? `Image: ${a.alt}` : 'Image, alt text missing'
 }
 
-defineExpose({ collapse })
+function expand(localId: number) {
+  expandedId.value = localId
+  emit('toggled', true)
+}
+
+defineExpose({ collapse, expand })
 </script>
 
 <template>

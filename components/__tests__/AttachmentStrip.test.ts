@@ -80,4 +80,13 @@ describe('attachment strip', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.alt-input').exists()).toBe(false)
   })
+
+  it('expand() opens the editor and emits toggled', async () => {
+    const wrapper = mountStrip([makeAttachment()])
+    wrapper.vm.expand(1)
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.alt-input').exists()).toBe(true)
+    expect(wrapper.emitted('toggled')?.at(-1)).toEqual([true])
+  })
 })

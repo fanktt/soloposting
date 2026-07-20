@@ -80,8 +80,15 @@ function focusTextarea() {
 
 function toggleOptions() {
   showOptions.value = !showOptions.value
-  if (!showOptions.value)
+  if (showOptions.value)
+    stripRef.value?.collapse()
+  else
     focusTextarea()
+}
+
+function handleStripToggled(expanded: boolean) {
+  if (expanded)
+    showOptions.value = false
 }
 
 function toggleFollowersVisibility() {
@@ -189,6 +196,10 @@ function handlePasteFiles(files: File[]) {
     attachNoticeTimer.set(() => {
       attachNotice.value = ''
     }, 4000)
+  }
+  if (attachments.value.length > 0) {
+    const last = attachments.value[attachments.value.length - 1]
+    nextTick(() => stripRef.value?.expand(last.localId))
   }
 }
 
@@ -342,6 +353,7 @@ async function submit() {
         :description-limit="instanceLimits.descriptionLimit"
         @remove-attachment="removeAttachment"
         @update-alt="setAlt"
+        @toggled="handleStripToggled"
       />
       <p v-if="attachNotice" class="attach-notice" role="status">
         {{ attachNotice }}
