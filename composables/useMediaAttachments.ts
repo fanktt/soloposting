@@ -15,6 +15,7 @@ export interface Attachment {
   status: AttachmentStatus
   mediaId?: string
   alt: string
+  uploadedAlt?: string
   error?: string
 }
 
@@ -86,13 +87,18 @@ export function useMediaAttachments(): MediaAttachments {
     let failed = false
     for (const a of attachments.value) {
       try {
-        if (a.status === 'uploaded' && a.mediaId) {
-          await updateMediaDescription(a.mediaId, a.alt, auth)
+        if (a.mediaId) {
+          if (a.uploadedAlt !== a.alt)
+            await updateMediaDescription(a.mediaId, a.alt, auth)
+          a.uploadedAlt = a.alt
+          a.status = 'uploaded'
+          a.error = undefined
           continue
         }
         a.status = 'uploading'
         a.error = undefined
         a.mediaId = await uploadMedia(a.file, a.alt, auth)
+        a.uploadedAlt = a.alt
         a.status = 'uploaded'
       }
       catch (e) {

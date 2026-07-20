@@ -11,7 +11,8 @@ import AttachmentStrip from '@/components/AttachmentStrip.vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useMediaAttachments } from '@/composables/useMediaAttachments'
 import { useTimer } from '@/composables/useTimer'
-import { getStoredAuth } from '@/services/authService'
+import { getStoredAuth, hasMediaUploadScope } from '@/services/authService'
+import { getMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
 import { buildShareSnippet, isPendingInsert } from '@/services/pendingInsertService'
 import {
   DEFAULT_INSTANCE_LIMITS,
@@ -61,6 +62,8 @@ const confirmingClear = ref(false)
 const instanceLimits = ref<InstanceLimits>(DEFAULT_INSTANCE_LIMITS)
 const charsLeft = computed(() => instanceLimits.value.charLimit - text.value.length)
 const suppressVisibilitySideEffects = ref(false)
+const mediaUploadsEnabled = ref(false)
+const authHasMediaUploadScope = ref(false)
 
 // --- Timers ---
 
@@ -189,6 +192,13 @@ function insertPageLink(title: string, url: string, quote?: string) {
 }
 
 function handlePasteFiles(files: File[]) {
+  if (!mediaUploadsEnabled.value) {
+    attachNotice.value = 'Enable media uploads in Settings first.'
+    attachNoticeTimer.set(() => {
+      attachNotice.value = ''
+    }, 4000)
+    return
+  }
   const notice = addFiles(files, instanceLimits.value)
   if (notice) {
     attachNotice.value = notice
@@ -207,13 +217,28 @@ function handleEditorFocus() {
   stripRef.value?.collapse()
 }
 
+let pendingInsertQueue = Promise.resolve()
+const consumedPendingInsertIds = new Set<string>()
+
+function consumePendingInsert(pendingInsert: unknown): Promise<void> {
+  pendingInsertQueue = pendingInsertQueue.then(async () => {
+    if (pendingInsert === undefined)
+      return
+    if (isPendingInsert(pendingInsert) && (!pendingInsert.id || !consumedPendingInsertIds.has(pendingInsert.id))) {
+      if (pendingInsert.id)
+        consumedPendingInsertIds.add(pendingInsert.id)
+      insertPageLink(pendingInsert.title, pendingInsert.url, pendingInsert.quote)
+    }
+    await browser.storage.local.remove('pendingInsert')
+  }).catch(() => {})
+  return pendingInsertQueue
+}
+
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
-  if (changes.pendingInsert === undefined)
-    return
-  const pending = changes.pendingInsert.newValue
-  if (isPendingInsert(pending))
-    insertPageLink(pending.title, pending.url, pending.quote)
-  browser.storage.local.remove('pendingInsert')
+  if (changes.pendingInsert?.newValue !== undefined)
+    void consumePendingInsert(changes.pendingInsert.newValue)
+  if (typeof changes.mediaUploadsEnabled?.newValue === 'boolean')
+    mediaUploadsEnabled.value = changes.mediaUploadsEnabled.newValue && authHasMediaUploadScope.value
 }
 
 // --- Initialization ---
@@ -226,6 +251,11 @@ interface StoredOptions {
   previousQuotePolicy?: string
 }
 
+interface CachedInstanceLimits {
+  instanceUrl: string
+  limits: InstanceLimits
+}
+
 async function loadAuth() {
   const stored = await getStoredAuth()
   if (!stored) {
@@ -234,23 +264,33 @@ async function loadAuth() {
   }
   accessToken.value = stored.accessToken
   instanceUrl.value = stored.instanceUrl
+  authHasMediaUploadScope.value = hasMediaUploadScope(stored)
 
-  const { instanceLimits: cachedLimits } = await browser.storage.local.get('instanceLimits') as { instanceLimits?: InstanceLimits }
-  if (cachedLimits)
-    instanceLimits.value = cachedLimits
+  const { instanceLimits: cachedLimits } = await browser.storage.local.get('instanceLimits') as { instanceLimits?: CachedInstanceLimits }
+  if (cachedLimits?.instanceUrl === stored.instanceUrl)
+    instanceLimits.value = cachedLimits.limits
   fetchInstanceLimits(stored.instanceUrl).then((limits) => {
     instanceLimits.value = limits
-    browser.storage.local.set({ instanceLimits: limits })
+    browser.storage.local.set({
+      instanceLimits: {
+        instanceUrl: stored.instanceUrl,
+        limits,
+      },
+    })
   }).catch(() => {})
 
   return true
 }
 
 async function loadOptions() {
-  const { postOptions, pendingInsert } = await browser.storage.local.get(['postOptions', 'pendingInsert']) as {
-    postOptions?: StoredOptions
-    pendingInsert?: unknown
-  }
+  const [{ postOptions, pendingInsert }, storedMediaUploadsEnabled] = await Promise.all([
+    browser.storage.local.get(['postOptions', 'pendingInsert']) as Promise<{
+      postOptions?: StoredOptions
+      pendingInsert?: unknown
+    }>,
+    getMediaUploadsEnabled(),
+  ])
+  mediaUploadsEnabled.value = storedMediaUploadsEnabled && authHasMediaUploadScope.value
   nextTick(() => editorRef.value?.focus())
   if (postOptions) {
     const normalized = normalizePostOptions(postOptions, defaultLanguage())
@@ -264,22 +304,17 @@ async function loadOptions() {
     await nextTick()
     suppressVisibilitySideEffects.value = false
   }
-  if (pendingInsert !== undefined) {
-    if (isPendingInsert(pendingInsert))
-      insertPageLink(pendingInsert.title, pendingInsert.url, pendingInsert.quote)
-    browser.storage.local.remove('pendingInsert')
-  }
+  await consumePendingInsert(pendingInsert)
 }
 
 onMounted(async () => {
   if (!await loadAuth())
     return
 
+  browser.storage.onChanged.addListener(handleStorageChange)
   await loadOptions()
   // Drop legacy focus-mode preference and old charLimit cache if present
   browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
-
-  browser.storage.onChanged.addListener(handleStorageChange)
 })
 
 onUnmounted(() => {
@@ -299,7 +334,6 @@ async function submit() {
     if (hasAttachments.value) {
       const ids = await uploadAll({ instanceUrl: instanceUrl.value, accessToken: accessToken.value })
       if (!ids) {
-        submitting.value = false
         postError.value = 'Some images failed to upload. Check them and try again.'
         return
       }
@@ -314,7 +348,6 @@ async function submit() {
       instanceUrl: instanceUrl.value,
       mediaIds,
     })
-    submitting.value = false
     postSuccess.value = true
     successTimer.set(() => {
       text.value = ''
@@ -326,8 +359,10 @@ async function submit() {
   catch (e) {
     postError.value
       = e instanceof Error ? e.message : 'Something went wrong. Please try again.'
-    submitting.value = false
     focusTextarea()
+  }
+  finally {
+    submitting.value = false
   }
 }
 </script>

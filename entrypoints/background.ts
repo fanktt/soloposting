@@ -22,7 +22,7 @@ export default defineBackground(() => {
     const title = tab?.title ?? ''
     const url = info.pageUrl ?? tab?.url ?? ''
     const quote = info.selectionText ?? ''
-    browser.storage.local.set({ pendingInsert: { title, url, quote } })
+    browser.storage.local.set({ pendingInsert: { id: crypto.randomUUID(), title, url, quote } })
     if (tab?.id != null) {
       // Chrome: open side panel; Firefox: open sidebar
       browser.sidePanel?.open?.({ tabId: tab.id }).catch(() => {});
@@ -33,7 +33,7 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener(
     (message: AuthMessage, _sender, sendResponse) => {
       if (message.type === 'auth:start') {
-        startAuth(message.instanceUrl)
+        startAuth(message.instanceUrl, { includeMedia: message.includeMedia })
           .then(sendResponse)
           .catch(() => sendResponse({ success: false, error: 'Unexpected error. Please try again.' }))
         return true // keep message channel open for async response

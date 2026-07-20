@@ -1,4 +1,5 @@
 export interface PendingInsert {
+  id?: string
   title: string
   url: string
   quote?: string
@@ -9,6 +10,8 @@ export function isPendingInsert(value: unknown): value is PendingInsert {
     return false
   const record = value as Record<string, unknown>
   if (typeof record.title !== 'string' || typeof record.url !== 'string')
+    return false
+  if (record.id !== undefined && typeof record.id !== 'string')
     return false
   return record.quote === undefined || typeof record.quote === 'string'
 }

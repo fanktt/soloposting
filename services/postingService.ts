@@ -1,3 +1,5 @@
+import { throwApiError } from './apiErrorService'
+
 // ── Pure utility functions ──────────────────────────────────────────────────
 
 const RE_HTML_TAG = /<[^>]+>/g
@@ -92,6 +94,7 @@ export function defaultLanguage(): string {
 // https://docs.joinmastodon.org/methods/statuses/#create
 // Added in Mastodon 4.5.0 (API version 7).
 const QUOTE_POLICY_PARAM = 'quote_approval_policy'
+const POST_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 
 const QUOTE_API_VALUES: Record<PostParams['quotePolicy'], string> = {
   anyone: 'public',
@@ -154,11 +157,6 @@ export async function fetchInstanceLimits(instanceUrl: string): Promise<Instance
   return limits
 }
 
-async function throwPostError(res: Response): Promise<never> {
-  const data = await res.json().catch(() => ({})) as { error?: string }
-  throw new Error(data.error ?? 'Something went wrong. Please try again.')
-}
-
 export async function postStatus(params: PostParams): Promise<void> {
   const { text, language, visibility, quotePolicy, accessToken, instanceUrl, mediaIds } = params
 
@@ -189,7 +187,7 @@ export async function postStatus(params: PostParams): Promise<void> {
   // (auth, rate limit, server error) must not retry: the status may already
   // have been created, and retrying would drop the user's quote restriction.
   if (res.status !== 400 && res.status !== 422)
-    return throwPostError(res)
+    return throwApiError(res, POST_ERROR_MESSAGE)
 
   const { [QUOTE_POLICY_PARAM]: _removed, ...bodyWithoutQuote } = bodyWithQuote
   const retryRes = await fetch(`https://${instanceUrl}/api/v1/statuses`, {
@@ -198,5 +196,5 @@ export async function postStatus(params: PostParams): Promise<void> {
     body: JSON.stringify(bodyWithoutQuote),
   })
   if (!retryRes.ok)
-    return throwPostError(retryRes)
+    return throwApiError(retryRes, POST_ERROR_MESSAGE)
 }

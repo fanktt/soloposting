@@ -22,9 +22,17 @@ describe('isPendingInsert', () => {
     expect(isPendingInsert({ title: 'T', url: 'https://example.com', quote: '' })).toBe(true)
   })
 
+  it('accepts an optional string id', () => {
+    expect(isPendingInsert({ id: 'insert-1', title: 'T', url: 'https://example.com' })).toBe(true)
+  })
+
   it('rejects a non-string quote', () => {
     expect(isPendingInsert({ title: 'T', url: 'https://example.com', quote: 42 })).toBe(false)
     expect(isPendingInsert({ title: 'T', url: 'https://example.com', quote: null })).toBe(false)
+  })
+
+  it('rejects a non-string id', () => {
+    expect(isPendingInsert({ id: 1, title: 'T', url: 'https://example.com' })).toBe(false)
   })
 })
 

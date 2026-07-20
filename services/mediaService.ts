@@ -1,4 +1,5 @@
 import type { InstanceLimits } from './postingService'
+import { throwApiError } from './apiErrorService'
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -26,15 +27,12 @@ export function validateImageFile(file: File, limits: InstanceLimits): string | 
 
 // ── API functions ────────────────────────────────────────────────────────────
 
+const MEDIA_ERROR_MESSAGE = 'Image upload failed. Please try again.'
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
   })
-}
-
-async function throwMediaError(res: Response): Promise<never> {
-  const data = await res.json().catch(() => ({})) as { error?: string }
-  throw new Error(data.error ?? 'Image upload failed. Please try again.')
 }
 
 export async function uploadMedia(
@@ -57,10 +55,10 @@ export async function uploadMedia(
     body: form,
   })
   if (!res.ok)
-    return throwMediaError(res)
+    return throwApiError(res, MEDIA_ERROR_MESSAGE)
   const data = await res.json() as { id?: string }
   if (typeof data.id !== 'string')
-    throw new Error('Image upload failed. Please try again.')
+    throw new Error(MEDIA_ERROR_MESSAGE)
   if (res.status !== 202)
     return data.id
 
@@ -73,7 +71,7 @@ export async function uploadMedia(
       continue
     if (check.ok)
       return data.id
-    return throwMediaError(check)
+    return throwApiError(check, MEDIA_ERROR_MESSAGE)
   }
   throw new Error('Image processing timed out. Please try again.')
 }
@@ -92,5 +90,5 @@ export async function updateMediaDescription(
     body: JSON.stringify({ description }),
   })
   if (!res.ok)
-    return throwMediaError(res)
+    return throwApiError(res, MEDIA_ERROR_MESSAGE)
 }

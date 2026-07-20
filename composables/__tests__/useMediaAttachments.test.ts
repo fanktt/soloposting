@@ -117,6 +117,49 @@ describe('useMediaAttachments', () => {
     expect(updateMediaDescription).toHaveBeenCalledWith('101', 'v2', AUTH)
   })
 
+  it('uploadAll skips unchanged descriptions on retry', async () => {
+    vi.mocked(uploadMedia).mockResolvedValueOnce('101')
+    const m = useMediaAttachments()
+    m.addFiles([pngFile()], DEFAULT_INSTANCE_LIMITS)
+    m.setAlt(m.attachments.value[0].localId, 'unchanged')
+
+    await m.uploadAll(AUTH)
+    const ids = await m.uploadAll(AUTH)
+
+    expect(ids).toEqual(['101'])
+    expect(uploadMedia).toHaveBeenCalledTimes(1)
+    expect(updateMediaDescription).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed description update without uploading duplicate media', async () => {
+    vi.mocked(uploadMedia).mockResolvedValueOnce('101')
+    vi.mocked(updateMediaDescription)
+      .mockRejectedValueOnce(new Error('Update failed'))
+      .mockResolvedValueOnce()
+    const m = useMediaAttachments()
+    m.addFiles([pngFile()], DEFAULT_INSTANCE_LIMITS)
+    m.setAlt(m.attachments.value[0].localId, 'v1')
+    await m.uploadAll(AUTH)
+
+    m.setAlt(m.attachments.value[0].localId, 'v2')
+    expect(await m.uploadAll(AUTH)).toBeNull()
+    expect(m.attachments.value[0]).toMatchObject({
+      status: 'error',
+      mediaId: '101',
+      uploadedAlt: 'v1',
+    })
+
+    expect(await m.uploadAll(AUTH)).toEqual(['101'])
+    expect(uploadMedia).toHaveBeenCalledTimes(1)
+    expect(updateMediaDescription).toHaveBeenCalledTimes(2)
+    expect(m.attachments.value[0]).toMatchObject({
+      status: 'uploaded',
+      mediaId: '101',
+      uploadedAlt: 'v2',
+      error: undefined,
+    })
+  })
+
   it('clearAll empties the list and revokes previews', () => {
     const m = useMediaAttachments()
     m.addFiles([pngFile(), pngFile(10, 'b.png')], DEFAULT_INSTANCE_LIMITS)

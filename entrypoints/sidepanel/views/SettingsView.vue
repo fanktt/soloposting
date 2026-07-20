@@ -1,26 +1,32 @@
 <script lang="ts" setup>
 import type { Theme } from '@/services/themeService'
 import type { Account } from '@/types/auth'
-import type { ViewName } from '@/types/navigation'
+import type { NavigatePayload } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
-import { getStoredAuth } from '@/services/authService'
+import { getStoredAuth, hasMediaUploadScope } from '@/services/authService'
+import { getMediaUploadsEnabled, setMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
 import { getTheme, setTheme } from '@/services/themeService'
 
-const emit = defineEmits<{ navigate: [view: ViewName] }>()
+const emit = defineEmits<{ navigate: [payload: NavigatePayload] }>()
 
 const ready = ref(false)
 const account = ref<Account | null>(null)
 const instanceUrl = ref('')
 const theme = ref<Theme>('system')
+const mediaUploadsEnabled = ref(false)
+const mediaPermissionRequired = ref(false)
 
 onMounted(async () => {
-  const [stored, storedTheme] = await Promise.all([
+  const [stored, storedTheme, storedMediaUploadsEnabled] = await Promise.all([
     getStoredAuth(),
     getTheme(),
+    getMediaUploadsEnabled(),
   ])
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
   theme.value = storedTheme
+  mediaPermissionRequired.value = !!stored && !hasMediaUploadScope(stored)
+  mediaUploadsEnabled.value = storedMediaUploadsEnabled && !!stored && hasMediaUploadScope(stored)
   ready.value = true
 })
 
@@ -32,6 +38,29 @@ function toggleTheme(value: Theme) {
 async function logout() {
   await browser.runtime.sendMessage({ type: 'auth:logout' })
   emit('navigate', 'welcome')
+}
+
+async function toggleMediaUploads(event: Event) {
+  const enabled = (event.target as HTMLInputElement).checked
+  if (!enabled) {
+    mediaUploadsEnabled.value = false
+    await setMediaUploadsEnabled(false)
+    return
+  }
+
+  const stored = await getStoredAuth()
+  if (!stored)
+    return
+
+  if (!hasMediaUploadScope(stored)) {
+    mediaUploadsEnabled.value = false
+    await setMediaUploadsEnabled(false)
+    emit('navigate', { view: 'authorizing', instanceUrl: stored.instanceUrl, includeMedia: true })
+    return
+  }
+
+  mediaUploadsEnabled.value = true
+  await setMediaUploadsEnabled(true)
 }
 </script>
 
@@ -118,6 +147,22 @@ async function logout() {
             Dark
           </button>
         </div>
+      </div>
+
+      <div class="feature-block">
+        <div class="feature-copy">
+          <label class="feature-label" for="toggle-media-uploads">Media uploads</label>
+          <p v-if="mediaPermissionRequired" class="feature-note">
+            Reauthorization required
+          </p>
+        </div>
+        <input
+          id="toggle-media-uploads"
+          class="switch-input"
+          type="checkbox"
+          :checked="mediaUploadsEnabled"
+          @change="toggleMediaUploads"
+        >
       </div>
 
       <button class="btn-primary" @click="$emit('navigate', 'post')">
@@ -237,6 +282,17 @@ async function logout() {
   justify-content: space-between;
   gap: var(--space-3);
 }
+.feature-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+.feature-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
 .feature-label {
   font-size: var(--text-base);
   color: var(--color-text);
@@ -268,5 +324,19 @@ async function logout() {
   background: var(--color-border);
   color: var(--color-text);
   font-weight: 600;
+}
+.feature-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.switch-input {
+  align-self: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
 }
 </style>
