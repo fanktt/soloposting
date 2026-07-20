@@ -333,8 +333,8 @@ async function toggleMediaUploads(event: Event) {
 .switch-input {
   align-self: center;
   flex: 0 0 auto;
-  width: 42px;
-  height: 24px;
+  width: 32px;
+  height: 18px;
   margin: 0;
   accent-color: var(--color-accent);
   cursor: pointer;
