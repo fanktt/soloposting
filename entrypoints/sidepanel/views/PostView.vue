@@ -489,7 +489,9 @@ async function submit() {
 
     <!-- Bottom bar -->
     <div class="bottom-bar">
-      <span class="instance-label">Post to {{ instanceUrl }}</span>
+      <span class="instance-label" :title="`Post to ${instanceUrl}`">
+        Post to {{ instanceUrl }}
+      </span>
       <div class="bottom-actions">
         <button class="settings-btn" aria-label="Go to settings" @click="emit('navigate', 'settings')">
           Settings
@@ -568,8 +570,15 @@ async function submit() {
   justify-content: space-between;
 }
 .instance-label {
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--text-base);
   color: var(--color-text-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bottom-actions {
+  flex: none;
 }
 .controls-zone {
   display: flex;
