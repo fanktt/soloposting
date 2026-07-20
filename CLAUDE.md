@@ -38,9 +38,19 @@ File-based entrypoint system:
 | --------------------------- | ------------------------------------------------------ |
 | `entrypoints/sidepanel/`    | Side panel (Vue 3 app) — opens on extension icon click |
 | `entrypoints/background.ts` | MV3 service worker                                     |
-| `entrypoints/content.ts`    | Content script injected into pages                     |
 
 Each entrypoint exports `defineBackground()`, `defineContentScript()`, etc., or for popup/sidepanel, contains `index.html` + `main.ts` Vue app.
+
+### Directory layout
+
+| Directory      | Role                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services/`    | Core business logic (framework-free TS): `authService`, `cryptoService`, `postingService`, `editorContentService`, `highlightService`, `pendingInsertService`, `themeService`, `visibilityLockService` |
+| `composables/` | Vue composables (e.g. `useTimer`)                                                                                                                 |
+| `components/`  | Shared Vue components                                                                                                                             |
+| `types/`       | Shared TypeScript types                                                                                                                           |
+
+Unit tests are co-located in `__tests__/` folders next to the code they test.
 
 ## ESLint
 
@@ -54,13 +64,8 @@ Key rules:
 ### Key conventions
 
 - **Path alias `@/`** resolves to project root (set in `.wxt/tsconfig.json`)
-- Shared Vue components in `components/`
 - Static assets in `public/` copied as-is; `assets/` processed by bundler
 - WXT generates `.wxt/` (gitignored) — run `pnpm run postinstall` (`wxt prepare`) after cloning
-
-### Adding a side panel
-
-WXT supports side panels as entrypoint. Create `entrypoints/sidepanel/index.html` + `main.ts`, register in `wxt.config.ts` under manifest options.
 
 ### Cross-browser compatibility
 
@@ -74,4 +79,4 @@ All features must work on **both Chrome and Firefox**:
 
 ### Mastodon API
 
-Mastodon REST API for posting. Auth via OAuth 2.0 — store instance URL + access token in `browser.storage.local` or WXT's `storage` module. Post status: `POST` to `https://<instance>/api/v1/statuses`.
+Mastodon REST API for posting. Auth via OAuth 2.0 — handled by `services/authService.ts`; credentials (instance URL + access token) are AES-GCM encrypted via `services/cryptoService.ts` before being written to `browser.storage.local`. Post status: `POST` to `https://<instance>/api/v1/statuses` (see `services/postingService.ts`).
