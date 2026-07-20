@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { InstanceLimits } from '@/services/postingService'
 import type {
   OpenVisibility,
   QuotePolicy,
@@ -6,13 +7,16 @@ import type {
 } from '@/services/visibilityLockService'
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import AttachmentStrip from '@/components/AttachmentStrip.vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
+import { useMediaAttachments } from '@/composables/useMediaAttachments'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
 import { isPendingInsert } from '@/services/pendingInsertService'
 import {
+  DEFAULT_INSTANCE_LIMITS,
   defaultLanguage,
-  fetchCharLimit,
+  fetchInstanceLimits,
   postStatus,
   QUOTE_OPTIONS,
   SUPPORTED_LANGUAGES,
@@ -29,6 +33,18 @@ const emit = defineEmits<{ navigate: [view: ViewName] }>()
 // --- Refs ---
 
 const editorRef = ref<InstanceType<typeof HighlightedTextarea>>()
+const stripRef = ref<InstanceType<typeof AttachmentStrip>>()
+const {
+  attachments,
+  hasAttachments,
+  allHaveAlt,
+  addFiles,
+  removeAttachment,
+  setAlt,
+  clearAll,
+  uploadAll,
+} = useMediaAttachments()
+const attachNotice = ref('')
 const showOptions = ref(false)
 const accessToken = ref('')
 const instanceUrl = ref('')
@@ -42,14 +58,15 @@ const submitting = ref(false)
 const postError = ref('')
 const postSuccess = ref(false)
 const confirmingClear = ref(false)
-const charLimit = ref(500)
-const charsLeft = computed(() => charLimit.value - text.value.length)
+const instanceLimits = ref<InstanceLimits>(DEFAULT_INSTANCE_LIMITS)
+const charsLeft = computed(() => instanceLimits.value.charLimit - text.value.length)
 const suppressVisibilitySideEffects = ref(false)
 
 // --- Timers ---
 
 const clearConfirmTimer = useTimer()
 const successTimer = useTimer()
+const attachNoticeTimer = useTimer()
 
 // --- Constants ---
 
@@ -63,8 +80,15 @@ function focusTextarea() {
 
 function toggleOptions() {
   showOptions.value = !showOptions.value
-  if (!showOptions.value)
+  if (showOptions.value)
+    stripRef.value?.collapse()
+  else
     focusTextarea()
+}
+
+function handleStripToggled(expanded: boolean) {
+  if (expanded)
+    showOptions.value = false
 }
 
 function toggleFollowersVisibility() {
@@ -88,12 +112,13 @@ function clearClearConfirm() {
 }
 
 function handleClear() {
-  if (!text.value.trim()) {
+  if (!text.value.trim() && !hasAttachments.value) {
     focusTextarea()
     return
   }
   if (confirmingClear.value) {
     text.value = ''
+    clearAll()
     clearClearConfirm()
     focusTextarea()
     return
@@ -106,9 +131,11 @@ function handleClear() {
 
 // --- Computed ---
 
-const canPost = computed(
-  () => text.value.trim().length > 0 && !submitting.value && !postSuccess.value && charsLeft.value >= 0,
-)
+const canPost = computed(() => {
+  const hasContent = text.value.trim().length > 0 || hasAttachments.value
+  const attachmentsOk = !hasAttachments.value || allHaveAlt.value
+  return hasContent && attachmentsOk && !submitting.value && !postSuccess.value && charsLeft.value >= 0
+})
 
 const previousVisibilityLabel = computed(() =>
   VISIBILITY_OPTIONS.find(v => v.value === previousVisibility.value)!.label,
@@ -162,6 +189,25 @@ function insertPageLink(title: string, url: string) {
   editorRef.value?.appendBlock(snippet)
 }
 
+function handlePasteFiles(files: File[]) {
+  const notice = addFiles(files, instanceLimits.value)
+  if (notice) {
+    attachNotice.value = notice
+    attachNoticeTimer.set(() => {
+      attachNotice.value = ''
+    }, 4000)
+  }
+  if (attachments.value.length > 0) {
+    const last = attachments.value[attachments.value.length - 1]
+    nextTick(() => stripRef.value?.expand(last.localId))
+  }
+}
+
+function handleEditorFocus() {
+  showOptions.value = false
+  stripRef.value?.collapse()
+}
+
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (changes.pendingInsert === undefined)
     return
@@ -190,12 +236,12 @@ async function loadAuth() {
   accessToken.value = stored.accessToken
   instanceUrl.value = stored.instanceUrl
 
-  const { charLimit: cachedLimit } = await browser.storage.local.get('charLimit') as { charLimit?: number }
-  if (cachedLimit)
-    charLimit.value = cachedLimit
-  fetchCharLimit(stored.instanceUrl).then((limit) => {
-    charLimit.value = limit
-    browser.storage.local.set({ charLimit: limit })
+  const { instanceLimits: cachedLimits } = await browser.storage.local.get('instanceLimits') as { instanceLimits?: InstanceLimits }
+  if (cachedLimits)
+    instanceLimits.value = cachedLimits
+  fetchInstanceLimits(stored.instanceUrl).then((limits) => {
+    instanceLimits.value = limits
+    browser.storage.local.set({ instanceLimits: limits })
   }).catch(() => {})
 
   return true
@@ -231,8 +277,8 @@ onMounted(async () => {
     return
 
   await loadOptions()
-  // Drop legacy focus-mode preference if present
-  browser.storage.local.remove('focusModeEnabled')
+  // Drop legacy focus-mode preference and old charLimit cache if present
+  browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
 
   browser.storage.onChanged.addListener(handleStorageChange)
 })
@@ -250,6 +296,16 @@ async function submit() {
   postError.value = ''
   submitting.value = true
   try {
+    let mediaIds: string[] | undefined
+    if (hasAttachments.value) {
+      const ids = await uploadAll({ instanceUrl: instanceUrl.value, accessToken: accessToken.value })
+      if (!ids) {
+        submitting.value = false
+        postError.value = 'Some images failed to upload. Check them and try again.'
+        return
+      }
+      mediaIds = ids
+    }
     await postStatus({
       text: text.value,
       language: langCode.value,
@@ -257,11 +313,13 @@ async function submit() {
       quotePolicy: quotePolicy.value,
       accessToken: accessToken.value,
       instanceUrl: instanceUrl.value,
+      mediaIds,
     })
     submitting.value = false
     postSuccess.value = true
     successTimer.set(() => {
       text.value = ''
+      clearAll()
       postSuccess.value = false
       focusTextarea()
     }, 2000)
@@ -283,9 +341,23 @@ async function submit() {
         ref="editorRef"
         v-model="text"
         :disabled="postSuccess"
-        @focus="showOptions = false"
+        @focus="handleEditorFocus"
         @keydown="handleEditorShortcut"
+        @paste-files="handlePasteFiles"
       />
+      <AttachmentStrip
+        v-if="attachments.length > 0"
+        ref="stripRef"
+        :attachments="attachments"
+        :disabled="postSuccess || submitting"
+        :description-limit="instanceLimits.descriptionLimit"
+        @remove-attachment="removeAttachment"
+        @update-alt="setAlt"
+        @toggled="handleStripToggled"
+      />
+      <p v-if="attachNotice" class="attach-notice" role="status">
+        {{ attachNotice }}
+      </p>
 
       <div class="controls-zone">
         <!-- Info row: actions left, char count right -->
@@ -366,7 +438,7 @@ async function submit() {
         <div class="post-row">
           <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
           <div class="post-actions">
-            <button class="btn-clear" :disabled="postSuccess || !text.trim()" @click="handleClear">
+            <button class="btn-clear" :disabled="postSuccess || (!text.trim() && !hasAttachments)" @click="handleClear">
               {{ confirmingClear ? 'Sure?' : 'Clear' }}
             </button>
             <button class="btn-post" :disabled="!canPost" :aria-busy="submitting" @click="submit">
@@ -597,5 +669,10 @@ async function submit() {
 .bottom-actions {
   display: flex;
   gap: var(--space-1);
+}
+.attach-notice {
+  font-size: var(--text-base);
+  color: var(--color-warning);
+  margin: 0;
 }
 </style>

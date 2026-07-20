@@ -173,4 +173,28 @@ describe('highlighted textarea', () => {
     expect(onFocus).toHaveBeenCalledTimes(1)
     expect(onBlur).toHaveBeenCalledTimes(1)
   })
+
+  it('emits pasteFiles and prevents default when clipboard holds files', async () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: '' },
+    })
+    const file = new File([new Uint8Array(4)], 'a.png', { type: 'image/png' })
+
+    const editor = wrapper.get('[role="textbox"]')
+    await editor.trigger('paste', { clipboardData: { files: [file] } })
+
+    expect(wrapper.emitted('pasteFiles')).toHaveLength(1)
+    expect(wrapper.emitted('pasteFiles')?.at(0)).toEqual([[file]])
+  })
+
+  it('does not emit pasteFiles for text-only pastes', async () => {
+    const wrapper = mount(HighlightedTextarea, {
+      props: { modelValue: '' },
+    })
+
+    const editor = wrapper.get('[role="textbox"]')
+    await editor.trigger('paste', { clipboardData: { files: [] } })
+
+    expect(wrapper.emitted('pasteFiles')).toBeUndefined()
+  })
 })
