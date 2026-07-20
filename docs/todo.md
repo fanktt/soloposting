@@ -65,7 +65,7 @@
 **強化項目（超出原始規劃）：**
 - 處理 Enter 後分裂的多 text node（`buildTextNodeMap()`）
 - IME composition 保護與 pending model 機制
-- `appendBlock()` 供右鍵分享插入標題+URL
+- `appendBlock()` 供右鍵分享插入標題+URL（含選取文字的 markdown quote）
 - 未額外攔截 Enter/Paste，依賴 `contenteditable="plaintext-only"`
 
 ---
@@ -84,6 +84,7 @@
 | Token 加密儲存 | `services/cryptoService.ts` | 已完成 |
 | Visibility lock + 快捷鍵 | `PostView.vue`、`editorContentService.ts` | v1.2.0 |
 | 螢幕閱讀器 view 播報 | `App.vue` | 已完成 |
+| 選取文字右鍵分享為 markdown quote | `services/pendingInsertService.ts`、`entrypoints/background.ts`、`PostView.vue` | v1.3.0；context menu `contexts: ['page', 'selection']`、新增 `buildShareSnippet`、PostView 兩處插入路徑都帶 quote |
 
 ### 已刪除功能
 

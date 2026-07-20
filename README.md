@@ -13,14 +13,13 @@ Built with [WXT](https://wxt.dev/) + Vue 3. Supports Chrome and Firefox.
 - **Distraction-free editor** — invisible textarea with no border or background; content is the focus
 - **Auto-resize** — textarea grows and shrinks with content, including during IME composition
 - **Auto-focus** — textarea is focused when the panel opens
-- **Draft auto-save** — draft is saved on every keystroke and restored on reopen
 - **Character limit** — fetched from the instance (`/api/v2/instance`, falls back to `/api/v1/instance`, defaults to 500); count shown as remaining characters, goes negative when exceeded
 - **Post disabled when over limit** — Post button is disabled and char count is shown immediately when text exceeds the limit
 
 ### UI behaviour
 
 - **Typing-aware UI** — char count, options, and action buttons fade in 800ms after typing stops; hidden while typing and when textarea is empty
-- **IME-aware** — resize and idle timer follow native `input` events so they respond during composition; draft saving and char count wait for composition commit
+- **IME-aware** — resize and idle timer follow native `input` events so they respond during composition; char count waits for composition commit
 - **Fade transition** — the controls block fades in/out smoothly (0.6s ease)
 
 ### Options
