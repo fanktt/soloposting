@@ -33,7 +33,7 @@ Built with [WXT](https://wxt.dev/) + Vue 3. Supports Chrome and Firefox.
 
 ### Share from browser
 
-- **Context menu** — right-click any page and select "Share with Solo Posting" to insert the page title and URL into the textarea; opens the side panel automatically
+- **Context menu** — right-click any page and select "Share with Solo Posting" to insert the page title and URL into the textarea; with text selected, the selection is appended as a markdown quote. Opens the side panel automatically
 
 ### Settings
 

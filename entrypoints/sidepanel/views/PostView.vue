@@ -12,7 +12,7 @@ import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useMediaAttachments } from '@/composables/useMediaAttachments'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
-import { isPendingInsert } from '@/services/pendingInsertService'
+import { buildShareSnippet, isPendingInsert } from '@/services/pendingInsertService'
 import {
   DEFAULT_INSTANCE_LIMITS,
   defaultLanguage,
@@ -182,11 +182,10 @@ watch([langCode, visibility, quotePolicy, previousVisibility, previousQuotePolic
 
 // --- Storage change handler ---
 
-function insertPageLink(title: string, url: string) {
-  const snippet = title ? `${title}\n${url}` : url
+function insertPageLink(title: string, url: string, quote?: string) {
   // Delegate the append to the component — it is IME-composition-safe and
   // handles cursor placement after the model/DOM sync.
-  editorRef.value?.appendBlock(snippet)
+  editorRef.value?.appendBlock(buildShareSnippet(title, url, quote))
 }
 
 function handlePasteFiles(files: File[]) {
@@ -213,7 +212,7 @@ function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
     return
   const pending = changes.pendingInsert.newValue
   if (isPendingInsert(pending))
-    insertPageLink(pending.title, pending.url)
+    insertPageLink(pending.title, pending.url, pending.quote)
   browser.storage.local.remove('pendingInsert')
 }
 
@@ -267,7 +266,7 @@ async function loadOptions() {
   }
   if (pendingInsert !== undefined) {
     if (isPendingInsert(pendingInsert))
-      insertPageLink(pendingInsert.title, pendingInsert.url)
+      insertPageLink(pendingInsert.title, pendingInsert.url, pendingInsert.quote)
     browser.storage.local.remove('pendingInsert')
   }
 }
