@@ -164,6 +164,58 @@ describe('postStatus', () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(2)
   })
+
+  it('includes media_ids when provided', async () => {
+    const mockFetch = mockFetchJson({ url: 'https://example.social/@user/1' })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'anyone',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+      mediaIds: ['101', '102'],
+    })
+
+    expect(parseBody(0, mockFetch).media_ids).toEqual(['101', '102'])
+  })
+
+  it('omits media_ids when not provided', async () => {
+    const mockFetch = mockFetchJson({ url: 'https://example.social/@user/1' })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'anyone',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })
+
+    expect(parseBody(0, mockFetch)).not.toHaveProperty('media_ids')
+  })
+
+  it('keeps media_ids on the quote-policy retry', async () => {
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ error: 'Unprocessable entity' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ url: 'https://example.social/@user/1' }) })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'nobody',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+      mediaIds: ['101'],
+    })
+
+    expect(parseBody(1, mockFetch).media_ids).toEqual(['101'])
+  })
 })
 
 describe('fetchInstanceLimits', () => {

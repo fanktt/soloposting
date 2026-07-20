@@ -46,6 +46,7 @@ export interface PostParams {
   quotePolicy: 'anyone' | 'followers' | 'nobody'
   accessToken: string
   instanceUrl: string
+  mediaIds?: string[]
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -159,7 +160,7 @@ async function throwPostError(res: Response): Promise<never> {
 }
 
 export async function postStatus(params: PostParams): Promise<void> {
-  const { text, language, visibility, quotePolicy, accessToken, instanceUrl } = params
+  const { text, language, visibility, quotePolicy, accessToken, instanceUrl, mediaIds } = params
 
   const headers = {
     'Content-Type': 'application/json',
@@ -170,6 +171,7 @@ export async function postStatus(params: PostParams): Promise<void> {
     status: text,
     language,
     visibility,
+    ...(mediaIds && mediaIds.length > 0 ? { media_ids: mediaIds } : {}),
     [QUOTE_POLICY_PARAM]: QUOTE_API_VALUES[quotePolicy],
   }
 
