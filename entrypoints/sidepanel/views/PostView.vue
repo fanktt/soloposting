@@ -10,9 +10,11 @@ import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth } from '@/services/authService'
 import { isPendingInsert } from '@/services/pendingInsertService'
+import type { InstanceLimits } from '@/services/postingService'
 import {
+  DEFAULT_INSTANCE_LIMITS,
   defaultLanguage,
-  fetchCharLimit,
+  fetchInstanceLimits,
   postStatus,
   QUOTE_OPTIONS,
   SUPPORTED_LANGUAGES,
@@ -42,8 +44,8 @@ const submitting = ref(false)
 const postError = ref('')
 const postSuccess = ref(false)
 const confirmingClear = ref(false)
-const charLimit = ref(500)
-const charsLeft = computed(() => charLimit.value - text.value.length)
+const instanceLimits = ref<InstanceLimits>(DEFAULT_INSTANCE_LIMITS)
+const charsLeft = computed(() => instanceLimits.value.charLimit - text.value.length)
 const suppressVisibilitySideEffects = ref(false)
 
 // --- Timers ---
@@ -190,12 +192,12 @@ async function loadAuth() {
   accessToken.value = stored.accessToken
   instanceUrl.value = stored.instanceUrl
 
-  const { charLimit: cachedLimit } = await browser.storage.local.get('charLimit') as { charLimit?: number }
-  if (cachedLimit)
-    charLimit.value = cachedLimit
-  fetchCharLimit(stored.instanceUrl).then((limit) => {
-    charLimit.value = limit
-    browser.storage.local.set({ charLimit: limit })
+  const { instanceLimits: cachedLimits } = await browser.storage.local.get('instanceLimits') as { instanceLimits?: InstanceLimits }
+  if (cachedLimits)
+    instanceLimits.value = cachedLimits
+  fetchInstanceLimits(stored.instanceUrl).then((limits) => {
+    instanceLimits.value = limits
+    browser.storage.local.set({ instanceLimits: limits })
   }).catch(() => {})
 
   return true
@@ -231,8 +233,8 @@ onMounted(async () => {
     return
 
   await loadOptions()
-  // Drop legacy focus-mode preference if present
-  browser.storage.local.remove('focusModeEnabled')
+  // Drop legacy focus-mode preference and old charLimit cache if present
+  browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
 
   browser.storage.onChanged.addListener(handleStorageChange)
 })
