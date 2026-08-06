@@ -2,7 +2,10 @@
 
 > 追蹤尚未完成、考慮中、與已知技術債。完成的項目見 git log / release notes。
 
----
+## 追蹤文件
+
+- **UX** — `docs/ux-todo.md`（剩 Minor 5 項）
+- **Security** — `docs/security-todo.md`（剩 Low 3 項）
 
 ## 已知問題 / 技術債
 
