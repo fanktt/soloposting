@@ -9,6 +9,7 @@ import WelcomeView from './views/WelcomeView.vue'
 
 const currentView = ref<ViewName>('welcome')
 const instanceUrl = ref('')
+const authIncludeMedia = ref(false)
 const connectError = ref('')
 const ready = ref(false)
 const viewAnnouncement = ref('')
@@ -44,6 +45,7 @@ function navigate(payload: NavigatePayload) {
   else {
     if ('instanceUrl' in payload)
       instanceUrl.value = payload.instanceUrl
+    authIncludeMedia.value = 'includeMedia' in payload ? !!payload.includeMedia : false
     connectError.value = 'error' in payload ? payload.error : ''
     currentView.value = payload.view
   }
@@ -67,6 +69,7 @@ function navigate(payload: NavigatePayload) {
       <AuthorizingView
         v-else-if="currentView === 'authorizing'"
         :instance-url="instanceUrl"
+        :include-media="authIncludeMedia"
         @navigate="navigate"
       />
       <SettingsView

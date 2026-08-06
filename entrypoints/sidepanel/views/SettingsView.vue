@@ -1,26 +1,32 @@
 <script lang="ts" setup>
 import type { Theme } from '@/services/themeService'
 import type { Account } from '@/types/auth'
-import type { ViewName } from '@/types/navigation'
+import type { NavigatePayload } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
-import { getStoredAuth } from '@/services/authService'
+import { getStoredAuth, hasMediaUploadScope } from '@/services/authService'
+import { getMediaUploadsEnabled, setMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
 import { getTheme, setTheme } from '@/services/themeService'
 
-const emit = defineEmits<{ navigate: [view: ViewName] }>()
+const emit = defineEmits<{ navigate: [payload: NavigatePayload] }>()
 
 const ready = ref(false)
 const account = ref<Account | null>(null)
 const instanceUrl = ref('')
 const theme = ref<Theme>('system')
+const mediaUploadsEnabled = ref(false)
+const mediaPermissionRequired = ref(false)
 
 onMounted(async () => {
-  const [stored, storedTheme] = await Promise.all([
+  const [stored, storedTheme, storedMediaUploadsEnabled] = await Promise.all([
     getStoredAuth(),
     getTheme(),
+    getMediaUploadsEnabled(),
   ])
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
   theme.value = storedTheme
+  mediaPermissionRequired.value = !!stored && !hasMediaUploadScope(stored)
+  mediaUploadsEnabled.value = storedMediaUploadsEnabled && !!stored && hasMediaUploadScope(stored)
   ready.value = true
 })
 
@@ -33,10 +39,37 @@ async function logout() {
   await browser.runtime.sendMessage({ type: 'auth:logout' })
   emit('navigate', 'welcome')
 }
+
+async function toggleMediaUploads(event: Event) {
+  const enabled = (event.target as HTMLInputElement).checked
+  if (!enabled) {
+    mediaUploadsEnabled.value = false
+    await setMediaUploadsEnabled(false)
+    return
+  }
+
+  const stored = await getStoredAuth()
+  if (!stored)
+    return
+
+  if (!hasMediaUploadScope(stored)) {
+    mediaUploadsEnabled.value = false
+    await setMediaUploadsEnabled(false)
+    emit('navigate', { view: 'authorizing', instanceUrl: stored.instanceUrl, includeMedia: true })
+    return
+  }
+
+  mediaUploadsEnabled.value = true
+  await setMediaUploadsEnabled(true)
+}
 </script>
 
 <template>
   <div v-if="ready" class="settings">
+    <button class="back-btn" aria-label="Back to compose" @click="$emit('navigate', 'post')">
+      <span aria-hidden="true">←</span> Back
+    </button>
+
     <h2 class="section-heading">
       Account
     </h2>
@@ -120,6 +153,22 @@ async function logout() {
         </div>
       </div>
 
+      <div class="feature-block">
+        <div class="feature-copy">
+          <label class="feature-label" for="toggle-media-uploads">Media uploads</label>
+          <p v-if="mediaPermissionRequired" class="feature-note">
+            Reauthorization required
+          </p>
+        </div>
+        <input
+          id="toggle-media-uploads"
+          class="switch-input"
+          type="checkbox"
+          :checked="mediaUploadsEnabled"
+          @change="toggleMediaUploads"
+        >
+      </div>
+
       <button class="btn-primary" @click="$emit('navigate', 'post')">
         <span aria-hidden="true">♪</span> Start Solo
       </button>
@@ -134,6 +183,21 @@ async function logout() {
   min-height: 100vh;
   padding: var(--space-6);
   gap: var(--space-4);
+}
+.back-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+.back-btn:hover {
+  text-decoration: underline;
 }
 .section-heading {
   font-size: var(--text-xl);
@@ -237,6 +301,17 @@ async function logout() {
   justify-content: space-between;
   gap: var(--space-3);
 }
+.feature-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+.feature-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
 .feature-label {
   font-size: var(--text-base);
   color: var(--color-text);
@@ -268,5 +343,19 @@ async function logout() {
   background: var(--color-border);
   color: var(--color-text);
   font-weight: 600;
+}
+.feature-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.switch-input {
+  align-self: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
 }
 </style>

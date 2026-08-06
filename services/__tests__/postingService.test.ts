@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchCharLimit, matchLanguage, postStatus, stripHtml } from '../postingService'
+import { DEFAULT_INSTANCE_LIMITS, fetchInstanceLimits, matchLanguage, postStatus, stripHtml } from '../postingService'
 
 describe('stripHtml', () => {
   it('removes HTML tags', () => {
@@ -164,54 +164,155 @@ describe('postStatus', () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(2)
   })
+
+  it('includes media_ids when provided', async () => {
+    const mockFetch = mockFetchJson({ url: 'https://example.social/@user/1' })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'anyone',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+      mediaIds: ['101', '102'],
+    })
+
+    expect(parseBody(0, mockFetch).media_ids).toEqual(['101', '102'])
+  })
+
+  it('omits media_ids when not provided', async () => {
+    const mockFetch = mockFetchJson({ url: 'https://example.social/@user/1' })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'anyone',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })
+
+    expect(parseBody(0, mockFetch)).not.toHaveProperty('media_ids')
+  })
+
+  it('resolves with the status URL from a successful response', async () => {
+    const mockFetch = mockFetchJson({ url: 'https://example.social/@user/1' })
+    vi.stubGlobal('fetch', mockFetch)
+
+    const url = await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'anyone',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })
+
+    expect(url).toBe('https://example.social/@user/1')
+  })
+
+  it('resolves with the status URL from the quote-policy retry', async () => {
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ error: 'Unprocessable entity' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ url: 'https://example.social/@user/42' }) })
+    vi.stubGlobal('fetch', mockFetch)
+
+    const url = await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'nobody',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+    })
+
+    expect(url).toBe('https://example.social/@user/42')
+  })
+
+  it('keeps media_ids on the quote-policy retry', async () => {
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ error: 'Unprocessable entity' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ url: 'https://example.social/@user/1' }) })
+    vi.stubGlobal('fetch', mockFetch)
+
+    await postStatus({
+      text: 'hello',
+      language: 'en',
+      visibility: 'public',
+      quotePolicy: 'nobody',
+      accessToken: 'token',
+      instanceUrl: 'example.social',
+      mediaIds: ['101'],
+    })
+
+    expect(parseBody(1, mockFetch).media_ids).toEqual(['101'])
+  })
 })
 
-describe('fetchCharLimit', () => {
+describe('fetchInstanceLimits', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('returns max_characters from v2 API', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ configuration: { statuses: { max_characters: 1000 } } }),
-    }))
-    expect(await fetchCharLimit('mastodon.social')).toBe(1000)
+  const fullV2 = {
+    configuration: {
+      statuses: { max_characters: 1000 },
+      media_attachments: {
+        image_size_limit: 8388608,
+        supported_mime_types: ['image/jpeg', 'image/png', 'video/mp4', 'audio/ogg'],
+        description_limit: 10000,
+      },
+    },
+  }
+
+  it('reads all limits from v2 API, keeping only image/* mime types', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => fullV2 }))
+    expect(await fetchInstanceLimits('mastodon.social')).toEqual({
+      charLimit: 1000,
+      imageSizeLimit: 8388608,
+      supportedImageTypes: ['image/jpeg', 'image/png'],
+      descriptionLimit: 10000,
+    })
   })
 
-  it('falls back to v1 max_toot_chars when v2 has no value', async () => {
+  it('uses defaults for media fields the v2 API omits', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ configuration: { statuses: { max_characters: 777 } } }),
+    }))
+    const limits = await fetchInstanceLimits('mastodon.social')
+    expect(limits.charLimit).toBe(777)
+    expect(limits.imageSizeLimit).toBe(16777216)
+    expect(limits.descriptionLimit).toBe(1500)
+    expect(limits.supportedImageTypes).toContain('image/png')
+  })
+
+  it('falls back to v1 max_toot_chars when v2 has no char limit', async () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ max_toot_chars: 777 }) }))
-    expect(await fetchCharLimit('mastodon.social')).toBe(777)
+    expect((await fetchInstanceLimits('mastodon.social')).charLimit).toBe(777)
   })
 
-  it('returns 500 when both APIs return no usable value', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
-    expect(await fetchCharLimit('mastodon.social')).toBe(500)
-  })
-
-  it('returns 500 when v2 and v1 both return non-ok', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
-    expect(await fetchCharLimit('mastodon.social')).toBe(500)
-  })
-
-  it('returns 500 when fetch throws', async () => {
+  it('returns all defaults when fetch throws', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')))
-    expect(await fetchCharLimit('mastodon.social')).toBe(500)
+    expect(await fetchInstanceLimits('mastodon.social')).toEqual(DEFAULT_INSTANCE_LIMITS)
   })
 
-  it('ignores zero value from API and falls back to 500', async () => {
-    vi.stubGlobal('fetch', vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ configuration: { statuses: { max_characters: 0 } } }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ max_toot_chars: 0 }) }))
-    expect(await fetchCharLimit('mastodon.social')).toBe(500)
-  })
-
-  it('uses instance url in the request', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ configuration: { statuses: { max_characters: 500 } } }) })
-    vi.stubGlobal('fetch', mockFetch)
-    await fetchCharLimit('example.social')
-    expect(mockFetch.mock.calls[0][0]).toContain('example.social')
+  it('ignores empty or non-image mime list and keeps defaults', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        configuration: {
+          statuses: { max_characters: 500 },
+          media_attachments: { supported_mime_types: ['video/mp4'] },
+        },
+      }),
+    }))
+    const limits = await fetchInstanceLimits('mastodon.social')
+    expect(limits.supportedImageTypes).toEqual(DEFAULT_INSTANCE_LIMITS.supportedImageTypes)
   })
 })

@@ -13,7 +13,10 @@ const props = withDefaults(defineProps<{
   ariaLabel: 'Compose status',
 })
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  'pasteFiles': [files: File[]]
+}>()
 
 const editorRef = ref<HTMLDivElement>()
 
@@ -102,6 +105,14 @@ function onInput() {
     emit('update:modelValue', newVal)
 }
 
+function onPaste(event: ClipboardEvent) {
+  const files = Array.from(event.clipboardData?.files ?? [])
+  if (files.length === 0)
+    return
+  event.preventDefault()
+  emit('pasteFiles', files)
+}
+
 function focus() {
   nextTick(() => editorRef.value?.focus())
 }
@@ -188,6 +199,7 @@ defineExpose({ focus, focusAtEnd, appendBlock })
     :aria-disabled="disabled || undefined"
     :contenteditable="disabled ? 'false' : 'plaintext-only'"
     @input="onInput"
+    @paste="onPaste"
     @compositionstart="onCompositionStart"
     @compositionend="onCompositionEnd"
   />

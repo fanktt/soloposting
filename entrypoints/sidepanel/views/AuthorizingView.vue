@@ -2,8 +2,9 @@
 import type { AuthStartResponse } from '@/types/auth'
 import type { NavigatePayload } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
+import { setMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
 
-const props = defineProps<{ instanceUrl: string }>()
+const props = defineProps<{ instanceUrl: string, includeMedia?: boolean }>()
 
 const emit = defineEmits<{
   navigate: [payload: NavigatePayload]
@@ -23,6 +24,7 @@ async function startAuth() {
     response = await browser.runtime.sendMessage({
       type: 'auth:start',
       instanceUrl: props.instanceUrl,
+      includeMedia: props.includeMedia,
     })
   }
   catch {
@@ -36,6 +38,8 @@ async function startAuth() {
     return // user already navigated away via Cancel
 
   if (response.success) {
+    if (props.includeMedia)
+      await setMediaUploadsEnabled(true)
     emit('navigate', 'settings')
     return
   }

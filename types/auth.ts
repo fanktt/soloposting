@@ -10,6 +10,7 @@ export interface StoredAuth {
   clientId: string
   clientSecret: string
   accessToken: string
+  scopes: string
   account: Account
 }
 
@@ -17,6 +18,7 @@ export interface StoredAuth {
 export interface AuthStartMessage {
   type: 'auth:start'
   instanceUrl: string
+  includeMedia?: boolean
 }
 
 export interface AuthCancelMessage {
