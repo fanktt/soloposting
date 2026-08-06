@@ -4,10 +4,10 @@ Remaining items from the 2026-03-25 UX review.
 
 ## Important
 
-- **Long instance URL overflow** — `.instance-label` in PostView bottom bar needs `text-overflow: ellipsis` to handle long domain names.
-- **Post error persists until next submit** — `postError` should clear when the user starts typing, not only on next submit.
-- **Settings missing Back button** — Users must scroll to "Start Solo" to return.
-- **No "View post" link after posting** — The API returns a `url` field; show it in the success toast. Also consider extending toast from 2s to 3-4s.
+- ~~**Long instance URL overflow**~~ — Done: `.instance-label` uses `text-overflow: ellipsis` (v1.3.0).
+- ~~**Post error persists until next submit**~~ — Done: `postError` clears when the user types (v1.3.0).
+- ~~**Settings missing Back button**~~ — Done: Back button added above Account (v1.3.0).
+- ~~**No "View post" link after posting**~~ — Done: success toast shows a "View post" link to the created status; toast extended to 4s (v1.3.0).
 
 ## Minor
 
