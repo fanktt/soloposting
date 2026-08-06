@@ -5,7 +5,7 @@ Remaining items from the 2026-03-25 security assessment.
 ## Medium
 
 - ~~**Storage change handler lacks type validation**~~ — Done: `isPendingInsert()` in `services/pendingInsertService.ts` guards load + storage-change paths.
-- **Avatar SVG XSS** — Avatar URL from Mastodon instance loaded via `<img>` tag (mitigated, scripts won't execute). Consider adding `crossorigin="anonymous"` to the `<img>` tag as an extra layer.
+- ~~**Avatar SVG XSS — add `crossorigin="anonymous"` to the avatar `<img>`**~~ — Won't do: the vector doesn't exist (SVG loaded via `<img>` runs in image context — scripts never execute and external resources never load, same in the extension's side panel), and `crossorigin="anonymous"` switches the load to CORS mode, which would hide avatars on instances whose object storage sends no `Access-Control-Allow-Origin` header.
 
 ## Low
 
