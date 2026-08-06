@@ -157,7 +157,7 @@ export async function fetchInstanceLimits(instanceUrl: string): Promise<Instance
   return limits
 }
 
-export async function postStatus(params: PostParams): Promise<void> {
+export async function postStatus(params: PostParams): Promise<string | undefined> {
   const { text, language, visibility, quotePolicy, accessToken, instanceUrl, mediaIds } = params
 
   const headers = {
@@ -180,7 +180,7 @@ export async function postStatus(params: PostParams): Promise<void> {
     body: JSON.stringify(bodyWithQuote),
   })
   if (res.ok)
-    return
+    return readStatusUrl(res)
 
   // Retry without quote-policy only when the server rejected the request body
   // (an instance without Mastodon 4.5+ quote support). Any other failure
@@ -197,4 +197,16 @@ export async function postStatus(params: PostParams): Promise<void> {
   })
   if (!retryRes.ok)
     return throwApiError(retryRes, POST_ERROR_MESSAGE)
+  return readStatusUrl(retryRes)
+}
+
+async function readStatusUrl(response: Response): Promise<string | undefined> {
+  const data = await response.json().catch(() => null) as unknown
+  const url = data != null
+    && typeof data === 'object'
+    && 'url' in data
+    && typeof data.url === 'string'
+    ? data.url
+    : undefined
+  return url
 }

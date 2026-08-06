@@ -66,6 +66,10 @@ async function toggleMediaUploads(event: Event) {
 
 <template>
   <div v-if="ready" class="settings">
+    <button class="back-btn" aria-label="Back to compose" @click="$emit('navigate', 'post')">
+      <span aria-hidden="true">←</span> Back
+    </button>
+
     <h2 class="section-heading">
       Account
     </h2>
@@ -179,6 +183,21 @@ async function toggleMediaUploads(event: Event) {
   min-height: 100vh;
   padding: var(--space-6);
   gap: var(--space-4);
+}
+.back-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+.back-btn:hover {
+  text-decoration: underline;
 }
 .section-heading {
   font-size: var(--text-xl);

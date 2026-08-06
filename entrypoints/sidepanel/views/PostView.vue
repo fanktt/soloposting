@@ -58,6 +58,7 @@ const previousQuotePolicy = ref<QuotePolicy>('anyone')
 const submitting = ref(false)
 const postError = ref('')
 const postSuccess = ref(false)
+const postedUrl = ref('')
 const confirmingClear = ref(false)
 const instanceLimits = ref<InstanceLimits>(DEFAULT_INSTANCE_LIMITS)
 const charsLeft = computed(() => instanceLimits.value.charLimit - text.value.length)
@@ -168,6 +169,8 @@ watch(visibility, (val, oldVal) => {
 watch(text, (val, oldVal) => {
   if (confirmingClear.value && val !== oldVal)
     clearClearConfirm()
+  if (postError.value && val !== oldVal)
+    postError.value = ''
 })
 
 // Persist options on change
@@ -339,7 +342,7 @@ async function submit() {
       }
       mediaIds = ids
     }
-    await postStatus({
+    const url = await postStatus({
       text: text.value,
       language: langCode.value,
       visibility: visibility.value,
@@ -348,13 +351,15 @@ async function submit() {
       instanceUrl: instanceUrl.value,
       mediaIds,
     })
+    postedUrl.value = url ?? ''
     postSuccess.value = true
     successTimer.set(() => {
       text.value = ''
       clearAll()
       postSuccess.value = false
+      postedUrl.value = ''
       focusTextarea()
-    }, 2000)
+    }, 4000)
   }
   catch (e) {
     postError.value
@@ -470,7 +475,16 @@ async function submit() {
 
         <!-- Post row -->
         <div class="post-row">
-          <span v-if="postSuccess" class="post-success" role="status">Posted ✓</span>
+          <span v-if="postSuccess" class="post-success" role="status">
+            Posted ✓
+            <a
+              v-if="postedUrl"
+              class="post-view-link"
+              :href="postedUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >View post</a>
+          </span>
           <div class="post-actions">
             <button class="btn-clear" :disabled="postSuccess || (!text.trim() && !hasAttachments)" @click="handleClear">
               {{ confirmingClear ? 'Sure?' : 'Clear' }}
@@ -675,6 +689,15 @@ async function submit() {
   font-size: var(--text-base);
   color: var(--color-success);
   white-space: nowrap;
+}
+.post-view-link {
+  margin-left: var(--space-2);
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.post-view-link:hover {
+  text-decoration: underline;
 }
 .btn-clear {
   padding: var(--space-1);
