@@ -22,3 +22,17 @@ pnpm run build:firefox # Production Firefox build
 - [Testing and verification](docs/agent-guides/testing.md)
 - [Cross-browser compatibility](docs/agent-guides/cross-browser.md)
 - [Mastodon API and credential handling](docs/agent-guides/mastodon-api.md)
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+This is a single-context repo. Read `CONTEXT.md` and relevant `docs/adr/` decisions. See `docs/agents/domain.md`.
