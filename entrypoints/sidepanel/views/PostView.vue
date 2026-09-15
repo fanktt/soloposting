@@ -62,6 +62,7 @@ const postedUrl = ref('')
 const confirmingClear = ref(false)
 const instanceLimits = ref<InstanceLimits>(DEFAULT_INSTANCE_LIMITS)
 const charsLeft = computed(() => instanceLimits.value.charLimit - text.value.length)
+const showAltValidation = ref(false)
 const suppressVisibilitySideEffects = ref(false)
 const mediaUploadsEnabled = ref(false)
 const authHasMediaUploadScope = ref(false)
@@ -140,6 +141,9 @@ const canPost = computed(() => {
   const attachmentsOk = !hasAttachments.value || allHaveAlt.value
   return hasContent && attachmentsOk && !submitting.value && !postSuccess.value && charsLeft.value >= 0
 })
+const needsAltHint = computed(() =>
+  hasAttachments.value && !allHaveAlt.value && !submitting.value && !postSuccess.value)
+const postButtonDisabled = computed(() => !needsAltHint.value && !canPost.value)
 
 const previousVisibilityLabel = computed(() =>
   VISIBILITY_OPTIONS.find(v => v.value === previousVisibility.value)!.label,
@@ -171,6 +175,11 @@ watch(text, (val, oldVal) => {
     clearClearConfirm()
   if (postError.value && val !== oldVal)
     postError.value = ''
+})
+
+watch(allHaveAlt, (valid) => {
+  if (valid)
+    showAltValidation.value = false
 })
 
 // Persist options on change
@@ -218,6 +227,26 @@ function handlePasteFiles(files: File[]) {
 function handleEditorFocus() {
   showOptions.value = false
   stripRef.value?.collapse()
+}
+
+function handlePostUnavailable(focusAlt = false) {
+  if (!needsAltHint.value)
+    return
+  showAltValidation.value = true
+  stripRef.value?.revealFirstMissingAlt(focusAlt)
+}
+
+function handlePostClick() {
+  if (canPost.value) {
+    void submit()
+    return
+  }
+  handlePostUnavailable(true)
+}
+
+function handlePostHover() {
+  if (!canPost.value)
+    handlePostUnavailable()
 }
 
 let pendingInsertQueue = Promise.resolve()
@@ -390,6 +419,7 @@ async function submit() {
         :attachments="attachments"
         :disabled="postSuccess || submitting"
         :description-limit="instanceLimits.descriptionLimit"
+        :show-alt-validation="showAltValidation"
         @remove-attachment="removeAttachment"
         @update-alt="setAlt"
         @toggled="handleStripToggled"
@@ -489,7 +519,15 @@ async function submit() {
             <button class="btn-clear" :disabled="postSuccess || (!text.trim() && !hasAttachments)" @click="handleClear">
               {{ confirmingClear ? 'Sure?' : 'Clear' }}
             </button>
-            <button class="btn-post" :disabled="!canPost" :aria-busy="submitting" @click="submit">
+            <button
+              class="btn-post"
+              :class="{ 'is-disabled': !canPost }"
+              :disabled="postButtonDisabled"
+              :aria-disabled="!canPost || undefined"
+              :aria-busy="submitting"
+              @click="handlePostClick"
+              @mouseenter="handlePostHover"
+            >
               {{ submitting ? 'Posting…' : 'Post' }}
             </button>
           </div>
@@ -726,9 +764,10 @@ async function submit() {
   cursor: pointer;
   transition: color 0.15s;
 }
-.btn-post:not(:disabled):hover {
+.btn-post:not(:disabled):not(.is-disabled):hover {
   color: var(--color-accent);
 }
+.btn-post.is-disabled,
 .btn-post:disabled {
   opacity: 0.25;
   cursor: not-allowed;

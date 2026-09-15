@@ -71,6 +71,22 @@ describe('attachment strip', () => {
     expect(wrapper.get('.attach-error').text()).toBe('Too large')
   })
 
+  it('marks an empty alt text as invalid when validation is shown', async () => {
+    const wrapper = mount(AttachmentStrip, {
+      props: {
+        attachments: [makeAttachment()],
+        descriptionLimit: 1500,
+        showAltValidation: true,
+      },
+    })
+    await wrapper.get('.thumb').trigger('click')
+
+    const input = wrapper.get('.alt-input')
+    expect(input.classes()).toContain('invalid')
+    expect(input.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('.alt-required').text()).toBe('Alt text is required.')
+  })
+
   it('collapse() closes the editor', async () => {
     const wrapper = mountStrip([makeAttachment()])
     await wrapper.get('.thumb').trigger('click')

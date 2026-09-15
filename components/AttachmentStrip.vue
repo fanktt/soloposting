@@ -1,12 +1,13 @@
 <!-- components/AttachmentStrip.vue -->
 <script lang="ts" setup>
 import type { Attachment } from '@/composables/useMediaAttachments'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 const props = defineProps<{
   attachments: Attachment[]
   disabled?: boolean
   descriptionLimit: number
+  showAltValidation?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -16,9 +17,12 @@ const emit = defineEmits<{
 }>()
 
 const expandedId = ref<number | null>(null)
+const altInputRef = ref<HTMLTextAreaElement>()
 
 const expanded = computed(() =>
   props.attachments.find(a => a.localId === expandedId.value) ?? null)
+const altNeedsAttention = computed(() =>
+  !!expanded.value && !!props.showAltValidation && !expanded.value.alt.trim())
 
 function toggleExpanded(localId: number) {
   const wasExpanded = expandedId.value === localId
@@ -48,7 +52,16 @@ function expand(localId: number) {
   emit('toggled', true)
 }
 
-defineExpose({ collapse, expand })
+function revealFirstMissingAlt(focus = false) {
+  const missing = props.attachments.find(a => !a.alt.trim())
+  if (!missing)
+    return
+  expand(missing.localId)
+  if (focus)
+    nextTick(() => altInputRef.value?.focus())
+}
+
+defineExpose({ collapse, expand, revealFirstMissingAlt })
 </script>
 
 <template>
@@ -77,15 +90,24 @@ defineExpose({ collapse, expand })
         {{ expanded.error }}
       </p>
       <textarea
+        ref="altInputRef"
         class="alt-input"
+        :class="{ invalid: altNeedsAttention }"
         :value="expanded.alt"
         :maxlength="descriptionLimit"
         :disabled="disabled"
         placeholder="Describe the image (required)"
         rows="2"
         aria-label="Image alt text"
+        aria-required="true"
+        :aria-invalid="altNeedsAttention || undefined"
+        :aria-describedby="altNeedsAttention ? 'alt-required-message' : undefined"
+        required
         @input="onAltInput(expanded.localId, $event)"
       />
+      <p v-if="altNeedsAttention" id="alt-required-message" class="alt-required" role="alert">
+        Alt text is required.
+      </p>
       <div class="alt-actions">
         <button type="button" class="btn-remove" :disabled="disabled" @click="remove(expanded.localId)">
           Remove
@@ -183,7 +205,16 @@ defineExpose({ collapse, expand })
 .alt-input:disabled {
   opacity: 0.4;
 }
+.alt-input.invalid {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
 .attach-error {
+  font-size: var(--text-base);
+  color: var(--color-danger);
+  margin: 0;
+}
+.alt-required {
   font-size: var(--text-base);
   color: var(--color-danger);
   margin: 0;
