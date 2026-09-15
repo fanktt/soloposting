@@ -12,6 +12,7 @@ node_modules
 stats.html
 stats-*.json
 .wxt
+.amp/portals/*
 web-ext.config.ts
 
 .superpowers

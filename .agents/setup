@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+run_step() {
+  local label="$1"
+  shift
+  local started_at=$SECONDS
+
+  echo "==> $label"
+  "$@"
+  echo "<== $label ($((SECONDS - started_at))s)"
+}
+
+command -v node >/dev/null || {
+  echo "Node.js is required but is not installed." >&2
+  exit 1
+}
+command -v pnpm >/dev/null || {
+  echo "pnpm is required but is not installed." >&2
+  exit 1
+}
+
+echo "Using Node.js $(node --version) and pnpm $(pnpm --version)"
+run_step "Install dependencies and generate WXT types" pnpm install --frozen-lockfile
