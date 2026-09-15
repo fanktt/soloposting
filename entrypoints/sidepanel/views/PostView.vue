@@ -692,12 +692,13 @@ async function submit() {
 }
 .post-view-link {
   margin-left: var(--space-2);
-  color: var(--color-accent);
-  text-decoration: none;
-  font-weight: 600;
+  color: var(--color-text);
+  opacity: 0.75;
+  text-decoration: underline;
+  transition: opacity 0.15s;
 }
 .post-view-link:hover {
-  text-decoration: underline;
+  opacity: 1;
 }
 .btn-clear {
   padding: var(--space-1);
