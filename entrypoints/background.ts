@@ -1,17 +1,26 @@
 import type { AuthMessage } from '@/types/auth'
 import { cancelAuth, logout, startAuth } from '@/services/authService'
 
+function createShareContextMenu() {
+  browser.contextMenus.create({
+    id: 'insert-page-link',
+    title: 'Share with Solo Posting',
+    contexts: ['page', 'selection'],
+  })
+}
+
 export default defineBackground(() => {
   // Chrome: open side panel on extension icon click
   browser.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true })
 
-  // Register context menu item
+  // Firefox MV2 does not persist menus created by persistent background pages.
+  if (import.meta.env.FIREFOX && import.meta.env.MANIFEST_VERSION === 2)
+    createShareContextMenu()
+
   browser.runtime.onInstalled.addListener(() => {
-    browser.contextMenus.create({
-      id: 'insert-page-link',
-      title: 'Share with Solo Posting',
-      contexts: ['page', 'selection'],
-    })
+    if (!(import.meta.env.FIREFOX && import.meta.env.MANIFEST_VERSION === 2))
+      createShareContextMenu()
+
     // Drafts feature removed in v1.1.2 — clear its leftover storage keys
     browser.storage.local.remove(['draft', 'drafts', 'draftsEnabled', 'loadDraftText'])
   })
