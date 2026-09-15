@@ -1,14 +1,16 @@
 # UX TODO
 
-Remaining items from the 2026-03-25 UX review.
+Items from the 2026-03-25 UX review intentionally not planned for implementation.
 
-## Minor
+## Won't do
 
-- **Tagline translation** — "Alone together." may not resonate with non-English speakers.
-- **Monospace URL input** — Bare `monospace` font-family may render poorly on some systems (e.g. Courier New on Windows).
-- **Redundant aria-label on Authorize** — Button text already says "Authorize"; the explicit `aria-label` is unnecessary.
-- **Bottom bar button contrast** — 15% opacity text may fail WCAG AA in light mode.
-- **Insert page link discoverability** — Context menu feature has no in-UI indication it exists.
+The remaining UX review items are intentionally not planned for implementation.
+
+- ~~**Tagline translation**~~ — Won't do.
+- ~~**Monospace URL input**~~ — Won't do.
+- ~~**Redundant aria-label on Authorize**~~ — Won't do.
+- ~~**Bottom bar button contrast**~~ — Won't do.
+- ~~**Insert page link discoverability**~~ — Won't do.
 
 ## Done / obsolete (kept for history)
 

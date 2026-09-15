@@ -4,7 +4,7 @@
 
 ## 追蹤文件
 
-- **UX** — `docs/ux-todo.md`（剩 Minor 5 項）
+- **UX** — `docs/ux-todo.md`（剩餘項目全部列為不做）
 - **Security** — `docs/security-todo.md`（剩 Low 3 項）
 
 ## 已知問題 / 技術債
