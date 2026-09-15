@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import AttachmentStrip from '@/components/AttachmentStrip.vue'
+import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import PostView from '../PostView.vue'
 
 vi.mock('@/services/cryptoService', () => ({
@@ -10,7 +12,7 @@ vi.mock('@/services/cryptoService', () => ({
 const highlightSet = vi.fn()
 const highlightClear = vi.fn()
 
-function makeBrowserStub() {
+function makeBrowserStub(mediaUploadsEnabled = false) {
   const store = new Map<string, unknown>(Object.entries({
     auth: {
       instanceUrl: 'example.social',
@@ -20,6 +22,7 @@ function makeBrowserStub() {
       encryptedToken: { plaintext: 'access-token' },
       account: { id: '1', username: 'me', displayName: 'Me', avatarUrl: 'https://example.social/avatar.png' },
     },
+    mediaUploadsEnabled,
   }))
   return {
     storage: {
@@ -78,7 +81,7 @@ describe('post view', () => {
         clear: highlightClear,
       },
     })
-    vi.stubGlobal('browser', makeBrowserStub())
+    vi.stubGlobal('browser', makeBrowserStub(true))
   })
 
   afterEach(() => {
@@ -109,5 +112,33 @@ describe('post view', () => {
     const link = wrapper.get('.post-success a')
     expect(link.attributes('href')).toBe('https://example.social/@me/1')
     expect(link.text()).toContain('View post')
+  })
+
+  it('reveals missing alt text from the disabled Post control', async () => {
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn(() => 'blob:mock'),
+      revokeObjectURL: vi.fn(),
+    })
+    stubFetch({ ok: true, url: 'https://example.social/@me/1' })
+    const wrapper = await mountPostView()
+
+    wrapper.findComponent(HighlightedTextarea).vm.$emit('pasteFiles', [
+      new File([new Uint8Array(4)], 'a.png', { type: 'image/png' }),
+    ])
+    await wrapper.vm.$nextTick()
+
+    const strip = wrapper.findComponent(AttachmentStrip)
+    await wrapper.get('[role="textbox"]').trigger('focus')
+    expect(strip.find('.alt-input').exists()).toBe(false)
+
+    const postButton = wrapper.get('.btn-post')
+    expect(postButton.attributes('disabled')).toBeUndefined()
+    expect(postButton.attributes('aria-disabled')).toBe('true')
+    await postButton.trigger('click')
+    await wrapper.vm.$nextTick()
+
+    const input = wrapper.get('.alt-input')
+    expect(input.classes()).toContain('invalid')
+    expect(input.attributes('aria-invalid')).toBe('true')
   })
 })
