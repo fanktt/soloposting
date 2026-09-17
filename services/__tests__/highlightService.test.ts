@@ -6,13 +6,13 @@ describe('url_regex', () => {
   it('matches https://example.com', () => {
     const matches = [...'Check https://example.com out'.matchAll(URL_REGEX)]
     expect(matches.length).toBe(1)
-    expect(matches[0][0]).toBe('https://example.com')
+    expect(matches[0]![0]).toBe('https://example.com')
   })
 
   it('matches http:// URLs', () => {
     const matches = [...'Visit http://example.com'.matchAll(URL_REGEX)]
     expect(matches.length).toBe(1)
-    expect(matches[0][0]).toBe('http://example.com')
+    expect(matches[0]![0]).toBe('http://example.com')
   })
 
   it('excludes trailing delimiters', () => {
@@ -28,7 +28,7 @@ describe('url_regex', () => {
     ]
 
     for (const text of cases)
-      expect([...text.matchAll(URL_REGEX)][0][0]).toBe('https://example.com')
+      expect([...text.matchAll(URL_REGEX)][0]![0]).toBe('https://example.com')
   })
 
   it('includes URL query, fragment, and port syntax', () => {
@@ -39,7 +39,7 @@ describe('url_regex', () => {
     ]
 
     for (const url of cases)
-      expect([...`Visit ${url}`.matchAll(URL_REGEX)][0][0]).toBe(url)
+      expect([...`Visit ${url}`.matchAll(URL_REGEX)][0]![0]).toBe(url)
   })
 
   it('matches multiple URLs', () => {
@@ -53,7 +53,7 @@ describe('hashtag_regex', () => {
   it('matches #vue3', () => {
     const matches = [...'Hello #vue3'.matchAll(HASHTAG_REGEX)]
     expect(matches.length).toBe(1)
-    expect(matches[0][0]).toBe('#vue3')
+    expect(matches[0]![0]).toBe('#vue3')
   })
 
   it('does not match # followed by space', () => {
@@ -64,13 +64,13 @@ describe('hashtag_regex', () => {
   it('matches second # in ##test', () => {
     const matches = [...'##test'.matchAll(HASHTAG_REGEX)]
     expect(matches.length).toBe(1)
-    expect(matches[0][0]).toBe('#test')
+    expect(matches[0]![0]).toBe('#test')
   })
 
   it('matches underscore hashtag', () => {
     const matches = [...'Hello #my_tag'.matchAll(HASHTAG_REGEX)]
     expect(matches.length).toBe(1)
-    expect(matches[0][0]).toBe('#my_tag')
+    expect(matches[0]![0]).toBe('#my_tag')
   })
 
   it('does not match # preceded by word char (Clear#Clear)', () => {
@@ -79,14 +79,14 @@ describe('hashtag_regex', () => {
   })
 
   it('matches hashtags at valid text boundaries', () => {
-    const cases = [
+    const cases: Array<[string, string]> = [
       ['Hello #vue3', '#vue3'],
       ['#hello world', '#hello'],
       ['hello\n#world', '#world'],
     ]
 
     for (const [text, expected] of cases)
-      expect([...text.matchAll(HASHTAG_REGEX)][0][0]).toBe(expected)
+      expect([...text.matchAll(HASHTAG_REGEX)][0]![0]).toBe(expected)
   })
 
   it('does not match digits-only hashtag (#588)', () => {
@@ -97,7 +97,7 @@ describe('hashtag_regex', () => {
   it('matches hashtag that starts with digits but has a letter (#3a)', () => {
     const matches = [...'Hello #3a'.matchAll(HASHTAG_REGEX)]
     expect(matches.length).toBe(1)
-    expect(matches[0][0]).toBe('#3a')
+    expect(matches[0]![0]).toBe('#3a')
   })
 
   it('matches complete Unicode hashtags', () => {
@@ -108,7 +108,7 @@ describe('hashtag_regex', () => {
   it('keeps decomposed accents in the hashtag', () => {
     const decomposed = '#cafe\u0301'
     const matches = [...decomposed.matchAll(HASHTAG_REGEX)]
-    expect(matches[0][0]).toBe(decomposed)
+    expect(matches[0]![0]).toBe(decomposed)
   })
 
   it('does not match # preceded by a Unicode letter', () => {
@@ -201,8 +201,8 @@ describe('spans_to_ranges', () => {
     const spans = findMatchSpans('Visit https://example.com now', URL_REGEX)
     const ranges = spansToRanges(spans, map)
     expect(ranges.length).toBe(1)
-    expect(ranges[0].startOffset).toBe(6)
-    expect(ranges[0].endOffset).toBe(6 + 'https://example.com'.length)
+    expect(ranges[0]!.startOffset).toBe(6)
+    expect(ranges[0]!.endOffset).toBe(6 + 'https://example.com'.length)
   })
 
   it('handles multiple matches', () => {
@@ -223,9 +223,9 @@ describe('spans_to_ranges', () => {
     const { url, hashtag } = findHighlightSpans(text)
     const ranges = spansToRanges([...url, ...hashtag], map)
     expect(ranges.length).toBe(2)
-    expect(ranges[0].startOffset).toBe(4)
-    expect(ranges[0].endOffset).toBe(4 + 'https://a.com'.length)
-    expect(ranges[1].startOffset).toBe(4)
-    expect(ranges[1].endOffset).toBe(4 + '#tag'.length)
+    expect(ranges[0]!.startOffset).toBe(4)
+    expect(ranges[0]!.endOffset).toBe(4 + 'https://a.com'.length)
+    expect(ranges[1]!.startOffset).toBe(4)
+    expect(ranges[1]!.endOffset).toBe(4 + '#tag'.length)
   })
 })

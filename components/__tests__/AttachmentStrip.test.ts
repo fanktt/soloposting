@@ -32,8 +32,8 @@ describe('attachment strip', () => {
       makeAttachment({ localId: 2, alt: 'described' }),
     ])
     const thumbs = wrapper.findAll('.thumb')
-    expect(thumbs[0].find('.badge.warn').exists()).toBe(true)
-    expect(thumbs[1].find('.badge').exists()).toBe(false)
+    expect(thumbs[0]!.find('.badge.warn').exists()).toBe(true)
+    expect(thumbs[1]!.find('.badge').exists()).toBe(false)
   })
 
   it('shows uploaded and uploading badges by status', () => {
@@ -42,8 +42,8 @@ describe('attachment strip', () => {
       makeAttachment({ localId: 2, alt: 'x', status: 'uploading' }),
     ])
     const thumbs = wrapper.findAll('.thumb')
-    expect(thumbs[0].find('.badge.done').exists()).toBe(true)
-    expect(thumbs[1].find('.badge.spinner').exists()).toBe(true)
+    expect(thumbs[0]!.find('.badge.done').exists()).toBe(true)
+    expect(thumbs[1]!.find('.badge.spinner').exists()).toBe(true)
   })
 
   it('expands the alt editor on thumbnail click and emits updateAlt on input', async () => {

@@ -60,7 +60,7 @@ describe('postStatus', () => {
   }
 
   function parseBody(callIndex: number, mockFetch: ReturnType<typeof vi.fn>) {
-    return JSON.parse(mockFetch.mock.calls[callIndex][1].body)
+    return JSON.parse(mockFetch.mock.calls[callIndex]![1]!.body)
   }
 
   it('sends quote_approval_policy with correct API values', async () => {

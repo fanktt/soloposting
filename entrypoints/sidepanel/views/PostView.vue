@@ -220,7 +220,8 @@ function handlePasteFiles(files: File[]) {
   }
   if (attachments.value.length > 0) {
     const last = attachments.value[attachments.value.length - 1]
-    nextTick(() => stripRef.value?.expand(last.localId))
+    if (last)
+      nextTick(() => stripRef.value?.expand(last.localId))
   }
 }
 

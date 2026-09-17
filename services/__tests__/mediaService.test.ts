@@ -37,7 +37,7 @@ describe('uploadMedia', () => {
     const id = await uploadMedia(pngFile(), 'a red square', AUTH)
 
     expect(id).toBe('42')
-    const [url, init] = mockFetch.mock.calls[0]
+    const [url, init] = mockFetch.mock.calls[0]!
     expect(url).toBe('https://example.social/api/v2/media')
     expect(init.method).toBe('POST')
     expect(init.headers.Authorization).toBe('Bearer token')
@@ -57,7 +57,7 @@ describe('uploadMedia', () => {
 
     expect(id).toBe('42')
     expect(mockFetch).toHaveBeenCalledTimes(3)
-    expect(mockFetch.mock.calls[1][0]).toBe('https://example.social/api/v1/media/42')
+    expect(mockFetch.mock.calls[1]![0]).toBe('https://example.social/api/v1/media/42')
   })
 
   it('throws after exhausting poll attempts', async () => {
@@ -101,7 +101,7 @@ describe('updateMediaDescription', () => {
 
     await updateMediaDescription('42', 'new alt', AUTH)
 
-    const [url, init] = mockFetch.mock.calls[0]
+    const [url, init] = mockFetch.mock.calls[0]!
     expect(url).toBe('https://example.social/api/v1/media/42')
     expect(init.method).toBe('PUT')
     expect(JSON.parse(init.body)).toEqual({ description: 'new alt' })

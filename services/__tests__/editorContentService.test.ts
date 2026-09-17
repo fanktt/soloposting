@@ -8,8 +8,8 @@ describe('buildTextNodeMap', () => {
 
     const map = buildTextNodeMap(div)
     expect(map.length).toBe(1)
-    expect(map[0].start).toBe(0)
-    expect(map[0].node.textContent).toBe('hello')
+    expect(map[0]!.start).toBe(0)
+    expect(map[0]!.node.textContent).toBe('hello')
   })
 
   it('maps multiple text nodes with correct offsets', () => {
@@ -19,10 +19,10 @@ describe('buildTextNodeMap', () => {
 
     const map = buildTextNodeMap(div)
     expect(map.length).toBe(2)
-    expect(map[0].start).toBe(0)
-    expect(map[0].node.textContent).toBe('hello')
-    expect(map[1].start).toBe(5)
-    expect(map[1].node.textContent).toBe('\nworld')
+    expect(map[0]!.start).toBe(0)
+    expect(map[0]!.node.textContent).toBe('hello')
+    expect(map[1]!.start).toBe(5)
+    expect(map[1]!.node.textContent).toBe('\nworld')
   })
 
   it('returns empty map for empty element', () => {
@@ -40,7 +40,7 @@ describe('buildTextNodeMap', () => {
 
     const map = buildTextNodeMap(div)
     expect(map.length).toBe(2)
-    expect(map[0].start).toBe(0)
-    expect(map[1].start).toBe(6)
+    expect(map[0]!.start).toBe(0)
+    expect(map[1]!.start).toBe(6)
   })
 })

@@ -64,7 +64,10 @@ export function useMediaAttachments(): MediaAttachments {
     const idx = attachments.value.findIndex(a => a.localId === localId)
     if (idx === -1)
       return
-    URL.revokeObjectURL(attachments.value[idx].previewUrl)
+    const target = attachments.value[idx]
+    if (!target)
+      return
+    URL.revokeObjectURL(target.previewUrl)
     attachments.value.splice(idx, 1)
   }
 

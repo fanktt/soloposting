@@ -1,7 +1,10 @@
+minimumReleaseAgeExcludePrune: true
+trustPolicy: no-downgrade
+shellEmulator: true
+
+overrides:
+  '@webext-core/isolated-element': 1.1.4
+
 allowBuilds:
   esbuild: true
   spawn-sync: true
-shellEmulator: true
-trustPolicy: no-downgrade
-overrides:
-  '@webext-core/isolated-element': 1.1.4

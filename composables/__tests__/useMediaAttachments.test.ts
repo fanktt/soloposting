@@ -60,14 +60,14 @@ describe('useMediaAttachments', () => {
     const m = useMediaAttachments()
     m.addFiles([pngFile()], DEFAULT_INSTANCE_LIMITS)
     expect(m.allHaveAlt.value).toBe(false)
-    m.setAlt(m.attachments.value[0].localId, 'a red square')
+    m.setAlt(m.attachments.value[0]!.localId, 'a red square')
     expect(m.allHaveAlt.value).toBe(true)
   })
 
   it('removes an attachment and revokes its preview', () => {
     const m = useMediaAttachments()
     m.addFiles([pngFile()], DEFAULT_INSTANCE_LIMITS)
-    m.removeAttachment(m.attachments.value[0].localId)
+    m.removeAttachment(m.attachments.value[0]!.localId)
 
     expect(m.attachments.value).toHaveLength(0)
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock')
@@ -77,13 +77,13 @@ describe('useMediaAttachments', () => {
     vi.mocked(uploadMedia).mockResolvedValueOnce('101').mockResolvedValueOnce('102')
     const m = useMediaAttachments()
     m.addFiles([pngFile(10, 'a.png'), pngFile(10, 'b.png')], DEFAULT_INSTANCE_LIMITS)
-    m.setAlt(m.attachments.value[0].localId, 'first')
-    m.setAlt(m.attachments.value[1].localId, 'second')
+    m.setAlt(m.attachments.value[0]!.localId, 'first')
+    m.setAlt(m.attachments.value[1]!.localId, 'second')
 
     const ids = await m.uploadAll(AUTH)
 
     expect(ids).toEqual(['101', '102'])
-    expect(vi.mocked(uploadMedia).mock.calls[0][1]).toBe('first')
+    expect(vi.mocked(uploadMedia).mock.calls[0]![1]).toBe('first')
     expect(m.attachments.value.every(a => a.status === 'uploaded')).toBe(true)
   })
 
@@ -98,7 +98,7 @@ describe('useMediaAttachments', () => {
 
     expect(ids).toBeNull()
     expect(m.attachments.value[0]).toMatchObject({ status: 'error', error: 'Too large' })
-    expect(m.attachments.value[1].status).toBe('uploaded')
+    expect(m.attachments.value[1]!.status).toBe('uploaded')
   })
 
   it('uploadAll re-syncs alt on already-uploaded attachments instead of re-uploading', async () => {
@@ -106,10 +106,10 @@ describe('useMediaAttachments', () => {
     vi.mocked(updateMediaDescription).mockResolvedValue()
     const m = useMediaAttachments()
     m.addFiles([pngFile()], DEFAULT_INSTANCE_LIMITS)
-    m.setAlt(m.attachments.value[0].localId, 'v1')
+    m.setAlt(m.attachments.value[0]!.localId, 'v1')
     await m.uploadAll(AUTH)
 
-    m.setAlt(m.attachments.value[0].localId, 'v2')
+    m.setAlt(m.attachments.value[0]!.localId, 'v2')
     const ids = await m.uploadAll(AUTH)
 
     expect(ids).toEqual(['101'])
@@ -121,7 +121,7 @@ describe('useMediaAttachments', () => {
     vi.mocked(uploadMedia).mockResolvedValueOnce('101')
     const m = useMediaAttachments()
     m.addFiles([pngFile()], DEFAULT_INSTANCE_LIMITS)
-    m.setAlt(m.attachments.value[0].localId, 'unchanged')
+    m.setAlt(m.attachments.value[0]!.localId, 'unchanged')
 
     await m.uploadAll(AUTH)
     const ids = await m.uploadAll(AUTH)
@@ -138,10 +138,10 @@ describe('useMediaAttachments', () => {
       .mockResolvedValueOnce()
     const m = useMediaAttachments()
     m.addFiles([pngFile()], DEFAULT_INSTANCE_LIMITS)
-    m.setAlt(m.attachments.value[0].localId, 'v1')
+    m.setAlt(m.attachments.value[0]!.localId, 'v1')
     await m.uploadAll(AUTH)
 
-    m.setAlt(m.attachments.value[0].localId, 'v2')
+    m.setAlt(m.attachments.value[0]!.localId, 'v2')
     expect(await m.uploadAll(AUTH)).toBeNull()
     expect(m.attachments.value[0]).toMatchObject({
       status: 'error',

@@ -63,9 +63,9 @@ describe('auth scopes', () => {
 
     await expect(startAuth('example.social')).resolves.toMatchObject({ success: true })
 
-    const registrationBody = JSON.parse(mockFetch.mock.calls[0][1].body)
+    const registrationBody = JSON.parse(mockFetch.mock.calls[0]![1]!.body)
     expect(registrationBody.scopes).toBe(BASE_OAUTH_SCOPES)
-    const authorizeUrl = new URL(launchWebAuthFlow.mock.calls[0][0].url)
+    const authorizeUrl = new URL(launchWebAuthFlow.mock.calls[0]![0].url)
     expect(authorizeUrl.searchParams.get('scope')).toBe(BASE_OAUTH_SCOPES)
     expect(set).toHaveBeenCalledWith(expect.objectContaining({
       auth: expect.objectContaining({ scopes: BASE_OAUTH_SCOPES }),
@@ -99,9 +99,9 @@ describe('auth scopes', () => {
 
     await expect(startAuth('example.social', { includeMedia: true })).resolves.toMatchObject({ success: true })
 
-    const registrationBody = JSON.parse(mockFetch.mock.calls[0][1].body)
+    const registrationBody = JSON.parse(mockFetch.mock.calls[0]![1]!.body)
     expect(registrationBody.scopes).toBe(MEDIA_OAUTH_SCOPES)
-    const authorizeUrl = new URL(launchWebAuthFlow.mock.calls[0][0].url)
+    const authorizeUrl = new URL(launchWebAuthFlow.mock.calls[0]![0].url)
     expect(authorizeUrl.searchParams.get('scope')).toBe(MEDIA_OAUTH_SCOPES)
     expect(set).toHaveBeenCalledWith(expect.objectContaining({
       auth: expect.objectContaining({ scopes: MEDIA_OAUTH_SCOPES }),
