@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 import AttachmentStrip from '@/components/AttachmentStrip.vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
+import { queuePendingInsert } from '@/services/pendingInsertService'
 import PostView from '../PostView.vue'
 
 vi.mock('@/services/cryptoService', () => ({
@@ -144,6 +145,16 @@ describe('post view', () => {
 
     expect(wrapper.get('.attach-notice').text()).toContain('Enable media uploads in Settings first.')
     expect(wrapper.findComponent(AttachmentStrip).exists()).toBe(false)
+  })
+
+  it('appends a page shared before the panel opened to the editor', async () => {
+    stubFetch({ ok: true, url: 'https://example.social/@me/1' })
+    await queuePendingInsert({ title: 'Page Title', url: 'https://example.com' })
+    const wrapper = await mountPostView()
+
+    await vi.waitFor(() => {
+      expect(wrapper.get('[role="textbox"]').text()).toBe('Page Title\nhttps://example.com')
+    })
   })
 
   it('locks to followers-only and restores the prior visibility and quote policy', async () => {

@@ -1,5 +1,6 @@
 import type { AuthMessage } from '@/types/auth'
 import { cancelAuth, logout, startAuth } from '@/services/authService'
+import { queuePendingInsert } from '@/services/pendingInsertService'
 
 function createShareContextMenu() {
   browser.contextMenus.create({
@@ -31,7 +32,7 @@ export default defineBackground(() => {
     const title = tab?.title ?? ''
     const url = info.pageUrl ?? tab?.url ?? ''
     const quote = info.selectionText ?? ''
-    browser.storage.local.set({ pendingInsert: { id: crypto.randomUUID(), title, url, quote } })
+    queuePendingInsert({ title, url, quote })
     if (tab?.id != null) {
       // Chrome: open side panel; Firefox: open sidebar
       browser.sidePanel?.open?.({ tabId: tab.id }).catch(() => {});

@@ -14,7 +14,7 @@ import { useMediaAttachments } from '@/composables/useMediaAttachments'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth, hasMediaUploadScope } from '@/services/authService'
 import { mediaUploadsEnabledItem } from '@/services/mediaUploadSettingsService'
-import { buildShareSnippet, isPendingInsert } from '@/services/pendingInsertService'
+import { watchPendingInserts } from '@/services/pendingInsertService'
 import {
   DEFAULT_INSTANCE_LIMITS,
   defaultLanguage,
@@ -97,6 +97,7 @@ const CLEAR_CONFIRM_TIMEOUT = 3000
 const postOptionsItem = storage.defineItem<StoredOptions>('local:postOptions')
 const instanceLimitsItem = storage.defineItem<CachedInstanceLimits>('local:instanceLimits')
 let unwatchMediaUploadsEnabled: (() => void) | undefined
+let unwatchPendingInserts: (() => void) | undefined
 
 // --- Textarea ---
 
@@ -195,12 +196,12 @@ watch([langCode, lock], () => {
   })
 })
 
-// --- Storage change handler ---
+// --- Shared page links ---
 
-function insertPageLink(title: string, url: string, quote?: string) {
+function insertSnippet(snippet: string) {
   // Delegate the append to the component — it is IME-composition-safe and
   // handles cursor placement after the model/DOM sync.
-  editorRef.value?.appendBlock(buildShareSnippet(title, url, quote))
+  editorRef.value?.appendBlock(snippet)
 }
 
 function handlePasteFiles(files: File[]) {
@@ -250,28 +251,6 @@ function handlePostHover() {
     handlePostUnavailable()
 }
 
-let pendingInsertQueue = Promise.resolve()
-const consumedPendingInsertIds = new Set<string>()
-
-function consumePendingInsert(pendingInsert: unknown): Promise<void> {
-  pendingInsertQueue = pendingInsertQueue.then(async () => {
-    if (pendingInsert === undefined)
-      return
-    if (isPendingInsert(pendingInsert) && (!pendingInsert.id || !consumedPendingInsertIds.has(pendingInsert.id))) {
-      if (pendingInsert.id)
-        consumedPendingInsertIds.add(pendingInsert.id)
-      insertPageLink(pendingInsert.title, pendingInsert.url, pendingInsert.quote)
-    }
-    await browser.storage.local.remove('pendingInsert')
-  }).catch(() => {})
-  return pendingInsertQueue
-}
-
-function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
-  if (changes.pendingInsert?.newValue !== undefined)
-    void consumePendingInsert(changes.pendingInsert.newValue)
-}
-
 // --- Initialization ---
 
 interface StoredOptions {
@@ -312,9 +291,8 @@ async function loadAuth() {
 }
 
 async function loadOptions() {
-  const [postOptions, { pendingInsert }, storedMediaUploadsEnabled] = await Promise.all([
+  const [postOptions, storedMediaUploadsEnabled] = await Promise.all([
     postOptionsItem.getValue(),
-    browser.storage.local.get('pendingInsert') as Promise<{ pendingInsert?: unknown }>,
     mediaUploadsEnabledItem.getValue(),
   ])
   mediaUploadsEnabled.value = storedMediaUploadsEnabled && authHasMediaUploadScope.value
@@ -324,14 +302,13 @@ async function loadOptions() {
     langCode.value = storedLangCode as typeof langCode.value
     lock.value = storedLock
   }
-  await consumePendingInsert(pendingInsert)
 }
 
 onMounted(async () => {
   if (!await loadAuth())
     return
 
-  browser.storage.onChanged.addListener(handleStorageChange)
+  unwatchPendingInserts = watchPendingInserts(insertSnippet)
   unwatchMediaUploadsEnabled = mediaUploadsEnabledItem.watch((enabled) => {
     mediaUploadsEnabled.value = enabled && authHasMediaUploadScope.value
   })
@@ -341,7 +318,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  browser.storage.onChanged.removeListener(handleStorageChange)
+  unwatchPendingInserts?.()
   unwatchMediaUploadsEnabled?.()
 })
 
