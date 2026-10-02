@@ -1,3 +1,4 @@
+import { storage } from 'wxt/utils/storage'
 import { throwApiError } from './apiErrorService'
 
 // ── Pure utility functions ──────────────────────────────────────────────────
@@ -96,7 +97,7 @@ export const DEFAULT_INSTANCE_LIMITS: InstanceLimits = {
   descriptionLimit: 1500,
 }
 
-export async function fetchInstanceLimits(instanceUrl: string): Promise<InstanceLimits> {
+async function fetchInstanceLimits(instanceUrl: string): Promise<InstanceLimits> {
   const limits: InstanceLimits = {
     ...DEFAULT_INSTANCE_LIMITS,
     supportedImageTypes: [...DEFAULT_INSTANCE_LIMITS.supportedImageTypes],
@@ -135,6 +136,28 @@ export async function fetchInstanceLimits(instanceUrl: string): Promise<Instance
   }
   catch { /* ignore — defaults stand */ }
   return limits
+}
+
+interface CachedInstanceLimits {
+  instanceUrl: string
+  limits: InstanceLimits
+}
+
+const instanceLimitsItem = storage.defineItem<CachedInstanceLimits>('local:instanceLimits')
+
+// Reports this instance's cached limits right away, then the freshly fetched
+// ones. Resolves after the cached report; the fetch finishes in the background.
+export async function loadInstanceLimits(
+  instanceUrl: string,
+  onLimits: (limits: InstanceLimits) => void,
+): Promise<void> {
+  const cached = await instanceLimitsItem.getValue()
+  if (cached?.instanceUrl === instanceUrl)
+    onLimits(cached.limits)
+  fetchInstanceLimits(instanceUrl).then((limits) => {
+    onLimits(limits)
+    instanceLimitsItem.setValue({ instanceUrl, limits })
+  }).catch(() => {})
 }
 
 export async function postStatus(params: PostParams): Promise<string | undefined> {

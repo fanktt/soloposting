@@ -18,7 +18,7 @@ import { watchPendingInserts } from '@/services/pendingInsertService'
 import {
   DEFAULT_INSTANCE_LIMITS,
   defaultLanguage,
-  fetchInstanceLimits,
+  loadInstanceLimits,
   postStatus,
   QUOTE_OPTIONS,
   SUPPORTED_LANGUAGES,
@@ -95,7 +95,6 @@ const CLEAR_CONFIRM_TIMEOUT = 3000
 // --- Storage items ---
 
 const postOptionsItem = storage.defineItem<StoredOptions>('local:postOptions')
-const instanceLimitsItem = storage.defineItem<CachedInstanceLimits>('local:instanceLimits')
 let unwatchMediaUploadsEnabled: (() => void) | undefined
 let unwatchPendingInserts: (() => void) | undefined
 
@@ -261,11 +260,6 @@ interface StoredOptions {
   previousQuotePolicy?: string
 }
 
-interface CachedInstanceLimits {
-  instanceUrl: string
-  limits: InstanceLimits
-}
-
 async function loadAuth() {
   const stored = await getStoredAuth()
   if (!stored) {
@@ -276,16 +270,9 @@ async function loadAuth() {
   instanceUrl.value = stored.instanceUrl
   authHasMediaUploadScope.value = hasMediaUploadScope(stored)
 
-  const cachedLimits = await instanceLimitsItem.getValue()
-  if (cachedLimits?.instanceUrl === stored.instanceUrl)
-    instanceLimits.value = cachedLimits.limits
-  fetchInstanceLimits(stored.instanceUrl).then((limits) => {
+  await loadInstanceLimits(stored.instanceUrl, (limits) => {
     instanceLimits.value = limits
-    instanceLimitsItem.setValue({
-      instanceUrl: stored.instanceUrl,
-      limits,
-    })
-  }).catch(() => {})
+  })
 
   return true
 }
