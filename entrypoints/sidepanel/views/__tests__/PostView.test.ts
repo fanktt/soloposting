@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
 import AttachmentStrip from '@/components/AttachmentStrip.vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import PostView from '../PostView.vue'
@@ -12,8 +13,8 @@ vi.mock('@/services/cryptoService', () => ({
 const highlightSet = vi.fn()
 const highlightClear = vi.fn()
 
-function makeBrowserStub(mediaUploadsEnabled = false, extra: Record<string, unknown> = {}) {
-  const store = new Map<string, unknown>(Object.entries({
+function seedStorage(extra: Record<string, unknown> = {}) {
+  return fakeBrowser.storage.local.set({
     auth: {
       instanceUrl: 'example.social',
       clientId: 'client-id',
@@ -22,30 +23,9 @@ function makeBrowserStub(mediaUploadsEnabled = false, extra: Record<string, unkn
       encryptedToken: { plaintext: 'access-token' },
       account: { id: '1', username: 'me', displayName: 'Me', avatarUrl: 'https://example.social/avatar.png' },
     },
-    mediaUploadsEnabled,
+    mediaUploadsEnabled: true,
     ...extra,
-  }))
-  return {
-    storage: {
-      local: {
-        get: vi.fn(async (keys?: string | string[]) => {
-          if (keys === undefined)
-            return Object.fromEntries(store)
-          const list = Array.isArray(keys) ? keys : [keys]
-          return Object.fromEntries(list.map(key => [key, store.get(key)]))
-        }),
-        set: vi.fn(async (entries: Record<string, unknown>) => {
-          for (const [key, value] of Object.entries(entries))
-            store.set(key, value)
-        }),
-        remove: vi.fn(async () => {}),
-      },
-      onChanged: {
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-      },
-    },
-  }
+  })
 }
 
 function stubFetch(postResponse: { ok: true, url: string } | { ok: false, error: string }) {
@@ -79,7 +59,7 @@ async function typeText(wrapper: ReturnType<typeof mount>, text: string) {
 }
 
 describe('post view', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     highlightSet.mockReset()
     highlightClear.mockReset()
     vi.stubGlobal('Highlight', class {})
@@ -89,7 +69,8 @@ describe('post view', () => {
         clear: highlightClear,
       },
     })
-    vi.stubGlobal('browser', makeBrowserStub(true))
+    fakeBrowser.reset()
+    await seedStorage()
   })
 
   afterEach(() => {
@@ -165,7 +146,7 @@ describe('post view', () => {
   })
 
   it('restores stored locked options without overwriting the saved prior values', async () => {
-    const stub = makeBrowserStub(true, {
+    await seedStorage({
       postOptions: {
         langCode: 'fr',
         visibility: 'private',
@@ -174,7 +155,6 @@ describe('post view', () => {
         previousQuotePolicy: 'followers',
       },
     })
-    vi.stubGlobal('browser', stub)
     stubFetch({ ok: true, url: 'https://example.social/@me/1' })
     const wrapper = await mountPostView()
 
@@ -182,7 +162,7 @@ describe('post view', () => {
     await wrapper.get('.visibility-lock').trigger('click')
     expect(selectValues(wrapper)).toEqual({ visibility: 'direct', quotePolicy: 'followers' })
     await flushPromises()
-    expect(stub.storage.local.set).toHaveBeenLastCalledWith({
+    expect(await fakeBrowser.storage.local.get('postOptions')).toEqual({
       postOptions: {
         langCode: 'fr',
         visibility: 'direct',

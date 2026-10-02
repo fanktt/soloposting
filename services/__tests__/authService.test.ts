@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
 import { cleanupInvalidStoredAuth, getStoredAuth, hasMediaUploadScope, logout, normalizeInstanceUrl, startAuth } from '../authService'
 
 vi.mock('../cryptoService', () => ({
@@ -8,6 +9,30 @@ vi.mock('../cryptoService', () => ({
 
 const BASE_OAUTH_SCOPES = 'read:accounts write:statuses'
 const MEDIA_OAUTH_SCOPES = 'read:accounts write:statuses write:media'
+
+const LEGACY_AUTH = {
+  instanceUrl: 'example.social',
+  clientId: 'client-id',
+  encryptedSecret: { plaintext: 'client-secret' },
+  encryptedToken: { plaintext: 'access-token' },
+  account: {},
+}
+
+function stubAuthFlow() {
+  vi.spyOn(fakeBrowser.identity, 'getRedirectURL').mockReturnValue('https://extension.test/callback')
+  // spyOn types the callback overload; authService awaits the promise form.
+  return vi.spyOn(fakeBrowser.identity, 'launchWebAuthFlow')
+    .mockImplementation((async () => 'https://extension.test/callback?code=auth-code') as never)
+}
+
+async function storedAuth() {
+  const { auth } = await fakeBrowser.storage.local.get('auth')
+  return auth
+}
+
+beforeEach(() => {
+  fakeBrowser.reset()
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -37,15 +62,7 @@ describe('normalizeInstanceUrl', () => {
 
 describe('auth scopes', () => {
   it('requests basic posting access by default', async () => {
-    const set = vi.fn()
-    const launchWebAuthFlow = vi.fn().mockResolvedValue('https://extension.test/callback?code=auth-code')
-    vi.stubGlobal('browser', {
-      identity: {
-        getRedirectURL: () => 'https://extension.test/callback',
-        launchWebAuthFlow,
-      },
-      storage: { local: { get: vi.fn().mockResolvedValue({}), set } },
-    })
+    const launchWebAuthFlow = stubAuthFlow()
     const mockFetch = vi.fn()
       .mockResolvedValueOnce({
         ok: true,
@@ -67,21 +84,11 @@ describe('auth scopes', () => {
     expect(registrationBody.scopes).toBe(BASE_OAUTH_SCOPES)
     const authorizeUrl = new URL(launchWebAuthFlow.mock.calls[0]![0].url)
     expect(authorizeUrl.searchParams.get('scope')).toBe(BASE_OAUTH_SCOPES)
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({
-      auth: expect.objectContaining({ scopes: BASE_OAUTH_SCOPES }),
-    }))
+    expect(await storedAuth()).toMatchObject({ scopes: BASE_OAUTH_SCOPES })
   })
 
   it('requests media access when media uploads are included', async () => {
-    const set = vi.fn()
-    const launchWebAuthFlow = vi.fn().mockResolvedValue('https://extension.test/callback?code=auth-code')
-    vi.stubGlobal('browser', {
-      identity: {
-        getRedirectURL: () => 'https://extension.test/callback',
-        launchWebAuthFlow,
-      },
-      storage: { local: { get: vi.fn().mockResolvedValue({}), set } },
-    })
+    const launchWebAuthFlow = stubAuthFlow()
     const mockFetch = vi.fn()
       .mockResolvedValueOnce({
         ok: true,
@@ -103,27 +110,11 @@ describe('auth scopes', () => {
     expect(registrationBody.scopes).toBe(MEDIA_OAUTH_SCOPES)
     const authorizeUrl = new URL(launchWebAuthFlow.mock.calls[0]![0].url)
     expect(authorizeUrl.searchParams.get('scope')).toBe(MEDIA_OAUTH_SCOPES)
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({
-      auth: expect.objectContaining({ scopes: MEDIA_OAUTH_SCOPES }),
-    }))
+    expect(await storedAuth()).toMatchObject({ scopes: MEDIA_OAUTH_SCOPES })
   })
 
   it('keeps legacy credentials usable for basic posting without media scope', async () => {
-    vi.stubGlobal('browser', {
-      storage: {
-        local: {
-          get: vi.fn().mockResolvedValue({
-            auth: {
-              instanceUrl: 'example.social',
-              clientId: 'client-id',
-              encryptedSecret: {},
-              encryptedToken: {},
-              account: {},
-            },
-          }),
-        },
-      },
-    })
+    await fakeBrowser.storage.local.set({ auth: LEGACY_AUTH })
 
     const stored = await getStoredAuth()
 
@@ -134,29 +125,13 @@ describe('auth scopes', () => {
 
 describe('logout', () => {
   it('revokes legacy credentials stored without scope metadata', async () => {
-    const remove = vi.fn()
-    vi.stubGlobal('browser', {
-      storage: {
-        local: {
-          get: vi.fn().mockResolvedValue({
-            auth: {
-              instanceUrl: 'example.social',
-              clientId: 'client-id',
-              encryptedSecret: { plaintext: 'client-secret' },
-              encryptedToken: { plaintext: 'access-token' },
-              account: {},
-            },
-          }),
-          remove,
-        },
-      },
-    })
+    await fakeBrowser.storage.local.set({ auth: LEGACY_AUTH, cryptoKey: 'key' })
     const mockFetch = vi.fn().mockResolvedValue({ ok: true })
     vi.stubGlobal('fetch', mockFetch)
 
     await logout()
 
-    expect(remove).toHaveBeenCalledWith(['auth', 'cryptoKey'])
+    expect(await fakeBrowser.storage.local.get(['auth', 'cryptoKey'])).toEqual({})
     expect(mockFetch).toHaveBeenCalledWith('https://example.social/oauth/revoke', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({
@@ -170,57 +145,25 @@ describe('logout', () => {
 
 describe('cleanupInvalidStoredAuth', () => {
   it('leaves legacy credentials without scope metadata alone', async () => {
-    const remove = vi.fn()
-    vi.stubGlobal('browser', {
-      storage: {
-        local: {
-          get: vi.fn().mockResolvedValue({
-            auth: {
-              instanceUrl: 'example.social',
-              clientId: 'client-id',
-              encryptedSecret: { plaintext: 'client-secret' },
-              encryptedToken: { plaintext: 'access-token' },
-              account: {},
-            },
-          }),
-          remove,
-        },
-      },
-    })
+    await fakeBrowser.storage.local.set({ auth: LEGACY_AUTH })
     const mockFetch = vi.fn().mockResolvedValue({ ok: true })
     vi.stubGlobal('fetch', mockFetch)
 
     await cleanupInvalidStoredAuth()
 
-    expect(remove).not.toHaveBeenCalled()
+    expect(await storedAuth()).toEqual(LEGACY_AUTH)
     expect(mockFetch).not.toHaveBeenCalled()
   })
 
   it('leaves credentials alone when stored scopes are current', async () => {
-    const remove = vi.fn()
-    vi.stubGlobal('browser', {
-      storage: {
-        local: {
-          get: vi.fn().mockResolvedValue({
-            auth: {
-              instanceUrl: 'example.social',
-              clientId: 'client-id',
-              scopes: MEDIA_OAUTH_SCOPES,
-              encryptedSecret: { plaintext: 'client-secret' },
-              encryptedToken: { plaintext: 'access-token' },
-              account: {},
-            },
-          }),
-          remove,
-        },
-      },
-    })
+    const currentAuth = { ...LEGACY_AUTH, scopes: MEDIA_OAUTH_SCOPES }
+    await fakeBrowser.storage.local.set({ auth: currentAuth })
     const mockFetch = vi.fn()
     vi.stubGlobal('fetch', mockFetch)
 
     await cleanupInvalidStoredAuth()
 
-    expect(remove).not.toHaveBeenCalled()
+    expect(await storedAuth()).toEqual(currentAuth)
     expect(mockFetch).not.toHaveBeenCalled()
   })
 })
