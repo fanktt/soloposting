@@ -1,6 +1,6 @@
 import type { Account, AuthStartResponse, StoredAuth } from '../types/auth'
 import type { EncryptedField } from './cryptoService'
-import { decrypt, encrypt } from './cryptoService'
+import { clearKey, decrypt, encrypt } from './cryptoService'
 
 const STORAGE_KEY = 'auth'
 const BASE_OAUTH_SCOPES = 'read:accounts write:statuses'
@@ -132,7 +132,7 @@ async function revokeAndClearStoredAuth(raw: StoredAuthEncrypted | undefined): P
     }
   }
 
-  await browser.storage.local.remove([STORAGE_KEY, 'cryptoKey'])
+  await Promise.all([browser.storage.local.remove(STORAGE_KEY), clearKey()])
   if (stored)
     revokeStoredAuth(stored)
 }

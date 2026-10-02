@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 import { cleanupInvalidStoredAuth, getStoredAuth, hasMediaUploadScope, logout, normalizeInstanceUrl, startAuth } from '../authService'
+import { clearKey } from '../cryptoService'
 
 vi.mock('../cryptoService', () => ({
+  clearKey: vi.fn(async () => {}),
   decrypt: vi.fn(async (field: { plaintext?: string }) => field.plaintext ?? 'decrypted'),
   encrypt: vi.fn(async (value: string) => ({ iv: 'iv', ciphertext: value })),
 }))
@@ -32,6 +34,7 @@ async function storedAuth() {
 
 beforeEach(() => {
   fakeBrowser.reset()
+  vi.mocked(clearKey).mockClear()
 })
 
 afterEach(() => {
@@ -125,13 +128,14 @@ describe('auth scopes', () => {
 
 describe('logout', () => {
   it('revokes legacy credentials stored without scope metadata', async () => {
-    await fakeBrowser.storage.local.set({ auth: LEGACY_AUTH, cryptoKey: 'key' })
+    await fakeBrowser.storage.local.set({ auth: LEGACY_AUTH })
     const mockFetch = vi.fn().mockResolvedValue({ ok: true })
     vi.stubGlobal('fetch', mockFetch)
 
     await logout()
 
-    expect(await fakeBrowser.storage.local.get(['auth', 'cryptoKey'])).toEqual({})
+    expect(await storedAuth()).toBeUndefined()
+    expect(clearKey).toHaveBeenCalled()
     expect(mockFetch).toHaveBeenCalledWith('https://example.social/oauth/revoke', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({
