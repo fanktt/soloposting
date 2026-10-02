@@ -293,9 +293,30 @@ describe('loadInstanceLimits', () => {
     expect((await fetchedLimits()).charLimit).toBe(777)
   })
 
-  it('returns all defaults when fetch throws', async () => {
+  it('keeps cached limits when the fetch fails', async () => {
+    const cached = { instanceUrl: 'mastodon.social', limits: { ...DEFAULT_INSTANCE_LIMITS, charLimit: 999 } }
+    await fakeBrowser.storage.local.set({ instanceLimits: cached })
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')))
-    expect(await fetchedLimits()).toEqual(DEFAULT_INSTANCE_LIMITS)
+    const reported: InstanceLimits[] = []
+
+    await loadInstanceLimits('mastodon.social', limits => reported.push(limits))
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(reported).toEqual([cached.limits])
+    expect(await fakeBrowser.storage.local.get('instanceLimits')).toEqual({ instanceLimits: cached })
+  })
+
+  it('reports and caches nothing when neither endpoint answers', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: false })
+    vi.stubGlobal('fetch', mockFetch)
+    const reported: InstanceLimits[] = []
+
+    await loadInstanceLimits('mastodon.social', limits => reported.push(limits))
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(mockFetch).toHaveBeenCalledTimes(2)
+    expect(reported).toEqual([])
+    expect(await fakeBrowser.storage.local.get('instanceLimits')).toEqual({})
   })
 
   it('ignores empty or non-image mime list and keeps defaults', async () => {

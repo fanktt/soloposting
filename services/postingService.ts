@@ -97,16 +97,20 @@ export const DEFAULT_INSTANCE_LIMITS: InstanceLimits = {
   descriptionLimit: 1500,
 }
 
-async function fetchInstanceLimits(instanceUrl: string): Promise<InstanceLimits> {
+// Returns null when neither instance endpoint answered, so callers keep
+// what they had instead of falling back to defaults.
+async function fetchInstanceLimits(instanceUrl: string): Promise<InstanceLimits | null> {
   const limits: InstanceLimits = {
     ...DEFAULT_INSTANCE_LIMITS,
     supportedImageTypes: [...DEFAULT_INSTANCE_LIMITS.supportedImageTypes],
   }
   let charLimitFound = false
+  let loaded = false
   try {
     const res = await fetch(`https://${instanceUrl}/api/v2/instance`)
     if (res.ok) {
       const data = await res.json()
+      loaded = true
       const chars = data?.configuration?.statuses?.max_characters
       if (typeof chars === 'number' && chars > 0) {
         limits.charLimit = chars
@@ -128,14 +132,15 @@ async function fetchInstanceLimits(instanceUrl: string): Promise<InstanceLimits>
       const res1 = await fetch(`https://${instanceUrl}/api/v1/instance`)
       if (res1.ok) {
         const data = await res1.json()
+        loaded = true
         const limit = data?.max_toot_chars
         if (typeof limit === 'number' && limit > 0)
           limits.charLimit = limit
       }
     }
   }
-  catch { /* ignore — defaults stand */ }
-  return limits
+  catch { /* keep whatever loaded before the failure */ }
+  return loaded ? limits : null
 }
 
 interface CachedInstanceLimits {
@@ -146,7 +151,8 @@ interface CachedInstanceLimits {
 const instanceLimitsItem = storage.defineItem<CachedInstanceLimits>('local:instanceLimits')
 
 // Reports this instance's cached limits right away, then the freshly fetched
-// ones. Resolves after the cached report; the fetch finishes in the background.
+// ones if the instance answered. Resolves after the cached report; the fetch
+// finishes in the background.
 export async function loadInstanceLimits(
   instanceUrl: string,
   onLimits: (limits: InstanceLimits) => void,
@@ -155,6 +161,8 @@ export async function loadInstanceLimits(
   if (cached?.instanceUrl === instanceUrl)
     onLimits(cached.limits)
   fetchInstanceLimits(instanceUrl).then((limits) => {
+    if (!limits)
+      return
     onLimits(limits)
     instanceLimitsItem.setValue({ instanceUrl, limits })
   }).catch(() => {})
