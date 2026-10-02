@@ -1,9 +1,9 @@
 import type { buildTextNodeMap } from './editorContentService'
 
-export const URL_REGEX = /https?:\/\/[^\s<]+(?<![.,;:!?)>"'\]}])/g
+const URL_REGEX = /https?:\/\/[^\s<]+(?<![.,;:!?)>"'\]}])/g
 // Mastodon/Twitter rule: hashtag must contain at least one Unicode letter
 // (not digits-only). Marks are included so decomposed accents stay intact.
-export const HASHTAG_REGEX = /(?<![\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*/gu
+const HASHTAG_REGEX = /(?<![\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*/gu
 
 export interface Span {
   start: number
@@ -14,7 +14,7 @@ function overlapsAny(span: Span, others: Span[]): boolean {
   return others.some(other => span.start < other.end && other.start < span.end)
 }
 
-export function findMatchSpans(text: string, regex: RegExp): Span[] {
+function findMatchSpans(text: string, regex: RegExp): Span[] {
   const spans: Span[] = []
   regex.lastIndex = 0
   let match = regex.exec(text)

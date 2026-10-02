@@ -36,7 +36,3 @@ export type AuthStartResponse
   = | { success: true, account: Account }
     | { success: false, error: string }
     | { cancelled: true }
-
-export interface AuthLogoutResponse {
-  success: true
-}

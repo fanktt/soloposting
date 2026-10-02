@@ -2,26 +2,6 @@ import { throwApiError } from './apiErrorService'
 
 // ── Pure utility functions ──────────────────────────────────────────────────
 
-const RE_HTML_TAG = /<[^>]+>/g
-const RE_AMP = /&amp;/g
-const RE_LT = /&lt;/g
-const RE_GT = /&gt;/g
-const RE_QUOT = /&quot;/g
-const RE_APOS = /&#39;/g
-const RE_WHITESPACE = /\s+/g
-
-export function stripHtml(html: string): string {
-  return html
-    .replace(RE_HTML_TAG, ' ')
-    .replace(RE_AMP, '&')
-    .replace(RE_LT, '<')
-    .replace(RE_GT, '>')
-    .replace(RE_QUOT, '"')
-    .replace(RE_APOS, '\'')
-    .replace(RE_WHITESPACE, ' ')
-    .trim()
-}
-
 export function matchLanguage(
   browserLang: string,
   supported: readonly { code: string }[],

@@ -1,23 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_INSTANCE_LIMITS, fetchInstanceLimits, matchLanguage, postStatus, stripHtml } from '../postingService'
-
-describe('stripHtml', () => {
-  it('removes HTML tags', () => {
-    expect(stripHtml('<p>Hello world</p>')).toBe('Hello world')
-  })
-  it('collapses tags and extra spaces', () => {
-    expect(stripHtml('<p>Hello</p> <p>world</p>')).toBe('Hello world')
-  })
-  it('decodes common HTML entities', () => {
-    expect(stripHtml('&amp; &lt; &gt; &quot; &#39;')).toBe('& < > " \'')
-  })
-  it('handles empty string', () => {
-    expect(stripHtml('')).toBe('')
-  })
-  it('handles plain text without tags', () => {
-    expect(stripHtml('Hello world')).toBe('Hello world')
-  })
-})
+import { DEFAULT_INSTANCE_LIMITS, fetchInstanceLimits, matchLanguage, postStatus } from '../postingService'
 
 describe('matchLanguage', () => {
   const langs = [
