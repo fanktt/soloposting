@@ -100,8 +100,8 @@ function spansToRanges(
   return ranges
 }
 
-export function findHighlightRanges(element: HTMLElement, text: string): { url: Range[], hashtag: Range[] } {
-  const spans = findHighlightSpans(text)
+export function findHighlightRanges(element: HTMLElement): { url: Range[], hashtag: Range[] } {
+  const spans = findHighlightSpans(element.textContent ?? '')
   const map = buildTextNodeMap(element)
   return {
     url: spansToRanges(spans.url, map),

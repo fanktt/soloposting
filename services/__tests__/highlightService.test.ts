@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { findHighlightRanges } from '../highlightService'
 
-function highlight(text: string, nodes: string[] = [text]) {
+function highlight(...nodes: string[]) {
   const div = document.createElement('div')
   for (const node of nodes)
     div.appendChild(document.createTextNode(node))
-  return findHighlightRanges(div, text)
+  return findHighlightRanges(div)
 }
 
 function urls(text: string): string[] {
@@ -182,12 +182,11 @@ describe('findHighlightRanges', () => {
   })
 
   it('returns no ranges when the element has no text nodes', () => {
-    expect(highlight('https://a.com', [])).toEqual({ url: [], hashtag: [] })
+    expect(highlight()).toEqual({ url: [], hashtag: [] })
   })
 
   it('maps offsets into the right node when the browser splits text on Enter', () => {
-    const text = 'see https://a.com\nand #tag here'
-    const { url, hashtag } = highlight(text, ['see https://a.com\n', 'and #tag here'])
+    const { url, hashtag } = highlight('see https://a.com\n', 'and #tag here')
     expect(url[0]!.startContainer.textContent).toBe('see https://a.com\n')
     expect(url[0]!.startOffset).toBe(4)
     expect(url[0]!.endOffset).toBe(4 + 'https://a.com'.length)
@@ -197,7 +196,7 @@ describe('findHighlightRanges', () => {
   })
 
   it('builds a range that crosses text nodes', () => {
-    const [range] = highlight('see https://a.com now', ['see https://a.', 'com now']).url
+    const [range] = highlight('see https://a.', 'com now').url
     expect(range!.toString()).toBe('https://a.com')
     expect(range!.startContainer).not.toBe(range!.endContainer)
   })

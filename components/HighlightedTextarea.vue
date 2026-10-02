@@ -160,7 +160,7 @@ function applyHighlights() {
   if (!el)
     return
 
-  const ranges = findHighlightRanges(el, props.modelValue)
+  const ranges = findHighlightRanges(el)
   const urlHighlightName = URL_HIGHLIGHT
   const hashtagHighlightName = HASHTAG_HIGHLIGHT
 
