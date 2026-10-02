@@ -12,7 +12,7 @@ vi.mock('@/services/cryptoService', () => ({
 const highlightSet = vi.fn()
 const highlightClear = vi.fn()
 
-function makeBrowserStub(mediaUploadsEnabled = false) {
+function makeBrowserStub(mediaUploadsEnabled = false, extra: Record<string, unknown> = {}) {
   const store = new Map<string, unknown>(Object.entries({
     auth: {
       instanceUrl: 'example.social',
@@ -23,6 +23,7 @@ function makeBrowserStub(mediaUploadsEnabled = false) {
       account: { id: '1', username: 'me', displayName: 'Me', avatarUrl: 'https://example.social/avatar.png' },
     },
     mediaUploadsEnabled,
+    ...extra,
   }))
   return {
     storage: {
@@ -61,6 +62,13 @@ async function mountPostView() {
   const wrapper = mount(PostView)
   await flushPromises()
   return wrapper
+}
+
+function selectValues(wrapper: ReturnType<typeof mount>) {
+  return {
+    visibility: (wrapper.get('#select-visibility').element as HTMLSelectElement).value,
+    quotePolicy: (wrapper.get('#select-quote').element as HTMLSelectElement).value,
+  }
 }
 
 async function typeText(wrapper: ReturnType<typeof mount>, text: string) {
@@ -140,5 +148,48 @@ describe('post view', () => {
     const input = wrapper.get('.alt-input')
     expect(input.classes()).toContain('invalid')
     expect(input.attributes('aria-invalid')).toBe('true')
+  })
+
+  it('locks to followers-only and restores the prior visibility and quote policy', async () => {
+    stubFetch({ ok: true, url: 'https://example.social/@me/1' })
+    const wrapper = await mountPostView()
+
+    await wrapper.get('#select-visibility').setValue('unlisted')
+    await wrapper.get('#select-quote').setValue('followers')
+    await wrapper.get('.visibility-lock').trigger('click')
+    expect(selectValues(wrapper)).toEqual({ visibility: 'private', quotePolicy: 'nobody' })
+    expect(wrapper.get('#select-quote').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('.visibility-lock').trigger('click')
+    expect(selectValues(wrapper)).toEqual({ visibility: 'unlisted', quotePolicy: 'followers' })
+  })
+
+  it('restores stored locked options without overwriting the saved prior values', async () => {
+    const stub = makeBrowserStub(true, {
+      postOptions: {
+        langCode: 'fr',
+        visibility: 'private',
+        quotePolicy: 'nobody',
+        previousVisibility: 'direct',
+        previousQuotePolicy: 'followers',
+      },
+    })
+    vi.stubGlobal('browser', stub)
+    stubFetch({ ok: true, url: 'https://example.social/@me/1' })
+    const wrapper = await mountPostView()
+
+    expect(selectValues(wrapper)).toEqual({ visibility: 'private', quotePolicy: 'nobody' })
+    await wrapper.get('.visibility-lock').trigger('click')
+    expect(selectValues(wrapper)).toEqual({ visibility: 'direct', quotePolicy: 'followers' })
+    await flushPromises()
+    expect(stub.storage.local.set).toHaveBeenLastCalledWith({
+      postOptions: {
+        langCode: 'fr',
+        visibility: 'direct',
+        quotePolicy: 'followers',
+        previousVisibility: 'direct',
+        previousQuotePolicy: 'followers',
+      },
+    })
   })
 })

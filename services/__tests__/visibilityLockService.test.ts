@@ -4,6 +4,7 @@ import {
   applyVisibilityChange,
   isVisibilityToggleShortcut,
   normalizePostOptions,
+  toggleFollowersVisibility,
 } from '../visibilityLockService'
 
 function state(partial: Partial<VisibilityLockState> = {}): VisibilityLockState {
@@ -87,6 +88,27 @@ describe('applyVisibilityChange', () => {
       quotePolicy: 'followers',
       previousQuotePolicy: 'anyone',
     }), 'unlisted').quotePolicy).toBe('followers')
+  })
+})
+
+describe('toggleFollowersVisibility', () => {
+  it('locks to followers-only and unlocks to the prior visibility', () => {
+    const locked = toggleFollowersVisibility(state({
+      visibility: 'direct',
+      quotePolicy: 'followers',
+    }))
+    expect(locked).toEqual({
+      visibility: 'private',
+      quotePolicy: 'nobody',
+      previousVisibility: 'direct',
+      previousQuotePolicy: 'followers',
+    })
+    expect(toggleFollowersVisibility(locked)).toEqual({
+      visibility: 'direct',
+      quotePolicy: 'followers',
+      previousVisibility: 'direct',
+      previousQuotePolicy: 'followers',
+    })
   })
 })
 

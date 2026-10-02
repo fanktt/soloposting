@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { InstanceLimits } from '@/services/postingService'
 import type {
-  OpenVisibility,
   QuotePolicy,
   Visibility,
+  VisibilityLockState,
 } from '@/services/visibilityLockService'
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -27,6 +27,7 @@ import {
   applyVisibilityChange,
   isVisibilityToggleShortcut,
   normalizePostOptions,
+  toggleFollowersVisibility,
 } from '@/services/visibilityLockService'
 
 const emit = defineEmits<{ navigate: [view: ViewName] }>()
@@ -51,10 +52,24 @@ const accessToken = ref('')
 const instanceUrl = ref('')
 const text = ref('')
 const langCode = ref(defaultLanguage())
-const visibility = ref<Visibility>('public')
-const previousVisibility = ref<OpenVisibility>('public')
-const quotePolicy = ref<QuotePolicy>('anyone')
-const previousQuotePolicy = ref<QuotePolicy>('anyone')
+const lock = ref<VisibilityLockState>({
+  visibility: 'public',
+  quotePolicy: 'anyone',
+  previousVisibility: 'public',
+  previousQuotePolicy: 'anyone',
+})
+const visibility = computed({
+  get: () => lock.value.visibility,
+  set: (next: Visibility) => {
+    lock.value = applyVisibilityChange(lock.value, next)
+  },
+})
+const quotePolicy = computed({
+  get: () => lock.value.quotePolicy,
+  set: (next: QuotePolicy) => {
+    lock.value = { ...lock.value, quotePolicy: next }
+  },
+})
 const submitting = ref(false)
 const postError = ref('')
 const postSuccess = ref(false)
@@ -63,7 +78,6 @@ const confirmingClear = ref(false)
 const instanceLimits = ref<InstanceLimits>(DEFAULT_INSTANCE_LIMITS)
 const charsLeft = computed(() => instanceLimits.value.charLimit - text.value.length)
 const showAltValidation = ref(false)
-const suppressVisibilitySideEffects = ref(false)
 const mediaUploadsEnabled = ref(false)
 const authHasMediaUploadScope = ref(false)
 
@@ -96,17 +110,15 @@ function handleStripToggled(expanded: boolean) {
     showOptions.value = false
 }
 
-function toggleFollowersVisibility() {
-  visibility.value = visibility.value === 'private'
-    ? previousVisibility.value
-    : 'private'
+function toggleVisibilityLock() {
+  lock.value = toggleFollowersVisibility(lock.value)
 }
 
 function handleEditorShortcut(event: KeyboardEvent) {
   if (postSuccess.value || !isVisibilityToggleShortcut(event))
     return
   event.preventDefault()
-  toggleFollowersVisibility()
+  toggleVisibilityLock()
 }
 
 // --- Clear confirmation ---
@@ -146,7 +158,7 @@ const needsAltHint = computed(() =>
 const postButtonDisabled = computed(() => !needsAltHint.value && !canPost.value)
 
 const previousVisibilityLabel = computed(() =>
-  VISIBILITY_OPTIONS.find(v => v.value === previousVisibility.value)!.label,
+  VISIBILITY_OPTIONS.find(v => v.value === lock.value.previousVisibility)!.label,
 )
 const visibilityToggleLabel = computed(() => visibility.value === 'private'
   ? `Restore visibility to ${previousVisibilityLabel.value}`
@@ -155,20 +167,6 @@ const visibilityToggleTitle = computed(() => `${visibilityToggleLabel.value} (Ct
 const optionsToggleLabel = computed(() => showOptions.value ? 'Hide post options' : 'Show post options')
 
 // --- Watchers ---
-
-watch(visibility, (val, oldVal) => {
-  if (suppressVisibilitySideEffects.value || oldVal === undefined || oldVal === val)
-    return
-  const next = applyVisibilityChange({
-    visibility: oldVal,
-    quotePolicy: quotePolicy.value,
-    previousVisibility: previousVisibility.value,
-    previousQuotePolicy: previousQuotePolicy.value,
-  }, val)
-  quotePolicy.value = next.quotePolicy
-  previousVisibility.value = next.previousVisibility
-  previousQuotePolicy.value = next.previousQuotePolicy
-})
 
 watch(text, (val, oldVal) => {
   if (confirmingClear.value && val !== oldVal)
@@ -183,14 +181,11 @@ watch(allHaveAlt, (valid) => {
 })
 
 // Persist options on change
-watch([langCode, visibility, quotePolicy, previousVisibility, previousQuotePolicy], () => {
+watch([langCode, lock], () => {
   browser.storage.local.set({
     postOptions: {
       langCode: langCode.value,
-      visibility: visibility.value,
-      quotePolicy: quotePolicy.value,
-      previousVisibility: previousVisibility.value,
-      previousQuotePolicy: previousQuotePolicy.value,
+      ...lock.value,
     },
   })
 })
@@ -326,16 +321,9 @@ async function loadOptions() {
   mediaUploadsEnabled.value = storedMediaUploadsEnabled && authHasMediaUploadScope.value
   nextTick(() => editorRef.value?.focus())
   if (postOptions) {
-    const normalized = normalizePostOptions(postOptions, defaultLanguage())
-
-    suppressVisibilitySideEffects.value = true
-    langCode.value = normalized.langCode as typeof langCode.value
-    previousVisibility.value = normalized.previousVisibility
-    previousQuotePolicy.value = normalized.previousQuotePolicy
-    quotePolicy.value = normalized.quotePolicy
-    visibility.value = normalized.visibility
-    await nextTick()
-    suppressVisibilitySideEffects.value = false
+    const { langCode: storedLangCode, ...storedLock } = normalizePostOptions(postOptions, defaultLanguage())
+    langCode.value = storedLangCode as typeof langCode.value
+    lock.value = storedLock
   }
   await consumePendingInsert(pendingInsert)
 }
@@ -442,7 +430,7 @@ async function submit() {
               :aria-pressed="visibility === 'private'"
               :title="visibilityToggleTitle"
               :disabled="postSuccess"
-              @click="toggleFollowersVisibility"
+              @click="toggleVisibilityLock"
             >
               <svg v-if="visibility === 'private'" aria-hidden="true" viewBox="0 0 24 24">
                 <rect x="4" y="10" width="16" height="11" rx="2" />

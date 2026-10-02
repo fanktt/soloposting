@@ -101,6 +101,13 @@ export function applyVisibilityChange(
   }
 }
 
+export function toggleFollowersVisibility(state: VisibilityLockState): VisibilityLockState {
+  return applyVisibilityChange(
+    state,
+    state.visibility === 'private' ? state.previousVisibility : 'private',
+  )
+}
+
 interface ShortcutKeyboardEvent {
   altKey: boolean
   code: string
