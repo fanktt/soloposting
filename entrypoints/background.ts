@@ -24,6 +24,8 @@ export default defineBackground(() => {
 
     // Drafts feature removed in v1.1.2 — clear its leftover storage keys
     browser.storage.local.remove(['draft', 'drafts', 'draftsEnabled', 'loadDraftText'])
+    // Drop legacy focus-mode preference and old charLimit cache if present
+    browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
   })
 
   browser.contextMenus.onClicked.addListener((info, tab) => {

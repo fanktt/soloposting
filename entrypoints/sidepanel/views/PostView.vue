@@ -300,8 +300,6 @@ onMounted(async () => {
     mediaUploadsEnabled.value = enabled && authHasMediaUploadScope.value
   })
   await loadOptions()
-  // Drop legacy focus-mode preference and old charLimit cache if present
-  browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
 })
 
 onUnmounted(() => {
