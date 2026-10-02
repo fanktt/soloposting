@@ -2,7 +2,7 @@
 import type { AuthStartResponse } from '@/types/auth'
 import type { NavigatePayload } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
-import { setMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
+import { mediaUploadsEnabledItem } from '@/services/mediaUploadSettingsService'
 
 const props = defineProps<{ instanceUrl: string, includeMedia?: boolean }>()
 
@@ -39,7 +39,7 @@ async function startAuth() {
 
   if (response.success) {
     if (props.includeMedia)
-      await setMediaUploadsEnabled(true)
+      await mediaUploadsEnabledItem.setValue(true)
     emit('navigate', 'settings')
     return
   }

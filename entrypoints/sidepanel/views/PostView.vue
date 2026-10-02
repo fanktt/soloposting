@@ -7,12 +7,13 @@ import type {
 } from '@/services/visibilityLockService'
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { storage } from 'wxt/utils/storage'
 import AttachmentStrip from '@/components/AttachmentStrip.vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useMediaAttachments } from '@/composables/useMediaAttachments'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth, hasMediaUploadScope } from '@/services/authService'
-import { getMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
+import { mediaUploadsEnabledItem } from '@/services/mediaUploadSettingsService'
 import { buildShareSnippet, isPendingInsert } from '@/services/pendingInsertService'
 import {
   DEFAULT_INSTANCE_LIMITS,
@@ -90,6 +91,12 @@ const attachNoticeTimer = useTimer()
 // --- Constants ---
 
 const CLEAR_CONFIRM_TIMEOUT = 3000
+
+// --- Storage items ---
+
+const postOptionsItem = storage.defineItem<StoredOptions>('local:postOptions')
+const instanceLimitsItem = storage.defineItem<CachedInstanceLimits>('local:instanceLimits')
+let unwatchMediaUploadsEnabled: (() => void) | undefined
 
 // --- Textarea ---
 
@@ -182,11 +189,9 @@ watch(allHaveAlt, (valid) => {
 
 // Persist options on change
 watch([langCode, lock], () => {
-  browser.storage.local.set({
-    postOptions: {
-      langCode: langCode.value,
-      ...lock.value,
-    },
+  postOptionsItem.setValue({
+    langCode: langCode.value,
+    ...lock.value,
   })
 })
 
@@ -265,8 +270,6 @@ function consumePendingInsert(pendingInsert: unknown): Promise<void> {
 function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
   if (changes.pendingInsert?.newValue !== undefined)
     void consumePendingInsert(changes.pendingInsert.newValue)
-  if (typeof changes.mediaUploadsEnabled?.newValue === 'boolean')
-    mediaUploadsEnabled.value = changes.mediaUploadsEnabled.newValue && authHasMediaUploadScope.value
 }
 
 // --- Initialization ---
@@ -294,16 +297,14 @@ async function loadAuth() {
   instanceUrl.value = stored.instanceUrl
   authHasMediaUploadScope.value = hasMediaUploadScope(stored)
 
-  const { instanceLimits: cachedLimits } = await browser.storage.local.get('instanceLimits') as { instanceLimits?: CachedInstanceLimits }
+  const cachedLimits = await instanceLimitsItem.getValue()
   if (cachedLimits?.instanceUrl === stored.instanceUrl)
     instanceLimits.value = cachedLimits.limits
   fetchInstanceLimits(stored.instanceUrl).then((limits) => {
     instanceLimits.value = limits
-    browser.storage.local.set({
-      instanceLimits: {
-        instanceUrl: stored.instanceUrl,
-        limits,
-      },
+    instanceLimitsItem.setValue({
+      instanceUrl: stored.instanceUrl,
+      limits,
     })
   }).catch(() => {})
 
@@ -311,12 +312,10 @@ async function loadAuth() {
 }
 
 async function loadOptions() {
-  const [{ postOptions, pendingInsert }, storedMediaUploadsEnabled] = await Promise.all([
-    browser.storage.local.get(['postOptions', 'pendingInsert']) as Promise<{
-      postOptions?: StoredOptions
-      pendingInsert?: unknown
-    }>,
-    getMediaUploadsEnabled(),
+  const [postOptions, { pendingInsert }, storedMediaUploadsEnabled] = await Promise.all([
+    postOptionsItem.getValue(),
+    browser.storage.local.get('pendingInsert') as Promise<{ pendingInsert?: unknown }>,
+    mediaUploadsEnabledItem.getValue(),
   ])
   mediaUploadsEnabled.value = storedMediaUploadsEnabled && authHasMediaUploadScope.value
   nextTick(() => editorRef.value?.focus())
@@ -333,6 +332,9 @@ onMounted(async () => {
     return
 
   browser.storage.onChanged.addListener(handleStorageChange)
+  unwatchMediaUploadsEnabled = mediaUploadsEnabledItem.watch((enabled) => {
+    mediaUploadsEnabled.value = enabled && authHasMediaUploadScope.value
+  })
   await loadOptions()
   // Drop legacy focus-mode preference and old charLimit cache if present
   browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
@@ -340,6 +342,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   browser.storage.onChanged.removeListener(handleStorageChange)
+  unwatchMediaUploadsEnabled?.()
 })
 
 // --- Actions ---

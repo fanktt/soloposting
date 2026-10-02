@@ -1,8 +1,11 @@
-const THEME_KEY = 'theme'
+import { storage } from 'wxt/utils/storage'
+
 const SYSTEM_THEME_QUERY = '(prefers-color-scheme: light)'
 
 export type Theme = 'system' | 'dark' | 'light'
 type ResolvedTheme = Exclude<Theme, 'system'>
+
+const themeItem = storage.defineItem<Theme>('local:theme', { fallback: 'system' })
 
 let systemThemeMedia: MediaQueryList | null = null
 
@@ -27,12 +30,11 @@ function removeSystemThemeListener(): void {
 }
 
 export async function getTheme(): Promise<Theme> {
-  const result = await browser.storage.local.get(THEME_KEY) as { theme?: Theme }
-  return result.theme ?? 'system'
+  return themeItem.getValue()
 }
 
 export async function setTheme(theme: Theme): Promise<void> {
-  await browser.storage.local.set({ [THEME_KEY]: theme })
+  await themeItem.setValue(theme)
   applyTheme(theme)
 }
 

@@ -131,6 +131,21 @@ describe('post view', () => {
     expect(input.attributes('aria-invalid')).toBe('true')
   })
 
+  it('stops accepting pasted images when media uploads are turned off in storage', async () => {
+    stubFetch({ ok: true, url: 'https://example.social/@me/1' })
+    const wrapper = await mountPostView()
+
+    await fakeBrowser.storage.local.set({ mediaUploadsEnabled: false })
+    await flushPromises()
+    wrapper.findComponent(HighlightedTextarea).vm.$emit('pasteFiles', [
+      new File([new Uint8Array(4)], 'a.png', { type: 'image/png' }),
+    ])
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('.attach-notice').text()).toContain('Enable media uploads in Settings first.')
+    expect(wrapper.findComponent(AttachmentStrip).exists()).toBe(false)
+  })
+
   it('locks to followers-only and restores the prior visibility and quote policy', async () => {
     stubFetch({ ok: true, url: 'https://example.social/@me/1' })
     const wrapper = await mountPostView()
