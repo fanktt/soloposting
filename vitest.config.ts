@@ -13,6 +13,6 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['**/__tests__/**/*.test.ts'],
-    exclude: ['node_modules', '.output', '.wxt', '.worktrees'],
+    exclude: ['node_modules', '.output', '.wxt', '.worktrees', '.delta'],
   },
 })
