@@ -40,6 +40,10 @@ async function getOrCreateKey(): Promise<CryptoKey> {
   return key
 }
 
+export async function clearKey(): Promise<void> {
+  await browser.storage.local.remove(KEY_STORAGE)
+}
+
 export async function encrypt(plaintext: string): Promise<EncryptedField> {
   const key = await getOrCreateKey()
   const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH))

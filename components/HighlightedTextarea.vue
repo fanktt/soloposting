@@ -1,8 +1,7 @@
 <!-- components/HighlightedTextarea.vue -->
 <script lang="ts" setup>
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { buildTextNodeMap } from '@/services/editorContentService'
-import { findHighlightSpans, spansToRanges } from '@/services/highlightService'
+import { findHighlightRanges } from '@/services/highlightService'
 
 const props = withDefaults(defineProps<{
   modelValue: string
@@ -161,15 +160,14 @@ function applyHighlights() {
   if (!el)
     return
 
-  const spans = findHighlightSpans(props.modelValue)
-  const map = buildTextNodeMap(el)
+  const ranges = findHighlightRanges(el)
   const urlHighlightName = URL_HIGHLIGHT
   const hashtagHighlightName = HASHTAG_HIGHLIGHT
 
   try {
     clearHighlightRegistrations()
-    CSS.highlights.set(urlHighlightName, new Highlight(...spansToRanges(spans.url, map)))
-    CSS.highlights.set(hashtagHighlightName, new Highlight(...spansToRanges(spans.hashtag, map)))
+    CSS.highlights.set(urlHighlightName, new Highlight(...ranges.url))
+    CSS.highlights.set(hashtagHighlightName, new Highlight(...ranges.hashtag))
   }
   catch {
     // CSS.highlights not supported — graceful no-op

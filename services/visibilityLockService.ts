@@ -12,11 +12,11 @@ export interface VisibilityLockState {
 const OPEN_VISIBILITIES = new Set<OpenVisibility>(['public', 'unlisted', 'direct'])
 const QUOTE_POLICIES = new Set<QuotePolicy>(['anyone', 'followers', 'nobody'])
 
-export function isOpenVisibility(value: string): value is OpenVisibility {
+function isOpenVisibility(value: string): value is OpenVisibility {
   return OPEN_VISIBILITIES.has(value as OpenVisibility)
 }
 
-export function isQuotePolicy(value: string): value is QuotePolicy {
+function isQuotePolicy(value: string): value is QuotePolicy {
   return QUOTE_POLICIES.has(value as QuotePolicy)
 }
 

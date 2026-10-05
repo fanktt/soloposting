@@ -1,23 +1,24 @@
 <script lang="ts" setup>
 import type { InstanceLimits } from '@/services/postingService'
 import type {
-  OpenVisibility,
   QuotePolicy,
   Visibility,
+  VisibilityLockState,
 } from '@/services/visibilityLockService'
 import type { ViewName } from '@/types/navigation'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { storage } from 'wxt/utils/storage'
 import AttachmentStrip from '@/components/AttachmentStrip.vue'
 import HighlightedTextarea from '@/components/HighlightedTextarea.vue'
 import { useMediaAttachments } from '@/composables/useMediaAttachments'
 import { useTimer } from '@/composables/useTimer'
 import { getStoredAuth, hasMediaUploadScope } from '@/services/authService'
-import { getMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
-import { buildShareSnippet, isPendingInsert } from '@/services/pendingInsertService'
+import { mediaUploadsEnabledItem } from '@/services/mediaUploadSettingsService'
+import { watchPendingInserts } from '@/services/pendingInsertService'
 import {
   DEFAULT_INSTANCE_LIMITS,
   defaultLanguage,
-  fetchInstanceLimits,
+  loadInstanceLimits,
   postStatus,
   QUOTE_OPTIONS,
   SUPPORTED_LANGUAGES,
@@ -27,6 +28,7 @@ import {
   applyVisibilityChange,
   isVisibilityToggleShortcut,
   normalizePostOptions,
+  toggleFollowersVisibility,
 } from '@/services/visibilityLockService'
 
 const emit = defineEmits<{ navigate: [view: ViewName] }>()
@@ -51,10 +53,24 @@ const accessToken = ref('')
 const instanceUrl = ref('')
 const text = ref('')
 const langCode = ref(defaultLanguage())
-const visibility = ref<Visibility>('public')
-const previousVisibility = ref<OpenVisibility>('public')
-const quotePolicy = ref<QuotePolicy>('anyone')
-const previousQuotePolicy = ref<QuotePolicy>('anyone')
+const lock = ref<VisibilityLockState>({
+  visibility: 'public',
+  quotePolicy: 'anyone',
+  previousVisibility: 'public',
+  previousQuotePolicy: 'anyone',
+})
+const visibility = computed({
+  get: () => lock.value.visibility,
+  set: (next: Visibility) => {
+    lock.value = applyVisibilityChange(lock.value, next)
+  },
+})
+const quotePolicy = computed({
+  get: () => lock.value.quotePolicy,
+  set: (next: QuotePolicy) => {
+    lock.value = { ...lock.value, quotePolicy: next }
+  },
+})
 const submitting = ref(false)
 const postError = ref('')
 const postSuccess = ref(false)
@@ -63,7 +79,6 @@ const confirmingClear = ref(false)
 const instanceLimits = ref<InstanceLimits>(DEFAULT_INSTANCE_LIMITS)
 const charsLeft = computed(() => instanceLimits.value.charLimit - text.value.length)
 const showAltValidation = ref(false)
-const suppressVisibilitySideEffects = ref(false)
 const mediaUploadsEnabled = ref(false)
 const authHasMediaUploadScope = ref(false)
 
@@ -76,6 +91,12 @@ const attachNoticeTimer = useTimer()
 // --- Constants ---
 
 const CLEAR_CONFIRM_TIMEOUT = 3000
+
+// --- Storage items ---
+
+const postOptionsItem = storage.defineItem<StoredOptions>('local:postOptions')
+let unwatchMediaUploadsEnabled: (() => void) | undefined
+let unwatchPendingInserts: (() => void) | undefined
 
 // --- Textarea ---
 
@@ -96,17 +117,15 @@ function handleStripToggled(expanded: boolean) {
     showOptions.value = false
 }
 
-function toggleFollowersVisibility() {
-  visibility.value = visibility.value === 'private'
-    ? previousVisibility.value
-    : 'private'
+function toggleVisibilityLock() {
+  lock.value = toggleFollowersVisibility(lock.value)
 }
 
 function handleEditorShortcut(event: KeyboardEvent) {
   if (postSuccess.value || !isVisibilityToggleShortcut(event))
     return
   event.preventDefault()
-  toggleFollowersVisibility()
+  toggleVisibilityLock()
 }
 
 // --- Clear confirmation ---
@@ -146,7 +165,7 @@ const needsAltHint = computed(() =>
 const postButtonDisabled = computed(() => !needsAltHint.value && !canPost.value)
 
 const previousVisibilityLabel = computed(() =>
-  VISIBILITY_OPTIONS.find(v => v.value === previousVisibility.value)!.label,
+  VISIBILITY_OPTIONS.find(v => v.value === lock.value.previousVisibility)!.label,
 )
 const visibilityToggleLabel = computed(() => visibility.value === 'private'
   ? `Restore visibility to ${previousVisibilityLabel.value}`
@@ -155,20 +174,6 @@ const visibilityToggleTitle = computed(() => `${visibilityToggleLabel.value} (Ct
 const optionsToggleLabel = computed(() => showOptions.value ? 'Hide post options' : 'Show post options')
 
 // --- Watchers ---
-
-watch(visibility, (val, oldVal) => {
-  if (suppressVisibilitySideEffects.value || oldVal === undefined || oldVal === val)
-    return
-  const next = applyVisibilityChange({
-    visibility: oldVal,
-    quotePolicy: quotePolicy.value,
-    previousVisibility: previousVisibility.value,
-    previousQuotePolicy: previousQuotePolicy.value,
-  }, val)
-  quotePolicy.value = next.quotePolicy
-  previousVisibility.value = next.previousVisibility
-  previousQuotePolicy.value = next.previousQuotePolicy
-})
 
 watch(text, (val, oldVal) => {
   if (confirmingClear.value && val !== oldVal)
@@ -183,24 +188,19 @@ watch(allHaveAlt, (valid) => {
 })
 
 // Persist options on change
-watch([langCode, visibility, quotePolicy, previousVisibility, previousQuotePolicy], () => {
-  browser.storage.local.set({
-    postOptions: {
-      langCode: langCode.value,
-      visibility: visibility.value,
-      quotePolicy: quotePolicy.value,
-      previousVisibility: previousVisibility.value,
-      previousQuotePolicy: previousQuotePolicy.value,
-    },
+watch([langCode, lock], () => {
+  postOptionsItem.setValue({
+    langCode: langCode.value,
+    ...lock.value,
   })
 })
 
-// --- Storage change handler ---
+// --- Shared page links ---
 
-function insertPageLink(title: string, url: string, quote?: string) {
+function insertSnippet(snippet: string) {
   // Delegate the append to the component — it is IME-composition-safe and
   // handles cursor placement after the model/DOM sync.
-  editorRef.value?.appendBlock(buildShareSnippet(title, url, quote))
+  editorRef.value?.appendBlock(snippet)
 }
 
 function handlePasteFiles(files: File[]) {
@@ -250,30 +250,6 @@ function handlePostHover() {
     handlePostUnavailable()
 }
 
-let pendingInsertQueue = Promise.resolve()
-const consumedPendingInsertIds = new Set<string>()
-
-function consumePendingInsert(pendingInsert: unknown): Promise<void> {
-  pendingInsertQueue = pendingInsertQueue.then(async () => {
-    if (pendingInsert === undefined)
-      return
-    if (isPendingInsert(pendingInsert) && (!pendingInsert.id || !consumedPendingInsertIds.has(pendingInsert.id))) {
-      if (pendingInsert.id)
-        consumedPendingInsertIds.add(pendingInsert.id)
-      insertPageLink(pendingInsert.title, pendingInsert.url, pendingInsert.quote)
-    }
-    await browser.storage.local.remove('pendingInsert')
-  }).catch(() => {})
-  return pendingInsertQueue
-}
-
-function handleStorageChange(changes: Record<string, { newValue?: unknown }>) {
-  if (changes.pendingInsert?.newValue !== undefined)
-    void consumePendingInsert(changes.pendingInsert.newValue)
-  if (typeof changes.mediaUploadsEnabled?.newValue === 'boolean')
-    mediaUploadsEnabled.value = changes.mediaUploadsEnabled.newValue && authHasMediaUploadScope.value
-}
-
 // --- Initialization ---
 
 interface StoredOptions {
@@ -282,11 +258,6 @@ interface StoredOptions {
   quotePolicy: string
   previousVisibility?: string
   previousQuotePolicy?: string
-}
-
-interface CachedInstanceLimits {
-  instanceUrl: string
-  limits: InstanceLimits
 }
 
 async function loadAuth() {
@@ -299,59 +270,41 @@ async function loadAuth() {
   instanceUrl.value = stored.instanceUrl
   authHasMediaUploadScope.value = hasMediaUploadScope(stored)
 
-  const { instanceLimits: cachedLimits } = await browser.storage.local.get('instanceLimits') as { instanceLimits?: CachedInstanceLimits }
-  if (cachedLimits?.instanceUrl === stored.instanceUrl)
-    instanceLimits.value = cachedLimits.limits
-  fetchInstanceLimits(stored.instanceUrl).then((limits) => {
+  await loadInstanceLimits(stored.instanceUrl, (limits) => {
     instanceLimits.value = limits
-    browser.storage.local.set({
-      instanceLimits: {
-        instanceUrl: stored.instanceUrl,
-        limits,
-      },
-    })
-  }).catch(() => {})
+  })
 
   return true
 }
 
 async function loadOptions() {
-  const [{ postOptions, pendingInsert }, storedMediaUploadsEnabled] = await Promise.all([
-    browser.storage.local.get(['postOptions', 'pendingInsert']) as Promise<{
-      postOptions?: StoredOptions
-      pendingInsert?: unknown
-    }>,
-    getMediaUploadsEnabled(),
+  const [postOptions, storedMediaUploadsEnabled] = await Promise.all([
+    postOptionsItem.getValue(),
+    mediaUploadsEnabledItem.getValue(),
   ])
   mediaUploadsEnabled.value = storedMediaUploadsEnabled && authHasMediaUploadScope.value
   nextTick(() => editorRef.value?.focus())
   if (postOptions) {
-    const normalized = normalizePostOptions(postOptions, defaultLanguage())
-
-    suppressVisibilitySideEffects.value = true
-    langCode.value = normalized.langCode as typeof langCode.value
-    previousVisibility.value = normalized.previousVisibility
-    previousQuotePolicy.value = normalized.previousQuotePolicy
-    quotePolicy.value = normalized.quotePolicy
-    visibility.value = normalized.visibility
-    await nextTick()
-    suppressVisibilitySideEffects.value = false
+    const { langCode: storedLangCode, ...storedLock } = normalizePostOptions(postOptions, defaultLanguage())
+    langCode.value = storedLangCode as typeof langCode.value
+    lock.value = storedLock
   }
-  await consumePendingInsert(pendingInsert)
 }
 
 onMounted(async () => {
   if (!await loadAuth())
     return
 
-  browser.storage.onChanged.addListener(handleStorageChange)
+  unwatchPendingInserts = watchPendingInserts(insertSnippet)
+  unwatchMediaUploadsEnabled = mediaUploadsEnabledItem.watch((enabled) => {
+    mediaUploadsEnabled.value = enabled && authHasMediaUploadScope.value
+  })
   await loadOptions()
-  // Drop legacy focus-mode preference and old charLimit cache if present
-  browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
 })
 
 onUnmounted(() => {
-  browser.storage.onChanged.removeListener(handleStorageChange)
+  unwatchPendingInserts?.()
+  unwatchMediaUploadsEnabled?.()
 })
 
 // --- Actions ---
@@ -442,7 +395,7 @@ async function submit() {
               :aria-pressed="visibility === 'private'"
               :title="visibilityToggleTitle"
               :disabled="postSuccess"
-              @click="toggleFollowersVisibility"
+              @click="toggleVisibilityLock"
             >
               <svg v-if="visibility === 'private'" aria-hidden="true" viewBox="0 0 24 24">
                 <rect x="4" y="10" width="16" height="11" rx="2" />

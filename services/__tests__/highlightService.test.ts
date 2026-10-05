@@ -1,18 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import { buildTextNodeMap } from '../editorContentService'
-import { findHighlightSpans, findMatchSpans, HASHTAG_REGEX, spansToRanges, URL_REGEX } from '../highlightService'
+import { findHighlightRanges } from '../highlightService'
+
+function highlight(...nodes: string[]) {
+  const div = document.createElement('div')
+  for (const node of nodes)
+    div.appendChild(document.createTextNode(node))
+  return findHighlightRanges(div)
+}
+
+function urls(text: string): string[] {
+  return highlight(text).url.map(range => range.toString())
+}
+
+function hashtags(text: string): string[] {
+  return highlight(text).hashtag.map(range => range.toString())
+}
 
 describe('url_regex', () => {
   it('matches https://example.com', () => {
-    const matches = [...'Check https://example.com out'.matchAll(URL_REGEX)]
+    const matches = urls('Check https://example.com out')
     expect(matches.length).toBe(1)
-    expect(matches[0]![0]).toBe('https://example.com')
+    expect(matches[0]).toBe('https://example.com')
   })
 
   it('matches http:// URLs', () => {
-    const matches = [...'Visit http://example.com'.matchAll(URL_REGEX)]
+    const matches = urls('Visit http://example.com')
     expect(matches.length).toBe(1)
-    expect(matches[0]![0]).toBe('http://example.com')
+    expect(matches[0]).toBe('http://example.com')
   })
 
   it('excludes trailing delimiters', () => {
@@ -28,7 +42,7 @@ describe('url_regex', () => {
     ]
 
     for (const text of cases)
-      expect([...text.matchAll(URL_REGEX)][0]![0]).toBe('https://example.com')
+      expect(urls(text)[0]).toBe('https://example.com')
   })
 
   it('includes URL query, fragment, and port syntax', () => {
@@ -39,42 +53,42 @@ describe('url_regex', () => {
     ]
 
     for (const url of cases)
-      expect([...`Visit ${url}`.matchAll(URL_REGEX)][0]![0]).toBe(url)
+      expect(urls(`Visit ${url}`)[0]).toBe(url)
   })
 
   it('matches multiple URLs', () => {
     const text = 'See https://a.com and https://b.com'
-    const matches = [...text.matchAll(URL_REGEX)]
+    const matches = urls(text)
     expect(matches.length).toBe(2)
   })
 })
 
 describe('hashtag_regex', () => {
   it('matches #vue3', () => {
-    const matches = [...'Hello #vue3'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('Hello #vue3')
     expect(matches.length).toBe(1)
-    expect(matches[0]![0]).toBe('#vue3')
+    expect(matches[0]).toBe('#vue3')
   })
 
   it('does not match # followed by space', () => {
-    const matches = [...'Hello # world'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('Hello # world')
     expect(matches.length).toBe(0)
   })
 
   it('matches second # in ##test', () => {
-    const matches = [...'##test'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('##test')
     expect(matches.length).toBe(1)
-    expect(matches[0]![0]).toBe('#test')
+    expect(matches[0]).toBe('#test')
   })
 
   it('matches underscore hashtag', () => {
-    const matches = [...'Hello #my_tag'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('Hello #my_tag')
     expect(matches.length).toBe(1)
-    expect(matches[0]![0]).toBe('#my_tag')
+    expect(matches[0]).toBe('#my_tag')
   })
 
   it('does not match # preceded by word char (Clear#Clear)', () => {
-    const matches = [...'Clear#Clear'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('Clear#Clear')
     expect(matches.length).toBe(0)
   })
 
@@ -86,146 +100,104 @@ describe('hashtag_regex', () => {
     ]
 
     for (const [text, expected] of cases)
-      expect([...text.matchAll(HASHTAG_REGEX)][0]![0]).toBe(expected)
+      expect(hashtags(text)[0]).toBe(expected)
   })
 
   it('does not match digits-only hashtag (#588)', () => {
-    const matches = [...'issue #588 closed'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('issue #588 closed')
     expect(matches.length).toBe(0)
   })
 
   it('matches hashtag that starts with digits but has a letter (#3a)', () => {
-    const matches = [...'Hello #3a'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('Hello #3a')
     expect(matches.length).toBe(1)
-    expect(matches[0]![0]).toBe('#3a')
+    expect(matches[0]).toBe('#3a')
   })
 
   it('matches complete Unicode hashtags', () => {
-    const matches = [...'#café #россия #العربية #日本語'.matchAll(HASHTAG_REGEX)]
-    expect(matches.map(match => match[0])).toEqual(['#café', '#россия', '#العربية', '#日本語'])
+    const matches = hashtags('#café #россия #العربية #日本語')
+    expect(matches).toEqual(['#café', '#россия', '#العربية', '#日本語'])
   })
 
   it('keeps decomposed accents in the hashtag', () => {
     const decomposed = '#cafe\u0301'
-    const matches = [...decomposed.matchAll(HASHTAG_REGEX)]
-    expect(matches[0]![0]).toBe(decomposed)
+    const matches = hashtags(decomposed)
+    expect(matches[0]).toBe(decomposed)
   })
 
   it('does not match # preceded by a Unicode letter', () => {
-    const matches = [...'é#test ж#test 測試#測試'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('é#test ж#test 測試#測試')
     expect(matches.length).toBe(0)
   })
 
   it('does not match underscore-only hashtag', () => {
-    const matches = [...'Hello #_'.matchAll(HASHTAG_REGEX)]
+    const matches = hashtags('Hello #_')
     expect(matches.length).toBe(0)
   })
 })
 
-describe('find_match_spans', () => {
-  it('returns empty array when no matches', () => {
-    const spans = findMatchSpans('no urls here', URL_REGEX)
-    expect(spans).toEqual([])
+describe('url matches', () => {
+  it('returns no ranges when there are no matches', () => {
+    expect(urls('no urls here')).toEqual([])
   })
 
-  it('returns spans for URL matches', () => {
-    const spans = findMatchSpans('Visit https://example.com now', URL_REGEX)
-    expect(spans).toEqual([{ start: 6, end: 6 + 'https://example.com'.length }])
+  it('returns a range at the URL offsets', () => {
+    const [range] = highlight('Visit https://example.com now').url
+    expect(range!.startOffset).toBe(6)
+    expect(range!.endOffset).toBe(6 + 'https://example.com'.length)
   })
 
   it('handles multiple matches', () => {
-    const spans = findMatchSpans('https://a.com and https://b.com', URL_REGEX)
-    expect(spans.length).toBe(2)
+    expect(urls('https://a.com and https://b.com')).toEqual(['https://a.com', 'https://b.com'])
   })
 
   it('resets lastIndex between calls on a shared regex', () => {
-    const first = findMatchSpans('https://a.com', URL_REGEX)
-    const second = findMatchSpans('no urls here', URL_REGEX)
-    const third = findMatchSpans('https://b.com', URL_REGEX)
-    expect(first.length).toBe(1)
-    expect(second.length).toBe(0)
-    expect(third.length).toBe(1)
+    expect(urls('https://a.com')).toHaveLength(1)
+    expect(urls('no urls here')).toHaveLength(0)
+    expect(urls('https://b.com')).toHaveLength(1)
   })
 })
 
-describe('find_highlight_spans', () => {
-  it('returns empty spans for plain text', () => {
-    const { url, hashtag } = findHighlightSpans('no urls or tags here')
-    expect(url).toEqual([])
-    expect(hashtag).toEqual([])
+describe('findHighlightRanges', () => {
+  it('returns no ranges for plain text', () => {
+    expect(highlight('no urls or tags here')).toEqual({ url: [], hashtag: [] })
   })
 
-  it('finds both url and hashtag spans', () => {
+  it('finds both url and hashtag ranges', () => {
     const text = 'Visit https://example.com and check #vue3'
-    const { url, hashtag } = findHighlightSpans(text)
-    const urlStart = text.indexOf('https://')
-    const hashtagStart = text.indexOf('#vue3')
-    expect(url).toEqual([{ start: urlStart, end: urlStart + 'https://example.com'.length }])
-    expect(hashtag).toEqual([{ start: hashtagStart, end: hashtagStart + '#vue3'.length }])
+    expect(urls(text)).toEqual(['https://example.com'])
+    expect(hashtags(text)).toEqual(['#vue3'])
   })
 
-  it('drops a hashtag span that overlaps a URL span (fragment)', () => {
+  it('drops a hashtag that overlaps a URL (fragment)', () => {
     const text = 'https://example.com/#vue3'
-    const { url, hashtag } = findHighlightSpans(text)
-    expect(url).toEqual([{ start: 0, end: text.length }])
-    expect(hashtag).toEqual([])
+    expect(urls(text)).toEqual([text])
+    expect(hashtags(text)).toEqual([])
   })
 
   it('still matches a hashtag adjacent to but outside a URL', () => {
     const text = 'https://example.com #vue3'
-    const { url, hashtag } = findHighlightSpans(text)
-    const hashtagStart = text.indexOf('#vue3')
-    expect(url).toEqual([{ start: 0, end: 'https://example.com'.length }])
-    expect(hashtag).toEqual([{ start: hashtagStart, end: hashtagStart + '#vue3'.length }])
-  })
-})
-
-describe('spans_to_ranges', () => {
-  it('returns empty array for empty map', () => {
-    const ranges = spansToRanges([{ start: 0, end: 4 }], [])
-    expect(ranges).toEqual([])
+    expect(urls(text)).toEqual(['https://example.com'])
+    expect(hashtags(text)).toEqual(['#vue3'])
   })
 
-  it('returns empty array when no spans', () => {
-    const div = document.createElement('div')
-    div.textContent = 'no urls here'
-    const map = buildTextNodeMap(div)
-    const ranges = spansToRanges([], map)
-    expect(ranges).toEqual([])
+  it('returns no ranges when the element has no text nodes', () => {
+    expect(highlight()).toEqual({ url: [], hashtag: [] })
   })
 
-  it('returns Range objects for URL spans', () => {
-    const div = document.createElement('div')
-    div.textContent = 'Visit https://example.com now'
-    const map = buildTextNodeMap(div)
-    const spans = findMatchSpans('Visit https://example.com now', URL_REGEX)
-    const ranges = spansToRanges(spans, map)
-    expect(ranges.length).toBe(1)
-    expect(ranges[0]!.startOffset).toBe(6)
-    expect(ranges[0]!.endOffset).toBe(6 + 'https://example.com'.length)
+  it('maps offsets into the right node when the browser splits text on Enter', () => {
+    const { url, hashtag } = highlight('see https://a.com\n', 'and #tag here')
+    expect(url[0]!.startContainer.textContent).toBe('see https://a.com\n')
+    expect(url[0]!.startOffset).toBe(4)
+    expect(url[0]!.endOffset).toBe(4 + 'https://a.com'.length)
+    expect(hashtag[0]!.startContainer.textContent).toBe('and #tag here')
+    expect(hashtag[0]!.startOffset).toBe(4)
+    expect(hashtag[0]!.endOffset).toBe(4 + '#tag'.length)
   })
 
-  it('handles multiple matches', () => {
-    const div = document.createElement('div')
-    div.textContent = 'https://a.com and https://b.com'
-    const map = buildTextNodeMap(div)
-    const spans = findMatchSpans('https://a.com and https://b.com', URL_REGEX)
-    const ranges = spansToRanges(spans, map)
-    expect(ranges.length).toBe(2)
-  })
-
-  it('resolves spans that span across a map built from multiple text nodes', () => {
-    const div = document.createElement('div')
-    div.appendChild(document.createTextNode('see https://a.com\n'))
-    div.appendChild(document.createTextNode('and #tag here'))
-    const text = 'see https://a.com\nand #tag here'
-    const map = buildTextNodeMap(div)
-    const { url, hashtag } = findHighlightSpans(text)
-    const ranges = spansToRanges([...url, ...hashtag], map)
-    expect(ranges.length).toBe(2)
-    expect(ranges[0]!.startOffset).toBe(4)
-    expect(ranges[0]!.endOffset).toBe(4 + 'https://a.com'.length)
-    expect(ranges[1]!.startOffset).toBe(4)
-    expect(ranges[1]!.endOffset).toBe(4 + '#tag'.length)
+  it('builds a range that crosses text nodes', () => {
+    const [range] = highlight('see https://a.', 'com now').url
+    expect(range!.toString()).toBe('https://a.com')
+    expect(range!.startContainer).not.toBe(range!.endContainer)
   })
 })

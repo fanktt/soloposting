@@ -1,74 +1,138 @@
-import { describe, expect, it } from 'vitest'
-import { buildShareSnippet, isPendingInsert } from '../pendingInsertService'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
+import { queuePendingInsert, watchPendingInserts } from '../pendingInsertService'
 
-describe('isPendingInsert', () => {
-  it('accepts objects with string title and url', () => {
-    expect(isPendingInsert({ title: 'Hello', url: 'https://example.com' })).toBe(true)
-    expect(isPendingInsert({ title: '', url: '' })).toBe(true)
+async function waitUntilCleared() {
+  await vi.waitFor(async () => {
+    expect(await fakeBrowser.storage.local.get('pendingInsert')).toEqual({})
+  })
+}
+
+// Watches until the stored insert is consumed and returns the delivered snippets.
+async function deliver(stored: unknown): Promise<string[]> {
+  await fakeBrowser.storage.local.set({ pendingInsert: stored })
+  const snippets: string[] = []
+  const stop = watchPendingInserts(snippet => snippets.push(snippet))
+  await waitUntilCleared()
+  stop()
+  return snippets
+}
+
+async function snippetFor(title: string, url: string, quote?: string): Promise<string | undefined> {
+  const [snippet] = await deliver({ title, url, quote })
+  return snippet
+}
+
+beforeEach(() => {
+  fakeBrowser.reset()
+})
+
+describe('queuePendingInsert / watchPendingInserts', () => {
+  it('delivers an insert queued before watching, then clears it', async () => {
+    await queuePendingInsert({ title: 'Page Title', url: 'https://example.com' })
+    const snippets: string[] = []
+    const stop = watchPendingInserts(snippet => snippets.push(snippet))
+
+    await waitUntilCleared()
+    expect(snippets).toEqual(['Page Title\nhttps://example.com'])
+    stop()
   })
 
-  it('rejects missing fields, wrong types, and non-objects', () => {
-    expect(isPendingInsert(undefined)).toBe(false)
-    expect(isPendingInsert(null)).toBe(false)
-    expect(isPendingInsert('nope')).toBe(false)
-    expect(isPendingInsert({ title: 'Hello' })).toBe(false)
-    expect(isPendingInsert({ url: 'https://example.com' })).toBe(false)
-    expect(isPendingInsert({ title: 1, url: 'https://example.com' })).toBe(false)
-    expect(isPendingInsert({ title: 'Hello', url: null })).toBe(false)
+  it('delivers an insert queued while watching', async () => {
+    const snippets: string[] = []
+    const stop = watchPendingInserts(snippet => snippets.push(snippet))
+
+    await queuePendingInsert({ title: 'Page Title', url: 'https://example.com', quote: 'hello' })
+    await vi.waitFor(() => expect(snippets).toEqual(['Page Title\nhttps://example.com\n\n> hello']))
+    await waitUntilCleared()
+    stop()
   })
 
-  it('accepts an optional string quote', () => {
-    expect(isPendingInsert({ title: 'T', url: 'https://example.com', quote: 'hello' })).toBe(true)
-    expect(isPendingInsert({ title: 'T', url: 'https://example.com', quote: '' })).toBe(true)
+  it('delivers an insert with a given id only once', async () => {
+    const insert = { id: 'insert-1', title: 'T', url: 'https://example.com' }
+    const snippets: string[] = []
+    const stop = watchPendingInserts(snippet => snippets.push(snippet))
+
+    await fakeBrowser.storage.local.set({ pendingInsert: insert })
+    await waitUntilCleared()
+    await fakeBrowser.storage.local.set({ pendingInsert: insert })
+    await waitUntilCleared()
+
+    expect(snippets).toEqual(['T\nhttps://example.com'])
+    stop()
   })
 
-  it('accepts an optional string id', () => {
-    expect(isPendingInsert({ id: 'insert-1', title: 'T', url: 'https://example.com' })).toBe(true)
-  })
+  it('stops delivering after unwatching', async () => {
+    const snippets: string[] = []
+    const stop = watchPendingInserts(snippet => snippets.push(snippet))
+    stop()
 
-  it('rejects a non-string quote', () => {
-    expect(isPendingInsert({ title: 'T', url: 'https://example.com', quote: 42 })).toBe(false)
-    expect(isPendingInsert({ title: 'T', url: 'https://example.com', quote: null })).toBe(false)
-  })
+    await queuePendingInsert({ title: 'T', url: 'https://example.com' })
+    await new Promise(resolve => setTimeout(resolve, 0))
 
-  it('rejects a non-string id', () => {
-    expect(isPendingInsert({ id: 1, title: 'T', url: 'https://example.com' })).toBe(false)
+    expect(snippets).toEqual([])
+    expect(await fakeBrowser.storage.local.get('pendingInsert')).not.toEqual({})
   })
 })
 
-describe('buildShareSnippet', () => {
-  it('returns title and url without a quote', () => {
-    expect(buildShareSnippet('Page Title', 'https://example.com'))
+describe('stored insert validation', () => {
+  it('accepts string title and url, with optional string quote and id', async () => {
+    expect(await deliver({ title: 'Hello', url: 'https://example.com' })).toHaveLength(1)
+    expect(await deliver({ title: '', url: '' })).toHaveLength(1)
+    expect(await deliver({ title: 'T', url: 'https://example.com', quote: '' })).toHaveLength(1)
+    expect(await deliver({ id: 'insert-2', title: 'T', url: 'https://example.com' })).toHaveLength(1)
+  })
+
+  it('ignores and clears missing fields, wrong types, and non-objects', async () => {
+    const invalid = [
+      'nope',
+      { title: 'Hello' },
+      { url: 'https://example.com' },
+      { title: 1, url: 'https://example.com' },
+      { title: 'Hello', url: null },
+      { title: 'T', url: 'https://example.com', quote: 42 },
+      { title: 'T', url: 'https://example.com', quote: null },
+      { id: 1, title: 'T', url: 'https://example.com' },
+    ]
+
+    for (const stored of invalid)
+      expect(await deliver(stored)).toEqual([])
+  })
+})
+
+describe('share snippet', () => {
+  it('returns title and url without a quote', async () => {
+    expect(await snippetFor('Page Title', 'https://example.com'))
       .toBe('Page Title\nhttps://example.com')
   })
 
-  it('returns bare url when title is empty', () => {
-    expect(buildShareSnippet('', 'https://example.com', 'hello'))
+  it('returns bare url when title is empty', async () => {
+    expect(await snippetFor('', 'https://example.com', 'hello'))
       .toBe('https://example.com\n\n> hello')
   })
 
-  it('appends a single-line quote after a blank line', () => {
-    expect(buildShareSnippet('Page Title', 'https://example.com', 'hello world'))
+  it('appends a single-line quote after a blank line', async () => {
+    expect(await snippetFor('Page Title', 'https://example.com', 'hello world'))
       .toBe('Page Title\nhttps://example.com\n\n> hello world')
   })
 
-  it('prefixes every line of a multi-line quote', () => {
-    expect(buildShareSnippet('Page Title', 'https://example.com', 'line one\nline two'))
+  it('prefixes every line of a multi-line quote', async () => {
+    expect(await snippetFor('Page Title', 'https://example.com', 'line one\nline two'))
       .toBe('Page Title\nhttps://example.com\n\n> line one\n> line two')
   })
 
-  it('keeps blank lines inside the quote as truly blank (no `>`)', () => {
-    expect(buildShareSnippet('Page Title', 'https://example.com', 'para one\n\npara two\n   \npara three'))
+  it('keeps blank lines inside the quote as truly blank (no `>`)', async () => {
+    expect(await snippetFor('Page Title', 'https://example.com', 'para one\n\npara two\n   \npara three'))
       .toBe('Page Title\nhttps://example.com\n\n> para one\n\n> para two\n\n> para three')
   })
 
-  it('trims leading and trailing whitespace from the quote', () => {
-    expect(buildShareSnippet('Page Title', 'https://example.com', '\n  hello world  \n\n'))
+  it('trims leading and trailing whitespace from the quote', async () => {
+    expect(await snippetFor('Page Title', 'https://example.com', '\n  hello world  \n\n'))
       .toBe('Page Title\nhttps://example.com\n\n> hello world')
   })
 
-  it('falls back to title and url for a whitespace-only quote', () => {
-    expect(buildShareSnippet('Page Title', 'https://example.com', '   \n  '))
+  it('falls back to title and url for a whitespace-only quote', async () => {
+    expect(await snippetFor('Page Title', 'https://example.com', '   \n  '))
       .toBe('Page Title\nhttps://example.com')
   })
 })

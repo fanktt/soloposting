@@ -1,5 +1,6 @@
 import type { AuthMessage } from '@/types/auth'
 import { cancelAuth, logout, startAuth } from '@/services/authService'
+import { queuePendingInsert } from '@/services/pendingInsertService'
 
 function createShareContextMenu() {
   browser.contextMenus.create({
@@ -23,6 +24,8 @@ export default defineBackground(() => {
 
     // Drafts feature removed in v1.1.2 — clear its leftover storage keys
     browser.storage.local.remove(['draft', 'drafts', 'draftsEnabled', 'loadDraftText'])
+    // Drop legacy focus-mode preference and old charLimit cache if present
+    browser.storage.local.remove(['focusModeEnabled', 'charLimit'])
   })
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
@@ -31,7 +34,7 @@ export default defineBackground(() => {
     const title = tab?.title ?? ''
     const url = info.pageUrl ?? tab?.url ?? ''
     const quote = info.selectionText ?? ''
-    browser.storage.local.set({ pendingInsert: { id: crypto.randomUUID(), title, url, quote } })
+    queuePendingInsert({ title, url, quote })
     if (tab?.id != null) {
       // Chrome: open side panel; Firefox: open sidebar
       browser.sidePanel?.open?.({ tabId: tab.id }).catch(() => {});

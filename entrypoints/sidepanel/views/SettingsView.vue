@@ -4,7 +4,7 @@ import type { Account } from '@/types/auth'
 import type { NavigatePayload } from '@/types/navigation'
 import { onMounted, ref } from 'vue'
 import { getStoredAuth, hasMediaUploadScope } from '@/services/authService'
-import { getMediaUploadsEnabled, setMediaUploadsEnabled } from '@/services/mediaUploadSettingsService'
+import { mediaUploadsEnabledItem } from '@/services/mediaUploadSettingsService'
 import { getTheme, setTheme } from '@/services/themeService'
 
 const emit = defineEmits<{ navigate: [payload: NavigatePayload] }>()
@@ -20,7 +20,7 @@ onMounted(async () => {
   const [stored, storedTheme, storedMediaUploadsEnabled] = await Promise.all([
     getStoredAuth(),
     getTheme(),
-    getMediaUploadsEnabled(),
+    mediaUploadsEnabledItem.getValue(),
   ])
   account.value = stored?.account ?? null
   instanceUrl.value = stored?.instanceUrl ?? ''
@@ -44,7 +44,7 @@ async function toggleMediaUploads(event: Event) {
   const enabled = (event.target as HTMLInputElement).checked
   if (!enabled) {
     mediaUploadsEnabled.value = false
-    await setMediaUploadsEnabled(false)
+    await mediaUploadsEnabledItem.setValue(false)
     return
   }
 
@@ -54,13 +54,13 @@ async function toggleMediaUploads(event: Event) {
 
   if (!hasMediaUploadScope(stored)) {
     mediaUploadsEnabled.value = false
-    await setMediaUploadsEnabled(false)
+    await mediaUploadsEnabledItem.setValue(false)
     emit('navigate', { view: 'authorizing', instanceUrl: stored.instanceUrl, includeMedia: true })
     return
   }
 
   mediaUploadsEnabled.value = true
-  await setMediaUploadsEnabled(true)
+  await mediaUploadsEnabledItem.setValue(true)
 }
 </script>
 

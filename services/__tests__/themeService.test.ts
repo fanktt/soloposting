@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
 import { applyTheme, getTheme, setTheme } from '../themeService'
 
-const storageGet = vi.fn()
-const storageSet = vi.fn()
 const mediaAddListener = vi.fn()
 const mediaRemoveListener = vi.fn()
 let systemPrefersLight = false
@@ -12,21 +11,12 @@ describe('themeService', () => {
   beforeEach(() => {
     applyTheme('dark')
     document.documentElement.classList.remove('light')
-    storageGet.mockReset()
-    storageSet.mockReset()
     mediaAddListener.mockReset()
     mediaRemoveListener.mockReset()
     systemPrefersLight = false
     systemThemeListener = undefined
 
-    vi.stubGlobal('browser', {
-      storage: {
-        local: {
-          get: storageGet,
-          set: storageSet,
-        },
-      },
-    })
+    fakeBrowser.reset()
     vi.stubGlobal('matchMedia', vi.fn(() => ({
       matches: systemPrefersLight,
       addEventListener: (_event: string, listener: (event: { matches: boolean }) => void) => {
@@ -43,23 +33,19 @@ describe('themeService', () => {
   })
 
   it('defaults to system when no preference is stored', async () => {
-    storageGet.mockResolvedValue({})
-
     await expect(getTheme()).resolves.toBe('system')
   })
 
   it('keeps an explicitly stored theme', async () => {
-    storageGet.mockResolvedValue({ theme: 'light' })
+    await fakeBrowser.storage.local.set({ theme: 'light' })
 
     await expect(getTheme()).resolves.toBe('light')
   })
 
   it('stores and applies an explicit theme', async () => {
-    storageSet.mockResolvedValue(undefined)
-
     await setTheme('light')
 
-    expect(storageSet).toHaveBeenCalledWith({ theme: 'light' })
+    expect(await fakeBrowser.storage.local.get('theme')).toEqual({ theme: 'light' })
     expect(document.documentElement.classList.contains('light')).toBe(true)
   })
 

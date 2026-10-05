@@ -2,8 +2,6 @@ import type { VisibilityLockState } from '../visibilityLockService'
 import { describe, expect, it } from 'vitest'
 import {
   applyVisibilityChange,
-  isOpenVisibility,
-  isQuotePolicy,
   isVisibilityToggleShortcut,
   normalizePostOptions,
   toggleFollowersVisibility,
@@ -114,24 +112,6 @@ describe('toggleFollowersVisibility', () => {
   })
 })
 
-describe('isOpenVisibility / isQuotePolicy', () => {
-  it('accepts known open visibilities and quote policies', () => {
-    expect(isOpenVisibility('public')).toBe(true)
-    expect(isOpenVisibility('unlisted')).toBe(true)
-    expect(isOpenVisibility('direct')).toBe(true)
-    expect(isQuotePolicy('anyone')).toBe(true)
-    expect(isQuotePolicy('followers')).toBe(true)
-    expect(isQuotePolicy('nobody')).toBe(true)
-  })
-
-  it('rejects private visibility and unknown values', () => {
-    expect(isOpenVisibility('private')).toBe(false)
-    expect(isOpenVisibility('nope')).toBe(false)
-    expect(isQuotePolicy('public')).toBe(false)
-    expect(isQuotePolicy('')).toBe(false)
-  })
-})
-
 describe('normalizePostOptions', () => {
   it('passes through a complete valid payload', () => {
     expect(normalizePostOptions({
@@ -201,6 +181,19 @@ describe('normalizePostOptions', () => {
       visibility: 'direct',
       quotePolicy: 'followers',
       previousVisibility: 'direct',
+      previousQuotePolicy: 'followers',
+    })
+  })
+
+  it('falls back previous values that are locked or unknown', () => {
+    expect(normalizePostOptions({
+      langCode: 'en',
+      visibility: 'unlisted',
+      quotePolicy: 'followers',
+      previousVisibility: 'private',
+      previousQuotePolicy: 'public',
+    }, 'en')).toMatchObject({
+      previousVisibility: 'unlisted',
       previousQuotePolicy: 'followers',
     })
   })
