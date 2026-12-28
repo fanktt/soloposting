@@ -3,7 +3,20 @@
   "type": "module",
   "version": "1.3.1",
   "private": true,
-  "description": "post to mastodon only",
+  "packageManager": "pnpm@12.27.0",
+  "description": "Browser extension for Chrome and Firefox that posts to Mastodon from a distraction-free side panel",
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://github.com/fanktt/soloposting#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fanktt/soloposting.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fanktt/soloposting/issues"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",

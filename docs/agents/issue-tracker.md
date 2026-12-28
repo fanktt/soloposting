@@ -13,10 +13,6 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically inside a clone.
 
-## Pull requests as a triage surface
-
-**PRs as a request surface: no.**
-
 ## When a skill says "publish to the issue tracker"
 
 Create a GitHub issue.
